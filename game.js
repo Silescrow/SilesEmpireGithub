@@ -80,7 +80,10 @@ const hasTech = (o,k) => { const p=G&&G.players[o]; return !!(p && p.tech && p.t
 const techCount = o => { const p=G.players[o]; return p&&p.tech ? Object.keys(p.tech).length : 0; };
 const workerCost = o => hasTech(o,'council') ? {food:48} : WORKER_COST;
 const unitCost = (o,k) => k==='ox' && hasTech(o,'tame') ? Object.fromEntries(Object.entries(UNIT.ox.cost).map(([r,v])=>[r,Math.round(v*.7)])) : UNIT[k].cost;
-const carryCap = u => hasTech(u.owner,'basket') ? 15 : CARRY;
+// Schwierigkeit für den Spieler (V2.33): Leicht = schneller sammeln und mehr tragen → das ganze Spiel läuft flotter
+const PL_DIFF = [ {gather:1.6, carry:1.5}, {gather:1, carry:1}, {gather:.85, carry:1} ];
+const plD = o => o===0 ? PL_DIFF[clamp(EE.S.diff|0,0,2)] : PL_DIFF[1];
+const carryCap = u => Math.round((hasTech(u.owner,'basket') ? 15 : CARRY) * plD(u.owner).carry);
 const popOf = b => (BUILD[b.kind].pop||0) + (b.kind==='house' && hasTech(b.owner,'fire') ? 1 : 0);
 const atkMul = u => (u.kind==='club'&&hasTech(u.owner,'flint') || u.kind==='spear'&&hasTech(u.owner,'sling') || u.kind==='bow'&&hasTech(u.owner,'poison')) ? 1.2 : 1;
 const gatherMul = (o,kind) => (kind==='wood'&&hasTech(o,'axe') || kind==='food'&&hasTech(o,'trap') || (kind==='stone'||kind==='gold')&&hasTech(o,'pick')) ? 1.2 : 1;
@@ -1044,7 +1047,12 @@ function destroyBuilding(b){
   const p=G.players[b.owner], d=BUILD[b.kind];
   if(b.built>=1 && d.pop) p.popCap=Math.max(0,p.popCap-popOf(b));
   if(b===p.tc) p.tc=G.builds.find(o=>o.owner===b.owner && o.kind==='tc' && o.built>=1) || null;
-  if(b.kind==='tc'){ releaseRegion(b); buildBorders(); }
+  if(b.kind==='tc'){ releaseRegion(b); buildBorders();
+    // V2.33: Hauptgebäude des Gebiets zerstört → die Wege dieses Volkes im Gebiet verfallen von selbst (Nebengebäude bleiben stehen und müssen erobert werden)
+    const id=b.region;
+    if(id!=null && id>=0 && !G.builds.some(o=>o.kind==='tc' && o.owner===b.owner && o.region===id && !o.dead)){
+      const rd=G.builds.filter(o=>o.kind==='road' && o.owner===b.owner && !o.dead && regionAt(o.x,o.z)===id);
+      rd.forEach((o,k)=>setTimeout(()=>{ if(G && !o.dead){ o.quietRemove=true; destroyBuilding(o); } }, 300+k*60)); } }
   if(G.selB===b){ G.selB=null; drawPanelSoon(); }
   b.ring.visible=false; removePiles(b); if(b.bar) G.scene.remove(b.bar); sfxAt('build',b.x,b.z,1); EE.sfx('place',.5);
   G.scene.remove(b.ring);
@@ -1053,11 +1061,17 @@ function destroyBuilding(b){
   checkEnd();
 }
 function checkEnd(){
+  // V2.33: Ein Volk ist erst besiegt, wenn sein Hauptgebäude UND alle Nebengebäude zerstört sind (Straßen und Mauern zählen nicht).
+  // Das Spiel endet erst, wenn nur noch du und deine Verbündeten übrig sind – alle anderen Völker müssen vernichtet sein.
   if(G.over) return;
-  const has = i => G.builds.some(b=>b.owner===i && b.kind!=='road') || G.units.some(u=>u.owner===i);
-  if(!has(0)){ G.over=true; try{localStorage.removeItem(SAVE_KEY)}catch(e){} setTimeout(()=>{ EE.toast('Niederlage – dein Volk ist untergegangen'); EE.sfx('error'); }, 400); return; }
-  for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(!p.out && !has(i)){ p.out=true; EE.toast(CN(p)+' '+cv(p,'ist','sind')+' besiegt!'); EE.sfx('fanfare',.8); } }
-  if(G.players.slice(1).every(p=>p.out)){ G.over=true; try{localStorage.removeItem(SAVE_KEY)}catch(e){} setTimeout(()=>{ EE.toast('Sieg! Alle Gegner sind besiegt'); EE.sfx('fanfare'); }, 600); }
+  const has = i => G.builds.some(b=>b.owner===i && !b.dead && !isWallPart(b) && b.kind!=='road' && (b.built>=1 || b.kind==='tc'));
+  const fall = i => { for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true); };   // übrige Leute eines besiegten Volkes geben auf
+  if(!has(0)){ G.over=true; fall(0); try{localStorage.removeItem(SAVE_KEY)}catch(e){} setTimeout(()=>{ EE.toast('Niederlage – alle deine Gebäude sind zerstört'); EE.sfx('error'); }, 400); return; }
+  for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(!p.out && !has(i)){ p.out=true; fall(i); EE.toast(CN(p)+' '+cv(p,'ist','sind')+' besiegt!'); EE.sfx('fanfare',.8); } }
+  const rest = G.players.map((p,i)=>i).filter(i=>i>0 && !G.players[i].out && !(G.dip[i] && G.dip[i].state==='ally'));
+  if(!rest.length){ G.over=true; try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+    const al = G.players.filter((p,i)=>i>0 && !p.out).length;
+    setTimeout(()=>{ EE.toast(al ? 'Sieg! Du und deine '+al+' Verbündeten habt alle anderen Völker erobert' : 'Sieg! Du hast alle anderen Völker erobert'); EE.sfx('fanfare'); }, 600); }
 }
 // KI: Kriegerhütte bauen, Krieger ausbilden, im Krieg angreifen
 const swordSVG = () => '<svg viewBox="0 0 24 24"><path d="M5 4l10 10M19 4L9 14M7 13l-3 3 2 2 3-3M17 13l3 3-2 2-3-3" stroke="#e8b64a" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>';
@@ -3632,7 +3646,7 @@ function updateWorker(u,dt){
   if(u.kind==='ox'){ updateOx(u,dt); return; }
   const p = G.players[u.owner];
   u.moving=false; u.working=false;
-  const gatherRate = ((u.owner===0 && G.civ[0]==='China') ? 1.15 : 1) * (u.owner!==0 ? aiD().gather : 1) * (u.ageSt==='alt' ? .75 : 1);
+  const gatherRate = ((u.owner===0 && G.civ[0]==='China') ? 1.15 : 1) * (u.owner!==0 ? aiD().gather : plD(0).gather) * (u.ageSt==='alt' ? .75 : 1);
   if(u.inside && u.inside.kind==='tower'){ updateTowerCrew(u,dt); u.ring.visible=false; return; }
   if(isSoldier(u)){ u.scanT=(u.scanT||0)-dt; if(u.scanT<=0){ u.scanT=.5; if(u.state==='idle'){ const f=nearestFoe(u, u.pin ? UNIT[u.kind].range+.6 : UNIT[u.kind].ranged?10:7); if(f) cmdAttack(u,f);
       else if(u.post && Math.hypot(u.post.x-u.x,u.post.z-u.z)>1.6){ u.state='move'; u.goal={x:u.post.x,z:u.post.z,tries:0}; moveTo(u,u.post.x,u.post.z); } } } }   // nach dem Kampf zurück an den Platz
@@ -4087,6 +4101,7 @@ function update(dt){
     // Kosten-Farben aktuell halten: neu zeichnen, wenn sich ändert, was bezahlbar ist
     const p0=G.players[0], aff=[...Object.values(BUILD),...Object.values(UNIT),{cost:WORKER_COST}].map(d=>d.cost?(canPay(p0,d.cost)?1:0):'').join('');
     if(G.sel.length===1 || aff!==G.affSig || (!G.sel.length && !G.selB && (G.t>=30)!==!!G.tipGone)){ G.affSig=aff; G.tipGone=G.t>=30; drawPanel(); } }
+  G.endT = (G.endT||0)-dt; if(G.endT<=0){ G.endT=2; checkEnd(); }   // auch wenn ein Volk zum Verbündeten wird
   G.miniT = (G.miniT||0)-dt; if(G.miniT<=0){ G.miniT=EE.S.gfx===0?.35:.2; drawMinimap(); }
   if(G.place && !G.place.line) updateGhost();
   updateDip(dt);
