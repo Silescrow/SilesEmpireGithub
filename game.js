@@ -1473,7 +1473,7 @@ function onResize(){
 // ===== THIRD PERSON: „Folgen“ = Kamera hinter der Schulter, die Figur arbeitet selbst (KI).
 //       „Übernehmen“ = selbst steuern (Joystick / WASD, Aktion je nach Ziel), „Loslassen“ = die KI macht weiter. =====
 const TP = { yaw:0, pitch:.22, dist:3.6, lookT:0, ctxT:0, ctx:null, stepT:0, mark:null, vx:0, vz:0 };
-function canTake(u){ return u && u.owner===0 && !u.dead && (u.kind==='worker' || isSoldier(u)) && !G.online; }
+function canTake(u){ return false; }   // V2.31: Selbststeuern abgeschaltet – Third-Person ist nur Mitlaufen mit der Kamera
 function startFollow(u){
   if(!u || u.dead) return; EE.click();
   G.follow=u; G.fcam=null; G.camReset=false; select([],null);
@@ -1532,7 +1532,7 @@ function followCam(){
   G.cam.position.set(c.x,c.y,c.z); G.cam.near=.08; G.cam.far=G.gfx>=2?170:120; G.cam.updateProjectionMatrix();
   G.cam.lookAt(c.lx,c.ly,c.lz);
   G.scene.fog.near=G.gfx>=2?35:25; G.scene.fog.far=G.gfx>=2?150:105;
-  G.sun.position.set(u.x+30, gy+55, u.z+18); G.sun.target.position.set(u.x,gy,u.z);
+  placeSun(u.x, gy, u.z); G.sun.target.position.set(u.x,gy,u.z);
   G.camMoved=true; tpHud(u); return true;
 }
 function tpHudName(u){ const n=$('#tpName'); if(n) n.textContent=(UNIT[u.kind]?UNIT[u.kind].name:'')+(u.kind==='worker'&&u.age!=null?' · '+ageYears(u)+' Jahre':''); }
@@ -1658,9 +1658,9 @@ function updateCam(){
   G.cam.lookAt(s.x, y, s.z);
   const fv = G.gfx===0 ? .7 : 1; G.scene.fog.near = (s.dist*1.6+20)*fv; G.scene.fog.far = (s.dist*4+120)*fv;
   if(G.follow && followCam()) { G.farView=false; return; }
-  G.sun.position.set(s.x+30, y+55, s.z+18);
+  placeSun(s.x, y, s.z);
   G.sun.target.position.set(s.x, y, s.z);
-  const shadows = G.gfx>=1 && s.dist<60;
+  const shadows = G.gfx>=1 && s.dist<60 && !(G.dn && G.dn.night>.5);   // nachts keine harten Mondschatten
   if(G.sun.castShadow!==shadows){ G.sun.castShadow=shadows; }
   G.farView = s.dist>55;
 }
@@ -2271,7 +2271,7 @@ function buildWater(){
         #include <fog_fragment>
       }`
   });
-  G.waterU = U.uTime;
+  G.waterU = U.uTime; G.waterUni = U;
   const w = new T.Mesh(geo, mt);
   w.position.y = WATER_Y; w.renderOrder = 2; G.scene.add(w); G.water = w;
 }
@@ -3142,7 +3142,7 @@ function civFlag(g, civ, color, x, y, z, h){
   fl.position.set(x+.05, y+h-.62, z); fl.castShadow=true; g.add(fl);
   return fl;
 }
-let GLOW_TEX=null, SMOKE_TEX=null, FLAME_TEX=null;
+let GLOW_TEX=null, SMOKE_TEX=null, FLAME_TEX=null, POOL_TEX=null;
 function radialTex(inner, outer){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'); const gr=x.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,inner); gr.addColorStop(1,outer); x.fillStyle=gr; x.fillRect(0,0,64,64); return new T.CanvasTexture(c); }
 function makeCampfire(){
   geos();
@@ -3174,7 +3174,11 @@ function animateFire(fx, t, dt){
     sp.material.color.setRGB(1, .75-.35*k, .45-.4*k); }
   for(const sp of fx.sparks){ const u=sp.userData; u.t+=dt*u.v*.5; if(u.t>=1){ u.t=0; u.a=Math.random()*6.28; }
     sp.position.set(Math.cos(u.a)*.25+Math.sin(t*3+u.a)*.2*u.t, .4+u.t*3.2, Math.sin(u.a)*.25+Math.cos(t*2.6+u.a)*.2*u.t); sp.material.opacity=(1-u.t)*(.5+.5*Math.sin(t*30+u.a*9)); }
-  fx.glow.material.opacity = .75+Math.sin(t*17)*.12+Math.sin(t*5.3)*.1;
+  const nk = G.dn ? G.dn.night : 0, fl=.75+Math.sin(t*17)*.12+Math.sin(t*5.3)*.1; fx.glow.material.opacity = fl;
+  // nachts wirft das Feuer einen warmen Lichtkreis auf den Boden
+  if(nk>.05 && !fx.pool){ const m=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:POOL_TEX||(POOL_TEX=radialTex('rgba(255,160,70,.75)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
+    m.rotation.x=-Math.PI/2; m.position.y=.08; m.scale.set(11,11,1); m.renderOrder=3; fx.add(m); fx.pool=m; }
+  if(fx.pool){ fx.pool.visible=nk>.05; fx.pool.material.opacity=nk*(.8+fl*.25); }
   for(const sp of fx.smoke){ sp.userData.t=(sp.userData.t+dt*.22)%1; const k=sp.userData.t;
     sp.position.set(Math.sin(k*5+sp.id)*.35*k, 1+k*4.5, Math.cos(k*4)*.25*k); const sc=.6+k*2.4; sp.scale.set(sc,sc,1); sp.material.opacity=.45*(1-k)*Math.min(1,k*5); }
 }
@@ -4108,6 +4112,7 @@ const WX_ICON = {
   cloud:'<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="4" fill="#ffd24a"/><path d="M7 19h11a4 4 0 0 0 0-8 6 6 0 0 0-11 2 3 3 0 0 0 0 6z" fill="#dfe7ef"/></svg>',
   rain:'<svg viewBox="0 0 24 24"><path d="M6 14h12a4 4 0 0 0 0-8 6 6 0 0 0-11 2 3 3 0 0 0-1 6z" fill="#b9c4cf"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="#6fb4ff" stroke-width="2" stroke-linecap="round"/></svg>',
   storm:'<svg viewBox="0 0 24 24"><path d="M6 13h12a4 4 0 0 0 0-8 6 6 0 0 0-11 2 3 3 0 0 0-1 6z" fill="#8f9aa6"/><path d="M12 14l-3 5h3l-2 4 5-6h-3l2-3z" fill="#ffd24a"/></svg>',
+  moon:'<svg viewBox="0 0 24 24"><path d="M15 3a8 8 0 1 0 6 13A7 7 0 0 1 15 3z" fill="#e8ecff"/></svg>',
   snow:'<svg viewBox="0 0 24 24"><path d="M6 13h12a4 4 0 0 0 0-8 6 6 0 0 0-11 2 3 3 0 0 0-1 6z" fill="#e6edf4"/><g fill="#fff"><circle cx="8" cy="17" r="1.4"/><circle cx="12" cy="20" r="1.4"/><circle cx="16" cy="17" r="1.4"/></g></svg>'};
 function updateWxHUD(){
   const el=document.getElementById('wx'), c=G.clim, w=G.wx; if(!el || !c || !w) return;
@@ -4116,7 +4121,9 @@ function updateWxHUD(){
   if(w.kind==='rain') t -= 2.5*w.k; if(w.kind==='snow') t = Math.min(t, .5) - 1.5*w.k;
   G.tempNow = t; const se = seasonAt(c.lat);
   const ic = w.k>.15 ? (w.kind==='snow'?'snow': w.kind==='rain' ? (c.jg>.4&&w.k>.6?'storm':'rain') : 'sun') : (w.next!=='clear'||c.cold>.5 ? 'cloud' : 'sun');
-  const txt = WX_ICON[ic]+'<b>'+Math.round(t)+' °C</b><span class="sea">'+se.ic+' '+se.name+'</span>';
+  const dh = G.dn && G.dn.h!=null ? G.dn.h : 12, nite = dh>=20.5 || dh<5.5;
+  const clk = '<span class="clk">'+(nite?'🌙':'☀️')+' '+String(Math.floor(dh)).padStart(2,'0')+':'+String(Math.floor((dh%1)*6)*10).padStart(2,'0')+'</span>';
+  const txt = (nite && ic==='sun' ? WX_ICON.moon : WX_ICON[ic])+'<b>'+Math.round(t)+' °C</b>'+clk+'<span class="sea">'+se.ic+' '+se.name+'</span>';
   if(el._t!==txt){ el._t=txt; el.innerHTML=txt; }
 }
 function wxPick(){
@@ -4139,7 +4146,45 @@ function wxParticles(){
   for(const o of [w.rain,w.snow]){ o.frustumCulled=false; o.visible=false; o.renderOrder=5; G.scene.add(o); }
   w.N=N; w.seed=[]; for(let i=0;i<N;i++) w.seed.push([G.rand(),G.rand(),G.rand(),G.rand()*6.28]);
 }
-const SKY = new T.Color(0x9fd3ff), SKY_RAIN = new T.Color(0x7d8794), SKY_SNOW = new T.Color(0xc9d2dc), _sky = new T.Color();
+// ===== Tag- und Nachtwechsel (V2.31): ein Tag dauert 12 Minuten – 9 Min. hell (6–20 Uhr), 3 Min. Nacht (20–6 Uhr) =====
+const DAY_LEN=720, DAY_PART=540;
+const DN_DAY = { sun:2.1, hemi:1.1, sky:new T.Color(0x9fd3ff), lum:1, night:0, dusk:0 };
+const C_SUN=new T.Color(0xfff1d6), C_DUSK=new T.Color(0xff9a55), C_MOON=new T.Color(0x9db4ff),
+  SKY_N=new T.Color(0x0c1730), SKY_D=new T.Color(0xf2a070), H_DAY=new T.Color(0xdff2ff), H_NIGHT=new T.Color(0x4a5f96), G_DAY=new T.Color(0x5a6b3a), G_NIGHT=new T.Color(0x1d2233),
+  WH_D=new T.Color(0xcfeaff), WZ_D=new T.Color(0x5aa6e6), WH_N=new T.Color(0x1c2a4a), WZ_N=new T.Color(0x0a1426), WH_S=new T.Color(0xffc08a);
+const sstep=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+function dayHour(){ const p=((G.t+60)%DAY_LEN+DAY_LEN)%DAY_LEN;           // Spielstart 7:30 Uhr
+  return p<DAY_PART ? 6+14*p/DAY_PART : (20+10*(p-DAY_PART)/(DAY_LEN-DAY_PART))%24; }
+function placeSun(x,y,z){ const d=G.sunDir || (G.sunDir=new T.Vector3(30,55,18).normalize()); G.sun.position.set(x+d.x*65, y+d.y*65, z+d.z*65); G.sun.target.position.set(x,y,z); }
+function updateDayNight(){
+  if(!G.dn) G.dn={ sky:new T.Color(), sun:2.1, hemi:1.1, lum:1, night:0, dusk:0 };
+  const D=G.dn, on = (EE.S.dn??1)!==0;
+  const h = on ? dayHour() : 13; D.h=h;
+  const hh = h<6 ? h+24 : h;                                 // 6..30
+  const e = hh<20 ? Math.sin(Math.PI*(hh-6)/14) : -Math.sin(Math.PI*(hh-20)/10)*.6;   // Sonnenhöhe −0,6 … 1
+  const day = sstep(-.14,.3,e), dusk = sstep(-.22,0,e)*(1-sstep(.06,.42,e));
+  D.night=1-day; D.dusk=dusk; D.lum=.25+.75*day;
+  // Lichtrichtung: Sonne wandert von Ost nach West, nachts der Mond (flach gehalten, damit Schatten nicht endlos werden)
+  const sunUp = e>-.05, az = sunUp ? Math.PI*((hh-6)/14) : Math.PI*((hh-20)/10);
+  const el = Math.max(.32, sunUp ? Math.max(e,0) : -e/.6*.8);
+  if(!G.sunDir) G.sunDir=new T.Vector3();
+  G.sunDir.set(Math.cos(az)*.9, el*1.6, .35+Math.sin(az)*.25).normalize();
+  if(!on) G.sunDir.set(30,55,18).normalize();
+  if(sunUp){ G.sun.color.copy(C_SUN).lerp(C_DUSK, dusk); D.sun = 2.1*day + .25*(1-day); }
+  else { G.sun.color.copy(C_MOON); D.sun = .5*sstep(0,.25,-e) + .18; }
+  D.hemi = .4 + .7*day;
+  G.hemi.color.copy(H_NIGHT).lerp(H_DAY, day); G.hemi.groundColor.copy(G_NIGHT).lerp(G_DAY, day);
+  D.sky.copy(SKY_N).lerp(SKY, day).lerp(SKY_D, dusk*.75);
+  const U=G.waterUni; if(U){ U.cSkyH.value.copy(WH_N).lerp(WH_D, day).lerp(WH_S, dusk*.6); U.cSkyZ.value.copy(WZ_N).lerp(WZ_D, day); U.cSun.value.copy(G.sun.color).multiplyScalar(sunUp?1:.5); U.uSun.value.copy(G.sunDir); }
+  // Sterne am Nachthimmel
+  if(!G.stars){ const N=900, P=new Float32Array(N*3); for(let i=0;i<N;i++){ const a=Math.random()*6.283, y=.08+Math.random()*.92, r=Math.sqrt(1-y*y); P[i*3]=Math.cos(a)*r; P[i*3+1]=y; P[i*3+2]=Math.sin(a)*r; }
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(P,3));
+    G.stars=new T.Points(g,new T.PointsMaterial({color:0xffffff, size:1.6, sizeAttenuation:false, transparent:true, opacity:0, fog:false, depthWrite:false}));
+    G.stars.frustumCulled=false; G.stars.renderOrder=-1; G.scene.add(G.stars); }
+  const so = clamp((D.night-.4)/.5,0,1);
+  G.stars.visible = so>.02; if(G.stars.visible){ G.stars.material.opacity=so*.9; const R=G.cam.far*.85; G.stars.scale.setScalar(R); G.stars.position.copy(G.cam.position); }
+}
+const _wxs = new T.Color(), SKY = new T.Color(0x9fd3ff), SKY_RAIN = new T.Color(0x7d8794), SKY_SNOW = new T.Color(0xc9d2dc), _sky = new T.Color();
 function updateWeather(dt){
   G.wxHudT=(G.wxHudT||0)-dt; if(G.wxHudT<=0){ G.wxHudT=.5; updateWxHUD(); }
   if(!G.wx){ G.wx={kind:'clear', next:'clear', k:0, amt:0, T:0}; }
@@ -4159,8 +4204,9 @@ function updateWeather(dt){
   if(w.k<.01 && w.kind!==w.next){ w.kind=w.next; }
   // Licht und Himmel
   const kr = w.kind==='rain'?w.k:0, ks = w.kind==='snow'?w.k:0;
-  G.sun.intensity = 2.1*(1-.5*kr-.3*ks); G.hemi.intensity = 1.1*(1-.15*kr+.05*ks);
-  _sky.copy(SKY).lerp(SKY_RAIN, kr*.85).lerp(SKY_SNOW, ks*.8);
+  const D = G.dn || DN_DAY;
+  G.sun.intensity = D.sun*(1-.5*kr-.3*ks); G.hemi.intensity = D.hemi*(1-.15*kr+.05*ks);
+  _sky.copy(D.sky).lerp(_wxs.copy(SKY_RAIN).multiplyScalar(D.lum), kr*.85).lerp(_wxs.copy(SKY_SNOW).multiplyScalar(D.lum), ks*.8);
   G.scene.background.copy(_sky); G.scene.fog.color.copy(_sky);
   if(kr+ks>0){ G.scene.fog.far *= 1-.35*(kr+ks); G.scene.fog.near *= 1-.4*(kr+ks); }
   // Teilchen um die Kamera
@@ -4221,7 +4267,7 @@ function camResetStep(dt){
     if(Math.abs(dy)<.003){ S.yaw=0; G.camReset=false; } }
   if(n){ const deg=Math.round(S.yaw*57.3); if(deg!==G.needleDeg){ G.needleDeg=deg; n.setAttribute('transform','rotate('+deg+' 12 12)'); } }
 }
-function render(){ camResetStep(G.dtW||.016); updateCam(); updateWeather(G.dtW||.016); updateRegionOverlay(); updateBirds(G.dtW||.016); G.fr=(G.fr||0)+1; if(G.renderer.shadowMap.enabled && (G.follow ? G.fr%4===0 : (G.fr%2===0 || G.camMoved))) G.renderer.shadowMap.needsUpdate=true; G.camMoved=false; G.renderer.render(G.scene, G.cam); }
+function render(){ camResetStep(G.dtW||.016); updateDayNight(); updateCam(); updateWeather(G.dtW||.016); updateRegionOverlay(); updateBirds(G.dtW||.016); G.fr=(G.fr||0)+1; if(G.renderer.shadowMap.enabled && (G.follow ? G.fr%4===0 : (G.fr%2===0 || G.camMoved))) G.renderer.shadowMap.needsUpdate=true; G.camMoved=false; G.renderer.render(G.scene, G.cam); }
 
 /* ============================================================
    MINIKARTE
