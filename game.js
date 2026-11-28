@@ -5458,7 +5458,7 @@ function terrCheck(owner, kind, x, z){
   return null;
 }
 // Wie in Empire Earth 2: Außerhalb des eigenen (oder verbündeten) Gebiets darf man bauen, aber es dauert dreimal so lange
-const HOUSE_MAX = 6;
+const HOUSE_MAX = 50;   // V2.45: vorher 6 Hütten pro Gebiet
 function friendlyLand(owner,x,z){ const o=regOwner(regionAt(x,z)); if(o<0) return false; if(o===owner) return true; const p=o===0?owner:owner===0?o:-1; return p>=0 && G.dip[p] && G.dip[p].state==='ally'; }
 // Grenzen zeichnen: Außengrenze in Teamfarbe (leicht nach innen versetzt), innere Gebietsgrenzen zart,
 // freie Nachbargebiete weiß gestrichelt
