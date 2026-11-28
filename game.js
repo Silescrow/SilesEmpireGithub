@@ -1515,6 +1515,60 @@ function updateDip(dt){
 /* ---------- Kriegsplan mit Verbündeten ----------
    Hilfe anfordern: der Verbündete schickt einen Teil seiner Krieger zu deinem Stadtzentrum; sie kämpfen dort ~3 Minuten mit und ziehen dann heim.
    Angriff planen: der Verbündete greift dein Ziel mit an (gemeinsame Welle). Ob er mitmacht, hängt von Stimmung und Stärke ab. */
+/* ============================================================
+   VERBÜNDETE ÜBER DIE GROSSE KARTE SCHICKEN (V2.40)
+   Ort antippen → Verbündeten wählen → „Hier helfen“ oder „Hier angreifen“. Der Verbündete antwortet immer.
+   ============================================================ */
+function allyPopup(ov, wx, wz, sx, sy){
+  const pop=ov.querySelector('.bm-pop'), allies=G.players.filter((p,i)=>i>0 && G.dip[i].state==='ally');
+  const near = G.players.map((p,i)=>i).filter(i=>i>0 && hostile(0,i)).map(i=>G.units.filter(u=>u.owner===i && isSoldier(u) && !u.dead && Math.hypot(u.x-wx,u.z-wz)<35).length).reduce((a,b)=>a+b,0);
+  if(G.bmAlly==null || !allies.some(p=>p.id===G.bmAlly)) G.bmAlly=allies[0]&&allies[0].id;
+  const draw=()=>{ pop.innerHTML=`<b>Verbündete hierher schicken</b>${near?`<small class="bm-foe">⚔️ ${near} feindliche Krieger in der Nähe</small>`:''}
+    <div class="bm-al">${allies.map(p=>`<button class="${G.bmAlly===p.id?'on':''}" data-al="${p.id}"><i style="background:#${COLORS[p.id].toString(16).padStart(6,'0')}"></i>${NM(p)}<small>${allySoldiers(p.id).length} Krieger</small></button>`).join('')}</div>
+    <div class="bm-act"><button data-k="help">🛡️ Hier helfen</button><button data-k="attack" class="atk">⚔️ Hier angreifen</button><button data-k="x" class="no">✕</button></div>`;
+    pop.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{ EE.click(); G.bmAlly=+b.dataset.al; draw(); });
+    pop.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ pop.classList.add('hidden'); if(b.dataset.k==='x'){ EE.click(); return; } allyOrder(G.bmAlly, wx, wz, b.dataset.k); openBigMap(); }); };
+  draw(); pop.classList.remove('hidden');
+  const win=ov.querySelector('.bm-win').getBoundingClientRect(), pw=pop.offsetWidth, ph=pop.offsetHeight;
+  pop.style.left=clamp(sx-pw/2, 6, win.width-pw-6)+'px'; pop.style.top=clamp(sy+14, 6, win.height-ph-6)+'px';
+  marker(wx, wz, 0xffd24a);
+}
+function allyOrder(i, x, z, kind){
+  const p=G.players[i], d=G.dip[i]; if(!p || !d || d.state!=='ally') return;
+  const ss=allySoldiers(i).filter(u=>!u.order), foes=G.players.map((q,k)=>k).filter(k=>k>0 && hostile(0,k));
+  const near=G.units.filter(u=>foes.includes(u.owner) && isSoldier(u) && !u.dead && Math.hypot(u.x-x,u.z-z)<35).length;
+  const share = d.mood>=60 ? .75 : d.mood>=30 ? .6 : .45, n=Math.floor(ss.length*share);
+  const say=t=>{ EE.toast(NM(p)+': „'+t+'“'); };
+  if(G.allyOrders && G.allyOrders.some(o=>o.i===i)){ say('Unsere Krieger sind schon für dich unterwegs.'); EE.sfx('error',.5); return; }
+  if(ss.length<2 || n<1){ say('Wir haben selbst kaum Krieger – wir können niemanden schicken.'); EE.sfx('error',.5); return; }
+  if(kind==='attack' && d.mood<15){ say('Dafür vertrauen wir dir noch nicht genug.'); EE.sfx('error',.5); return; }
+  if(kind==='help' && d.mood<-10){ say('Hilf dir selbst!'); EE.sfx('error',.5); return; }
+  if(kind==='attack' && near>n*1.6 && d.mood<75){ say('Da sind '+near+' Feinde – das ist zu gefährlich für unsere '+n+' Krieger.'); EE.sfx('error',.5); return; }
+  const us=ss.sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,n), O={i, x, z, kind, units:us, t:G.t, arrived:false};
+  us.forEach((u,k)=>{ u.order=O; u.help=true; const a=k*2.39, r=1.5+Math.sqrt(k)*1.4; cmdMove(u, x+Math.cos(a)*r, z+Math.sin(a)*r); });
+  p.helpT=G.t+600; d.mood=Math.max(-100, d.mood-(kind==='attack'?3:2));
+  (G.allyOrders||(G.allyOrders=[])).push(O);
+  say(kind==='attack' ? 'Abgemacht – '+n+' Krieger ziehen in den Kampf!' : 'Wir kommen dir zu Hilfe! '+n+' Krieger sind unterwegs.'); EE.sfx('fanfare',.55); EE.vib(30);
+}
+function updateAllyOrders(){
+  if(!G.allyOrders || !G.allyOrders.length) return;
+  for(let k=G.allyOrders.length-1;k>=0;k--){ const O=G.allyOrders[k], p=G.players[O.i]; O.units=O.units.filter(u=>!u.dead);
+    const end=(t)=>{ for(const u of O.units){ u.order=null; u.help=false; if(p.tc) cmdMove(u, p.tc.x+(G.rand()-.5)*8, p.tc.z+(G.rand()-.5)*8); } if(t) EE.toast(t); G.allyOrders.splice(k,1); };
+    if(!O.units.length){ end(NM(p)+': „Unsere Krieger sind gefallen.“'); continue; }
+    if(G.dip[O.i].state!=='ally'){ end(); continue; }
+    if(!O.arrived && O.units.some(u=>Math.hypot(u.x-O.x,u.z-O.z)<14)){ O.arrived=true; O.arrT=G.t;
+      EE.toast(O.kind==='attack' ? '⚔️ '+CN(p)+' '+cv(p,'ist','sind')+' im Kriegsgebiet angekommen' : '🛡️ '+CN(p)+' '+cv(p,'ist','sind')+' zu deiner Hilfe angekommen'); EE.sfx('confirm'); }
+    let busy=false;
+    for(const u of O.units){ if(u.state==='attack' && alive(u.target)){ busy=true; continue; }
+      if(Math.hypot(u.x-O.x,u.z-O.z)<40){ let f=nearestFoe(u, 22); if(f && (f.owner==null || f.deer || !hostile(0,f.owner))) f=null;
+        if(!f && O.kind==='attack'){ let bd=30; for(const b of G.builds){ if(b.dead || b.kind==='road' || !hostile(0,b.owner) || !hostile(O.i,b.owner)) continue; const dd=Math.hypot(b.x-u.x,b.z-u.z); if(dd<bd){ bd=dd; f=b; } } }
+        if(f){ cmdAttack(u,f); busy=true; } }
+      else if(u.state==='idle' || u.state==='wait') cmdMove(u, O.x+(G.rand()-.5)*6, O.z+(G.rand()-.5)*6); }
+    if(busy) O.quietT=G.t;
+    if(O.arrived && G.t-(O.quietT||O.arrT) > (O.kind==='attack'?40:90)) end(NM(p)+': „'+(O.kind==='attack'?'Der Kampf ist vorbei – wir ziehen heim.':'Hier ist alles ruhig – wir ziehen heim.')+'“');
+    else if(G.t-O.t>900) end(NM(p)+': „Wir ziehen wieder heim.“');
+  }
+}
 function allySoldiers(a){ return G.units.filter(u=>u.owner===a && isSoldier(u) && !u.dead && !u.inside && !u.wave); }
 function askAllyHelp(i){
   const p=G.players[i], d=G.dip[i]; if(!p || d.state!=='ally'){ dipMsg('Nur Verbündete helfen'); return; }
@@ -4284,7 +4338,7 @@ function update(dt){
     const p0=G.players[0], aff=[...Object.values(BUILD),...Object.values(UNIT),{cost:WORKER_COST}].map(d=>d.cost?(canPay(p0,d.cost)?1:0):'').join('');
     if(G.sel.length===1 || aff!==G.affSig || (!G.sel.length && !G.selB && (G.t>=30)!==!!G.tipGone)){ G.affSig=aff; G.tipGone=G.t>=30; drawPanel(); } }
   G.endT = (G.endT||0)-dt; if(G.endT<=0){ G.endT=2; checkEnd(); }
-  G.tripT = (G.tripT||0)-dt; if(G.tripT<=0){ G.tripT=.5; updateTrips(); }   // auch wenn ein Volk zum Verbündeten wird
+  G.tripT = (G.tripT||0)-dt; if(G.tripT<=0){ G.tripT=.5; updateTrips(); updateAllyOrders(); }   // auch wenn ein Volk zum Verbündeten wird
   G.miniT = (G.miniT||0)-dt; if(G.miniT<=0){ G.miniT=EE.S.gfx===0?.35:.2; drawMinimap(); }
   if(G.place && !G.place.line) updateGhost();
   updateDip(dt);
@@ -4502,10 +4556,14 @@ function buildMinimapBase(){
 function openBigMap(){
   EE.click(); let ov=$('#bigmap');
   if(!ov){ ov=document.createElement('div'); ov.id='bigmap';
-    ov.innerHTML='<div class="bm-win"><button class="bm-x" aria-label="Schließen">✕</button><div class="bm-head">Weltkarte</div><div class="bm-body"><canvas></canvas><div class="bm-leg"></div></div><small class="bm-tip">Tippe auf die Karte, um dorthin zu springen</small></div>';
+    ov.innerHTML='<div class="bm-win"><button class="bm-x" aria-label="Schließen">✕</button><div class="bm-head">Weltkarte<span class="bm-mode"><button class="bm-m on" data-m="jump">📍 Hinspringen</button><button class="bm-m" data-m="ally">🤝 Verbündete schicken</button></span></div><div class="bm-pop hidden"></div><div class="bm-body"><canvas></canvas><div class="bm-leg"></div></div><small class="bm-tip">Tippe auf die Karte, um dorthin zu springen</small></div>';
     ov.addEventListener('pointerup', e=>{ if(e.target===ov){ EE.click(); ov.classList.add('hidden'); } });   // daneben tippen schließt
     document.body.appendChild(ov);
     ov.querySelector('.bm-x').onclick=()=>{ EE.click(); ov.classList.add('hidden'); };
+    ov.querySelectorAll('.bm-m').forEach(b=>b.onclick=()=>{ EE.click(); G.bmMode=b.dataset.m; ov.querySelectorAll('.bm-m').forEach(o=>o.classList.toggle('on',o===b)); ov.querySelector('.bm-pop').classList.add('hidden');
+      ov.querySelector('.bm-tip').textContent = G.bmMode==='ally' ? 'Tippe auf den Ort, wohin deine Verbündeten ziehen sollen' : 'Tippe auf die Karte, um dorthin zu springen'; });
+    ov.querySelector('canvas').addEventListener('pointerup', e=>{ if(G.bmMode!=='ally') return; e.stopImmediatePropagation(); const c=e.currentTarget, r=c.getBoundingClientRect();
+      const wx=(e.clientX-r.left)/r.width*G.NX-G.NX/2, wz=(e.clientY-r.top)/r.height*G.NZ-G.NZ/2; allyPopup(ov, wx, wz, e.clientX-ov.querySelector('.bm-win').getBoundingClientRect().left, e.clientY-ov.querySelector('.bm-win').getBoundingClientRect().top); });
     ov.querySelector('canvas').addEventListener('pointerup', e=>{ const c=e.currentTarget, r=c.getBoundingClientRect(); G.camS.x=(e.clientX-r.left)/r.width*G.NX-G.NX/2; G.camS.z=(e.clientY-r.top)/r.height*G.NZ-G.NZ/2; if(G.farView) G.camS.dist=Math.min(G.camS.dist,60); ov.classList.add('hidden'); });
   }
   ov.classList.remove('hidden');
@@ -4517,6 +4575,13 @@ function openBigMap(){
   for(const b of G.builds){ if(b.kind!=='tc' || b.built<1) continue; const col='#'+COLORS[b.owner].toString(16).padStart(6,'0');
     x.fillStyle=col; x.strokeStyle='#000'; x.lineWidth=2; x.beginPath(); x.arc(px(b.x),pz(b.z),Math.max(4,W/260),0,7); x.fill(); x.stroke();
     if(b===G.players[b.owner].tc){ x.lineWidth=3; x.strokeStyle='rgba(0,0,0,.75)'; x.strokeText(NM(G.players[b.owner]), px(b.x), pz(b.z)-W/110); x.fillStyle='#fff'; x.fillText(NM(G.players[b.owner]), px(b.x), pz(b.z)-W/110); } }
+  // Befehle an Verbündete: Fahne am Ziel, Linie von ihrer Stadt
+  for(const o of (G.allyOrders||[])){ const P=G.players[o.i], col='#'+COLORS[o.i].toString(16).padStart(6,'0'), tc=P.tc;
+    if(tc){ x.setLineDash([6,5]); x.strokeStyle=col; x.lineWidth=2.5; x.beginPath(); x.moveTo(px(tc.x),pz(tc.z)); x.lineTo(px(o.x),pz(o.z)); x.stroke(); x.setLineDash([]); }
+    const R0=Math.max(9,W/70), X0=px(o.x), Z0=pz(o.z); x.fillStyle=o.kind==='attack'?'rgba(200,30,30,.9)':'rgba(30,140,50,.9)'; x.strokeStyle='#fff'; x.lineWidth=3; x.beginPath(); x.arc(X0,Z0,R0,0,7); x.fill(); x.stroke();
+    x.strokeStyle=col; x.lineWidth=2; x.beginPath(); x.arc(X0,Z0,R0+4,0,7); x.stroke();
+    x.font='bold '+Math.round(R0*1.15)+'px system-ui'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#fff'; x.fillText(o.kind==='attack'?'⚔':'🛡',X0,Z0+1); x.textBaseline='alphabetic'; }
+  { const has=G.players.some((p,i)=>i>0 && G.dip[i] && G.dip[i].state==='ally'); ov.querySelector('.bm-mode').style.display = has ? '' : 'none'; if(!has) G.bmMode='jump'; }
   // Sichtbereich der Kamera
   const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b2])=>groundAtNDC(a,b2)).filter(Boolean);
   if(pts.length===4){ x.strokeStyle='#fff'; x.lineWidth=2; x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(px(p.x),pz(p.z)):x.moveTo(px(p.x),pz(p.z))); x.closePath(); x.stroke(); }

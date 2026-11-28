@@ -163,6 +163,12 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 #bigmap .bm-leg{color:#fff;font-size:11px;line-height:15px;flex:none;column-gap:8px;overflow:hidden}#bigmap .bm-leg span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bigmap .bm-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid #000}
 #bigmap .bm-tip{color:#aab;font-size:11px}
+#bigmap .bm-head{display:flex;align-items:center;gap:12px}#bigmap .bm-mode{display:flex;gap:4px}
+#bigmap .bm-m{font:700 12px sans-serif;padding:4px 9px;border-radius:8px;border:1.5px solid #c9a24a88;background:#0b1130;color:#ffe9b0;cursor:pointer}#bigmap .bm-m.on{background:linear-gradient(180deg,#f3cf6a,#b8801f);color:#2b1a02;border-color:#ffe9b0}
+#bigmap .bm-pop{position:absolute;z-index:3;display:flex;flex-direction:column;gap:6px;padding:9px 11px;border-radius:12px;background:#0b1130f2;border:2px solid #e8b64a;box-shadow:0 8px 24px #000c;color:#ffe9b0;font:600 13px sans-serif;max-width:min(420px,92vw)}#bigmap .bm-pop.hidden{display:none}
+#bigmap .bm-pop .bm-foe{color:#ffb070;font-weight:700}#bigmap .bm-al{display:flex;flex-wrap:wrap;gap:5px}
+#bigmap .bm-al button{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;border:1.5px solid #ffffff40;background:#141c44;color:#fff;font:700 12.5px sans-serif;cursor:pointer}#bigmap .bm-al button small{color:#cbb88a;font-weight:600}#bigmap .bm-al button i{width:9px;height:18px;border-radius:2px}#bigmap .bm-al button.on{border-color:#e8b64a;background:#3a2a08}
+#bigmap .bm-act{display:flex;gap:6px}#bigmap .bm-act button{flex:1;padding:7px 10px;border-radius:9px;border:2px solid #9be6a3;background:#1f6a2a;color:#fff;font:800 13.5px sans-serif;cursor:pointer}#bigmap .bm-act button.atk{border-color:#ff9a9a;background:#8a1c1c}#bigmap .bm-act button.no{flex:none;width:38px;padding:0;border-color:#ffffff60;background:#333a55}
 #dOnline{z-index:8}#onStart.hidden,#onLobby.hidden{display:none!important}body:has(#menu .dlg:not(.hidden)) #scEcke{display:none!important}#dOnline .on-card{width:min(980px,96vw);max-height:94vh;overflow:hidden;padding:10px 14px 12px}
 #dOnline .on-top{position:relative;display:flex;align-items:baseline;justify-content:center;gap:10px;margin-bottom:8px}#dOnline .on-top h2{margin:0}#dOnline .on-ich{color:#e8dcc0}#dOnline .on-ich b{color:#ffd770}
 #dOnline .on-x{position:absolute;right:-4px;top:-4px;width:34px;height:34px;border-radius:50%;border:1.5px solid #e8b64a88;background:#0b1130;color:#ffe9b0;font-size:16px;cursor:pointer}
@@ -431,7 +437,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 2.39</div>
+    <div class="ver2">Version 2.40</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -452,7 +458,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V2.39</div>
+  <div class="ver">Siles Empire · V2.40</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <h2>Freies Spiel</h2>
@@ -484,7 +490,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="audio.js?v=2.39"></script>
+<script src="audio.js?v=2.40"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -751,7 +757,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.39',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.40',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -776,10 +782,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=2.39"></script>
-<script src="game.js?v=2.39"></script>
-<script src="silescrow.js?v=2.39"></script>
-<script src="online.js?v=2.39"></script>
+<script src="three.min.js?v=2.40"></script>
+<script src="game.js?v=2.40"></script>
+<script src="silescrow.js?v=2.40"></script>
+<script src="online.js?v=2.40"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
