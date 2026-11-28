@@ -301,6 +301,8 @@ function buildUI(){
     <div class="rs" id="r-gold">${ICON.gold}<span class="rv"><b>0</b><small>Gold</small></span></div>
     <div class="rs" id="r-pop">${ICON.pop}<span class="rv"><b>0/0</b><small>Bevölkerung</small></span></div>
     <div class="age"><div><span>${NM(G.civ)}</span> · Steinzeit</div><div class="wxi" id="wx"></div></div>
+    <button class="hb sosb hidden" id="bSOS" aria-label="Notruf an Verbündete">🆘</button>
+    <button class="hb" id="bDip" aria-label="Diplomatie">${dipSVG()}</button>
     <button class="hb" id="bPause" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   </div>
   <canvas id="mini" width="150" height="150"></canvas>
@@ -317,6 +319,7 @@ function buildUI(){
   <div id="panel"></div>
   <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
   <div id="fps" class="hidden"></div>
+  <div id="sos" class="hidden"></div>
   <div id="offer" class="hidden"></div>
   <div id="dip" class="hidden"><div class="dcard"><div class="dhead"><button class="dtab" data-t="rel"><span>🤝</span>Beziehungen</button><button class="dtab" data-t="trade"><span>⚖️</span>Handel</button><button class="dtab" data-t="trib"><span>🎁</span>Schenken</button><button class="dtab" data-t="war"><span>⚔️</span>Krieg</button><button class="dx winx" id="dClose" aria-label="Schließen">✕</button></div><div id="dipBody"></div></div></div>
   <div id="rotate"><div>Bitte das Handy quer halten</div></div>
@@ -325,6 +328,8 @@ function buildUI(){
     <button class="btn small" id="pSet">Einstellungen</button>
     <button class="btn small" id="pNeu">Neu starten</button>
     <button class="btn small" id="pMenu">Zum Hauptmenü</button></div></div>`;
+  $('#bSOS').onclick = () => sosOpen();
+  $('#bDip').onclick = () => { EE.click(); openDip(G.dipUI && G.dipUI.tab || 'rel'); };
   $('#bPause').onclick = () => { EE.click(); G.paused = true; $('#pause').classList.remove('hidden'); };
   $('#pWeiter').onclick = $('#pX').onclick = () => { EE.click(); G.paused = false; $('#pause').classList.add('hidden'); };
   // Hauptmenü: Spiel bleibt im Hintergrund erhalten – dort „Weiterspielen“ oder ein neues Spiel
@@ -413,7 +418,7 @@ function drawPanel(){
       if(hn) h += `<button class="ab" data-a="helpout"><span class="ai">${ICON.pop}</span>Helfer raus<span class="ac">${hn}</span></button>`;
       h += `<button class="ab" data-a="worker"><span class="ai">${unitPic({owner:0,kind:'worker',sex:'m'})}</span>Bauer<span class="ac">${costText(workerCost(0))}</span>${q?'<i class="q">'+q+'</i>':''}</button>`;
       h += `<button class="ab" data-a="t-ox"><span class="ai">${OX_SVG}</span>Ochse<span class="ac">${costText(unitCost(0,'ox'))}</span>${q&&b.queue[0]==='ox'?'<i class="q">'+q+'</i>':''}</button>`;
-      h += `<button class="ab" data-a="dip"><span class="ai">${dipSVG()}</span>Diplomatie<span class="ac">Bündnis · Handel</span></button>`;
+      // Diplomatie: jetzt über das Symbol oben in der Leiste (V2.42)
       { const n=techCount(0), ok=n>=AGE_NEED; h += `<button class="ab${ok?'':' lock'}" data-a="age"><span class="ai"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z" fill="#e8b64a"/></svg></span>Antike<span class="ac">${ok?costText({food:500,wood:300}):'Forschung '+n+'/'+AGE_NEED}</span></button>`; }
       if(q) h += `<div class="bar"><div style="width:${(b.qT/WORKER_TIME*100)|0}%"></div></div>`;
     }
@@ -1463,6 +1468,7 @@ function renderDip(){
       ${route}<div class="deal">${d.state==='enemy'?'Mit Feinden wird nicht gehandelt – schließe erst Frieden.':U.give===U.get?'Wähle zwei verschiedene Rohstoffe.':`${A} ${RES_DE[U.give]} → <b>${q} ${RES_DE[U.get]}</b> <small>(${CN(p)} ${cv(p,"hat","haben")} ${Math.floor(p.res[U.get])})</small>`}
       <button class="btn main small" id="dTrade"${d.state==='enemy'||U.give===U.get||A<1||A>have||RT.err||nT>freeW?' disabled':''}>Handeln</button></div>`;
   } else if(U.tab==='war'){
+    if(U.ask){ const ap=G.players[U.ask.i]; h += `<div class="dbribe"><i style="background:${col(U.ask.i)}"></i><span><b>${NM(ap)}:</b> „${U.ask.q}“</span><button class="btn small" id="dAskNo">Nein, danke</button><button class="btn main small" id="dAskYes">Ja, schickt sie</button></div>`; }
     const allies=G.players.slice(1).filter(p=>G.dip[p.id].state==='ally'), foes=G.players.slice(1).filter(p=>G.dip[p.id].state==='enemy');
     if(!allies.length) h += `<p class="dnote">Du hast noch keine Verbündeten. Schließe unter „Beziehungen“ ein Bündnis – dann kannst du hier gemeinsame Angriffe planen und Hilfe anfordern.</p>`;
     else { if(!allies.some(p=>p.id===U.ally)) U.ally=allies[0].id; if(!foes.some(p=>p.id===U.foe)) U.foe=foes[0]?foes[0].id:null;
@@ -1494,6 +1500,8 @@ function renderDip(){
   el.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{ EE.click(); U.ally=+b.dataset.al; renderDip(); });
   el.querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>{ EE.click(); U.foe=+b.dataset.fo; renderDip(); });
   const dh=$('#dHelp'); if(dh) dh.onclick=()=>askAllyHelp(U.ally);
+  const ay=$('#dAskYes'); if(ay) ay.onclick=()=>{ const A=U.ask; if(!A) return; A.ok=true; (U.askN||(U.askN={}))[A.i]=A.n; if(A.kind==='help') askAllyHelp(A.i); else planJointAttack(A.i, A.vs); };
+  const an=$('#dAskNo'); if(an) an.onclick=()=>{ const A=U.ask; U.ask=null; EE.click(); if(A) dipMsg(NM(G.players[A.i])+': „Gut, dann eben nicht.“'); renderDip(); };
   const dp=$('#dPlan'); if(dp) dp.onclick=()=>planJointAttack(U.ally, U.foe);
   const by=$('#dBrYes'); if(by) by.onclick=()=>payBribe();
   const bn=$('#dBrNo'); if(bn) bn.onclick=()=>{ EE.click(); U.bribe=null; renderDip(); };
@@ -1519,6 +1527,39 @@ function updateDip(dt){
    VERBÜNDETE ÜBER DIE GROSSE KARTE SCHICKEN (V2.40)
    Ort antippen → Verbündeten wählen → „Hier helfen“ oder „Hier angreifen“. Der Verbündete antwortet immer.
    ============================================================ */
+/* ---------- Erst reden, dann marschieren (V2.42): der Verbündete prüft, wie viele Krieger er frei hat, und fragt nach ---------- */
+function allyFree(i){ return allySoldiers(i).filter(u=>!u.order && !u.help && !(u.state==='attack' && alive(u.target)) && u.state!=='garrison'); }
+function allyUnderAttack(i){ const tc=G.players[i].tc; if(!tc) return false; return G.units.some(u=>!u.dead && !u.inside && isSoldier(u) && hostile(i,u.owner) && Math.hypot(u.x-tc.x,u.z-tc.z)<40); }
+function foesNear(x, z, R){ return G.units.filter(u=>!u.dead && !u.inside && isSoldier(u) && u.owner!==0 && hostile(0,u.owner) && Math.hypot(u.x-x,u.z-z)<(R||35)).length; }
+function allyAnswer(i, kind, near){
+  const p=G.players[i], d=G.dip[i];
+  if(!p || !d || d.state!=='ally') return {no:'Wir sind keine Verbündeten.'};
+  if((G.allyOrders||[]).some(o=>o.i===i) || p.helpT>G.t) return {no:'Unsere Krieger sind schon für dich unterwegs.'};
+  if(kind==='help' ? d.mood<-10 : d.mood<15) return {no: kind==='help' ? 'Hilf dir selbst!' : 'Dafür vertrauen wir dir noch nicht genug.'};
+  if(allyUnderAttack(i)) return {no:'Wir werden gerade selbst angegriffen und brauchen jeden Krieger. Frag später nochmal.'};
+  const fs=allyFree(i), share = d.mood>=60 ? .75 : d.mood>=30 ? .6 : .45, n=Math.floor(fs.length*share);
+  if(n<1) return {no:'Im Moment haben wir keine Krieger frei – melde dich gleich nochmal oder später.'};
+  if(kind!=='help' && near>n*1.6 && d.mood<75) return {no:'Da sind '+near+' Feinde – mit unseren '+n+' Kriegern ist das zu gefährlich.'};
+  const hint = near ? (n>=near ? ' Das sollte gegen die '+near+' Feinde reichen.' : ' Gegen '+near+' Feinde wird das knapp.') : '';
+  return {n, q:(kind==='help' ? 'Wir können dir '+n+' Krieger schicken – reicht dir das?' : 'Wir können mit '+n+' Kriegern angreifen – reicht dir das?')+hint};
+}
+/* ---------- 🆘 Notruf (V2.42): wirst du angegriffen, fragst du alle Verbündeten auf einmal – jeder sagt, was er schicken kann ---------- */
+function sosOpen(){
+  const el=$('#sos'), t=(G.alarmAt && G.t-G.alarmAt.t<60) ? G.alarmAt : G.players[0].tc; if(!el || !t) return; EE.click();
+  const near=foesNear(t.x,t.z,45), allies=G.players.filter((p,i)=>i>0 && G.dip[i].state==='ally');
+  if(!allies.length){ EE.toast('Du hast keine Verbündeten, die du rufen kannst'); EE.sfx('error',.5); return; }
+  const ans=allies.map(p=>({p, A:allyAnswer(p.id,'help',near)}));
+  const col=i=>'#'+COLORS[i].toString(16).padStart(6,'0');
+  const draw=()=>{ const open=ans.filter(a=>a.A.n && !a.done);
+    el.innerHTML=`<div class="sh"><b>🆘 Notruf an alle Verbündeten</b>${near?`<small>${near} Feinde greifen dich an</small>`:''}<button class="sx" aria-label="Schließen">✕</button></div>`
+      + ans.map((a,k)=>`<div class="sr${a.A.no?' no':''}"><i style="background:${col(a.p.id)}"></i><span><b>${NM(a.p)}:</b> „${a.done?'Wir sind unterwegs!':a.A.no||('Wir können '+a.A.n+' Krieger schicken.')}“</span>${a.A.n&&!a.done?`<button class="btn main small" data-k="${k}">Annehmen</button>`:''}</div>`).join('')
+      + (open.length>1?`<div class="sa"><button class="btn main small" data-all="1">Alle annehmen (${open.reduce((s2,a)=>s2+a.A.n,0)} Krieger)</button></div>`:'');
+    el.querySelector('.sx').onclick=()=>{ EE.click(); el.classList.add('hidden'); };
+    const take=a=>{ if(a.done||!a.A.n) return; a.done=true; allyOrder(a.p.id, t.x, t.z, 'help', null, a.A.n); };
+    el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ take(ans[+b.dataset.k]); draw(); });
+    const all=el.querySelector('[data-all]'); if(all) all.onclick=()=>{ ans.forEach(take); draw(); }; };
+  draw(); el.classList.remove('hidden'); EE.sfx('fanfare',.4);
+}
 function allyPopup(ov, wx, wz, sx, sy, tgt){
   const pop=ov.querySelector('.bm-pop'), allies=G.players.filter((p,i)=>i>0 && G.dip[i].state==='ally');
   const near = G.players.map((p,i)=>i).filter(i=>i>0 && hostile(0,i)).map(i=>G.units.filter(u=>u.owner===i && isSoldier(u) && !u.dead && Math.hypot(u.x-wx,u.z-wz)<35).length).reduce((a,b)=>a+b,0);
@@ -1526,19 +1567,26 @@ function allyPopup(ov, wx, wz, sx, sy, tgt){
   if(tgt){ wx=tgt.x; wz=tgt.z; }
   const draw=()=>{ pop.innerHTML=`<b>${tgt?'⚔️ Ziel: '+BUILD[tgt.kind].name+' '+cnD(G.players[tgt.owner]).replace(/^(den|dem|der) /,'von ')+'':'Verbündete hierher schicken'}</b>${near?`<small class="bm-foe">⚔️ ${near} feindliche Krieger in der Nähe</small>`:''}
     <div class="bm-al">${allies.map(p=>`<button class="${G.bmAlly===p.id?'on':''}" data-al="${p.id}"><i style="background:#${COLORS[p.id].toString(16).padStart(6,'0')}"></i>${NM(p)}<small>${allySoldiers(p.id).length} Krieger</small></button>`).join('')}</div>
-    <div class="bm-act">${tgt?'':'<button data-k="help">🛡️ Hier helfen</button>'}<button data-k="attack" class="atk">⚔️ ${tgt?'Gebäude zerstören':'Hier angreifen'}</button><button data-k="x" class="no">✕</button></div>`;
+    <div class="bm-act"><button data-k="jump" class="jmp">📍 Hinspringen</button>${tgt?'':'<button data-k="help">🛡️ Hier helfen</button>'}<button data-k="attack" class="atk">⚔️ ${tgt?'Gebäude zerstören':'Hier angreifen'}</button><button data-k="x" class="no">✕</button></div>`;
     pop.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{ EE.click(); G.bmAlly=+b.dataset.al; draw(); });
-    pop.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ pop.classList.add('hidden'); if(b.dataset.k==='x'){ EE.click(); return; } allyOrder(G.bmAlly, wx, wz, b.dataset.k, tgt); bmDraw(); }); };
+    pop.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ if(b.dataset.k==='x'){ EE.click(); pop.classList.add('hidden'); return; } EE.click();
+      if(b.dataset.k==='jump'){ G.camS.x=wx; G.camS.z=wz; if(G.farView) G.camS.dist=Math.min(G.camS.dist,60); pop.classList.add('hidden'); ov.classList.add('hidden'); return; }
+      const kind=b.dataset.k, P=G.players[G.bmAlly], A=allyAnswer(G.bmAlly, kind, near), col='#'+COLORS[G.bmAlly].toString(16).padStart(6,'0');
+      if(A.no){ pop.innerHTML=`<b><i class="bm-c" style="background:${col}"></i>${NM(P)}</b><span class="bm-say no">„${A.no}“</span><div class="bm-act"><button data-k="x2" class="no wide">OK</button></div>`; EE.sfx('error',.5);
+        pop.querySelector('[data-k=x2]').onclick=()=>{ EE.click(); pop.classList.add('hidden'); }; return; }
+      pop.innerHTML=`<b><i class="bm-c" style="background:${col}"></i>${NM(P)}</b><span class="bm-say">„${A.q}“</span><div class="bm-act"><button data-k="yes">✓ Ja, schickt sie</button><button data-k="nein" class="no wide">Nein, danke</button></div>`;
+      pop.querySelector('[data-k=yes]').onclick=()=>{ pop.classList.add('hidden'); allyOrder(G.bmAlly, wx, wz, kind, tgt, A.n); bmDraw(); };
+      pop.querySelector('[data-k=nein]').onclick=()=>{ EE.click(); pop.classList.add('hidden'); EE.toast(NM(P)+': „Gut, dann eben nicht.“'); }; }); };
   draw(); pop.classList.remove('hidden');
   const win=ov.querySelector('.bm-win').getBoundingClientRect(), pw=pop.offsetWidth, ph=pop.offsetHeight;
   pop.style.left=clamp(sx-pw/2, 6, win.width-pw-6)+'px'; pop.style.top=clamp(sy+14, 6, win.height-ph-6)+'px';
   marker(wx, wz, 0xffd24a);
 }
-function allyOrder(i, x, z, kind, tgt){
+function allyOrder(i, x, z, kind, tgt, nAgreed){
   const p=G.players[i], d=G.dip[i]; if(!p || !d || d.state!=='ally') return;
-  const ss=allySoldiers(i).filter(u=>!u.order), foes=G.players.map((q,k)=>k).filter(k=>k>0 && hostile(0,k));
+  const ss=nAgreed ? allyFree(i) : allySoldiers(i).filter(u=>!u.order), foes=G.players.map((q,k)=>k).filter(k=>k>0 && hostile(0,k));
   const near=G.units.filter(u=>foes.includes(u.owner) && isSoldier(u) && !u.dead && Math.hypot(u.x-x,u.z-z)<35).length;
-  const share = d.mood>=60 ? .75 : d.mood>=30 ? .6 : .45, n=Math.floor(ss.length*share);
+  const share = d.mood>=60 ? .75 : d.mood>=30 ? .6 : .45, n=nAgreed ? Math.min(nAgreed, ss.length) : Math.floor(ss.length*share);
   const say=t=>{ EE.toast(NM(p)+': „'+t+'“'); };
   if(G.allyOrders && G.allyOrders.some(o=>o.i===i)){ say('Unsere Krieger sind schon für dich unterwegs.'); EE.sfx('error',.5); return; }
   if(ss.length<2 || n<1){ say('Wir haben selbst kaum Krieger – wir können niemanden schicken.'); EE.sfx('error',.5); return; }
@@ -1573,13 +1621,17 @@ function updateAllyOrders(){
   }
 }
 function allySoldiers(a){ return G.units.filter(u=>u.owner===a && isSoldier(u) && !u.dead && !u.inside && !u.wave); }
+const A2n = i => (G.dipUI.askN && G.dipUI.askN[i]) || 0;
 function askAllyHelp(i){
   const p=G.players[i], d=G.dip[i]; if(!p || d.state!=='ally'){ dipMsg('Nur Verbündete helfen'); return; }
   if(p.helpT>G.t){ dipMsg(CN(p)+' '+cv(p,'hilft','helfen')+' dir schon'); return; }
-  const ss=allySoldiers(i), give=Math.floor(ss.length*(d.mood>=50?.6:d.mood>=15?.45:.3));
-  if(give<1 || d.mood<-10){ dipMsg(NM(p)+': „Wir können gerade niemanden entbehren.“'); EE.sfx('error',.5); d.ask=Math.max(d.ask,60); renderDip(); return; }
   const me=G.players[0].tc; if(!me) return;
   const t=(G.alarmAt && G.t-G.alarmAt.t<40) ? G.alarmAt : me;   // dorthin, wo du gerade angegriffen wirst – sonst zum Stadtzentrum
+  const U=G.dipUI;
+  if(!(U.ask && U.ask.i===i && U.ask.kind==='help' && U.ask.ok)){ const A=allyAnswer(i,'help',foesNear(t.x,t.z));
+    if(A.no){ dipMsg(NM(p)+': „'+A.no+'“'); EE.sfx('error',.5); return; }
+    U.ask={i, kind:'help', n:A.n, q:A.q}; EE.click(); renderDip(); return; }
+  U.ask=null; const ss=allyFree(i), give=Math.min(ss.length, A2n(i));
   for(const s of ss.slice(0,give)){ s.help=true; cmdMove(s, t.x+(G.rand()-.5)*10, t.z+(G.rand()-.5)*10); }
   p.helpT=G.t+180; d.mood=Math.max(-100,d.mood-4);
   dipMsg(NM(p)+': „Wir schicken '+give+' Krieger zu dir!“'); EE.sfx('confirm'); EE.vib(25); marker(t.x,t.z,0x62e06a); renderDip();
@@ -1590,6 +1642,10 @@ function planJointAttack(i, vs){
   const ss=allySoldiers(i), xs=G.units.filter(u=>u.owner===vs && isSoldier(u) && !u.dead).length;
   if(G.dip[vs] && G.dipAI && G.dipAI[i] && G.dipAI[i][vs]==='ally'){ dipMsg(NM(p)+': „'+NM(X)+' ist unser Freund – da machen wir nicht mit.“'); return; }
   if(ss.length<3 || d.mood<15 || ss.length<xs*.35){ dipMsg(NM(p)+': „'+(ss.length<3||ss.length<xs*.35?'Wir sind zu schwach für diesen Krieg.':'Dafür vertrauen wir dir noch nicht genug.')+'“'); EE.sfx('error',.5); return; }
+  const U=G.dipUI;
+  if(!(U.ask && U.ask.i===i && U.ask.kind==='joint' && U.ask.ok)){ const n=Math.floor(ss.length*(d.mood>=60?.85:.7));
+    U.ask={i, kind:'joint', vs, n, q:'Wir können mit '+n+' Kriegern gegen '+cn(X,2)+' ziehen – reicht dir das?'+(xs?(n>=xs?' Sie haben '+xs+' Krieger, das sollte reichen.':' Sie haben '+xs+' Krieger – das wird knapp.'):'')}; EE.click(); renderDip(); return; }
+  U.ask=null;
   p.joint={vs}; p.waveT=0; p.helpT=0; d.mood=Math.min(100,d.mood+5);
   if(X.tc) marker(X.tc.x,X.tc.z,0xff4444);
   dipMsg(NM(p)+': „Abgemacht – wir greifen '+cn(X,2)+' an!“ Schick deine Krieger dazu.'); EE.sfx('fanfare',.6); EE.vib(40); closeDip();
@@ -4345,7 +4401,8 @@ function update(dt){
     const p0=G.players[0], aff=[...Object.values(BUILD),...Object.values(UNIT),{cost:WORKER_COST}].map(d=>d.cost?(canPay(p0,d.cost)?1:0):'').join('');
     if(G.sel.length===1 || aff!==G.affSig || (!G.sel.length && !G.selB && (G.t>=30)!==!!G.tipGone)){ G.affSig=aff; G.tipGone=G.t>=30; drawPanel(); } }
   G.endT = (G.endT||0)-dt; if(G.endT<=0){ G.endT=2; checkEnd(); }
-  G.tripT = (G.tripT||0)-dt; if(G.tripT<=0){ G.tripT=.5; updateTrips(); updateAllyOrders(); }   // auch wenn ein Volk zum Verbündeten wird
+  G.tripT = (G.tripT||0)-dt; if(G.tripT<=0){ G.tripT=.5; updateTrips(); updateAllyOrders();
+    const b=$('#bSOS'); if(b){ const on=!!(G.alarmAt && G.t-G.alarmAt.t<45) && G.players.some((p,i)=>i>0 && G.dip[i] && G.dip[i].state==='ally'); b.classList.toggle('hidden',!on); } }   // auch wenn ein Volk zum Verbündeten wird
   G.miniT = (G.miniT||0)-dt; if(G.miniT<=0){ G.miniT=EE.S.gfx===0?.35:.2; drawMinimap(); }
   if(G.place && !G.place.line) updateGhost();
   updateDip(dt);
@@ -4593,7 +4650,7 @@ function bmDraw(){
     const R0=Math.max(9,W/70), X0=px(ox), Z0=pz(oz); x.fillStyle=o.kind==='attack'?'rgba(200,30,30,.9)':'rgba(30,140,50,.9)'; x.strokeStyle='#fff'; x.lineWidth=3; x.beginPath(); x.arc(X0,Z0,R0,0,7); x.fill(); x.stroke();
     x.strokeStyle=col; x.lineWidth=2; x.beginPath(); x.arc(X0,Z0,R0+4,0,7); x.stroke();
     x.font='bold '+Math.round(R0*1.15)+'px system-ui'; x.textBaseline='middle'; x.fillStyle='#fff'; x.fillText(o.kind==='attack'?'⚔':'🛡',X0,Z0+1); x.textBaseline='alphabetic'; }
-  { const has=G.players.some((p,i)=>i>0 && G.dip[i] && G.dip[i].state==='ally'); ov.querySelector('.bm-mode').style.display = has ? '' : 'none'; if(!has) G.bmMode='jump'; }
+  { const has=G.players.some((p,i)=>i>0 && G.dip[i] && G.dip[i].state==='ally'); ov.querySelector('.bm-tip').textContent = has ? 'Tippe auf einen Ort oder ein feindliches Gebäude: hinspringen oder Verbündete schicken · zwei Finger zoomen' : 'Tippe auf die Karte, um dorthin zu springen · zwei Finger zoomen'; }
   // Sichtbereich der Kamera
   const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b2])=>groundAtNDC(a,b2)).filter(Boolean);
   if(pts.length===4){ x.strokeStyle='#fff'; x.lineWidth=2; x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(px(p.x),pz(p.z)):x.moveTo(px(p.x),pz(p.z))); x.closePath(); x.stroke(); }
@@ -4613,7 +4670,8 @@ function bmInput(ov){
     if(drag>6 && bmV().z>1){ const r=c.getBoundingClientRect(), V=bmV(); V.cx-=dx/r.width*G.NX/V.z; V.cz-=dy/r.height*G.NZ/V.z; bmDraw(); } });
   const up=e=>{ const was=P.has(e.pointerId); P.delete(e.pointerId); if(P.size<2) pinch=null; if(!was || P.size>0 || drag>6) return;
     const [wx,wz]=bmWorld(e);
-    if(G.bmMode==='ally'){ const wr=ov.querySelector('.bm-win').getBoundingClientRect(); allyPopup(ov, wx, wz, e.clientX-wr.left, e.clientY-wr.top, bmBuildingAt(wx,wz)); return; }
+    const hasAlly=G.players.some((p,i)=>i>0 && G.dip[i] && G.dip[i].state==='ally');
+    if(hasAlly){ const wr=ov.querySelector('.bm-win').getBoundingClientRect(); allyPopup(ov, wx, wz, e.clientX-wr.left, e.clientY-wr.top, bmBuildingAt(wx,wz)); return; }
     G.camS.x=wx; G.camS.z=wz; if(G.farView) G.camS.dist=Math.min(G.camS.dist,60); ov.classList.add('hidden'); };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', e=>{ P.delete(e.pointerId); pinch=null; });
   c.addEventListener('wheel', e=>{ e.preventDefault(); const [wx,wz]=bmWorld(e); bmZoom(e.deltaY<0?1.25:.8, wx, wz); bmDraw(); }, {passive:false});
@@ -4621,7 +4679,7 @@ function bmInput(ov){
 function openBigMap(){
   EE.click(); let ov=$('#bigmap');
   if(!ov){ ov=document.createElement('div'); ov.id='bigmap';
-    ov.innerHTML='<div class="bm-win"><button class="bm-x" aria-label="Schließen">✕</button><div class="bm-head">Weltkarte<span class="bm-mode"><button class="bm-m on" data-m="jump">📍 Hinspringen</button><button class="bm-m" data-m="ally">🤝 Verbündete schicken</button></span></div><div class="bm-pop hidden"></div><div class="bm-body"><canvas></canvas><div class="bm-leg"></div></div><small class="bm-tip">Tippe auf die Karte, um dorthin zu springen</small></div>';
+    ov.innerHTML='<div class="bm-win"><button class="bm-x" aria-label="Schließen">✕</button><div class="bm-head">Weltkarte<span class="bm-mode"></span></div><div class="bm-pop hidden"></div><div class="bm-body"><canvas></canvas><div class="bm-leg"></div></div><small class="bm-tip">Tippe auf die Karte, um dorthin zu springen</small></div>';
     ov.addEventListener('pointerup', e=>{ if(e.target===ov){ EE.click(); ov.classList.add('hidden'); } });   // daneben tippen schließt
     document.body.appendChild(ov);
     ov.querySelector('.bm-x').onclick=()=>{ EE.click(); ov.classList.add('hidden'); };
