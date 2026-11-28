@@ -51,6 +51,12 @@ const BUILD = {
   tower: {name:'Wachturm', size:3, cost:{wood:100, stone:40}, time:30, hp:1200},
   market:{name:'Marktplatz', size:4, cost:{wood:100}, time:25, hp:800},
   elder: {name:'Ältestenhütte', size:4, cost:{wood:120, stone:30}, time:30, hp:900},
+  forester:{name:'Försterhaus', size:3, cost:{wood:60}, time:20, hp:500, drop:['wood']},          // pflanzt ringsum Bäume, Holz-Sammelstelle
+  mason: {name:'Steinmetz', size:3, cost:{wood:80}, time:22, hp:600, drop:['stone','gold']},       // verarbeitet Stein: +20 % Stein beim Abliefern
+  hunter:{name:'Jägerhütte', size:3, cost:{wood:50}, time:18, hp:500, drop:['food']},             // Sammelstelle für Fleisch und Beeren: +15 % Nahrung beim Abliefern
+  fisher:{name:'Fischerhütte', size:3, cost:{wood:60}, time:18, hp:450, drop:['food']},           // Sammelstelle am Wasser für Fisch
+  pen:   {name:'Viehgehege', size:4, cost:{wood:80, food:50}, time:25, hp:500},                    // gezähmte Tiere: liefert ständig etwas Nahrung
+  shrine:{name:'Heiligtum', size:4, cost:{wood:60, stone:80}, time:30, hp:900},                   // Schamane heilt eigene Leute in der Nähe
 };
 /* ---------- Forschung (wie Empire Earth 2): drei Bereiche, je 4 Forschungen pro Epoche.
    Die Ältestenhütte erzeugt Wissen; Greise (und Bauern) darin forschen schneller. Mit genug Forschungen steigt das Volk in die nächste Epoche auf. ---------- */
@@ -473,6 +479,12 @@ function drawPanel(){
       h += `<button class="ab" data-a="b-wall"><span class="ai">${buildPic('wall',wallSVG())}</span>Palisade<span class="ac">${costText(BUILD.wall.cost)}/Stück</span></button>`;
       h += `<button class="ab" data-a="b-road"><span class="ai">${roadSVG()}</span>Weg<span class="ac">kostenlos</span></button>`;
       h += `<button class="ab" data-a="b-barracks"><span class="ai">${buildPic('barracks',swordSVG())}</span>Kriegerhütte<span class="ac">${costText(BUILD.barracks.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-forester"><span class="ai">${buildPic('forester',hutSVG())}</span>Försterhaus<span class="ac">${costText(BUILD.forester.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-mason"><span class="ai">${buildPic('mason',storeSVG())}</span>Steinmetz<span class="ac">${costText(BUILD.mason.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-hunter"><span class="ai">${buildPic('hunter',hutSVG())}</span>Jägerhütte<span class="ac">${costText(BUILD.hunter.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-fisher"><span class="ai">${buildPic('fisher',hutSVG())}</span>Fischerhütte<span class="ac">${costText(BUILD.fisher.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-pen"><span class="ai">${buildPic('pen',storeSVG())}</span>Viehgehege<span class="ac">${costText(BUILD.pen.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-shrine"><span class="ai">${buildPic('shrine',towerSVG())}</span>Heiligtum<span class="ac">${costText(BUILD.shrine.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-market"><span class="ai">${buildPic('market',storeSVG())}</span>Marktplatz<span class="ac">${costText(BUILD.market.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-elder"><span class="ai">${buildPic('elder',hutSVG())}</span>Ältestenhütte<span class="ac">${costText(BUILD.elder.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-tower"><span class="ai">${buildPic('tower',towerSVG())}</span>Wachturm<span class="ac">${costText(BUILD.tower.cost)}</span></button>`;
@@ -518,7 +530,7 @@ const img = src => `<img class="th" src="${src}" alt="">`;
 function buildPic(kind, fallback){
   const col=COLORS[0];
   const src = thumb('b:'+kind, ()=> kind==='tc'?makeTC(col, G.players[0].civ, 0) : kind==='house'?makeHouse(col,0) : kind==='store'?makeStore(col,0) :
-    kind==='barracks'?makeBarracks(col,0) : kind==='tower'?makeTower(col,0) : kind==='market'?makeMarket(col,0) : kind==='wall'?makeWallPiece(col,false,2.4) : null);
+    kind==='barracks'?makeBarracks(col,0) : kind==='tower'?makeTower(col,0) : kind==='market'?makeMarket(col,0) : kind==='elder'?makeElder(col,0) : kind==='forester'?makeForester(col,0) : kind==='mason'?makeMason(col,0) : kind==='hunter'?makeHunter(col,0) : kind==='fisher'?makeFisher(col,0) : kind==='pen'?makePen(col,0) : kind==='shrine'?makeShrine(col,0) : kind==='wall'?makeWallPiece(col,false,2.4) : null);
   return src ? img(src) : fallback;
 }
 function unitPic(u){
@@ -2649,11 +2661,16 @@ function makeTower(color, owner){
   const pl=mesh(GEO.box, mat(0x8a6238), 0,4.8,0); pl.scale.set(2.6,.2,2.6); g.add(pl);
   g.platY=4.9; g.slotX=.55; g.slotZ=.55; return g;
 }
+// Wohnhaus je Klima des Volkes: Asien Bambus, Tropen Strohrund, Europa Stroh, sonst die bisherigen Hütten
+function houseStyle(owner){ const p=G.players && G.players[owner|0]; if(!p || !p.tc) return null; if(p.hStyle!==undefined) return p.hStyle;
+  const c=climateAt(p.tc.x,p.tc.z); let st=null;
+  if(c.jg>.3 || Math.abs(c.lat)<20) st='h_tropen'; else if(c.lon>65 && c.lat<55 && c.ds<.4) st='h_bambus'; else if(c.lon>-15 && c.lon<45 && c.lat>40 && c.cold<.5) st='h_stroh';
+  p.hStyle = st && MODELS[st] ? st : null; return p.hStyle; }
 function makeHouse(color, owner){
   geos();
   const g = new T.Group();
-  const hk = variant(((owner|0)*3+G.builds.length)%97, ['house','tent','tent2','hutskull']);
-  if(hk){ g.add(modelMesh(hk, {tent:3.3, tent2:3.0, hutskull:3.8}[hk]||3.6)); return g; }   // Hütten ohne Fahne
+  const st=houseStyle(owner), hk = variant(((owner|0)*3+G.builds.length)%97, st ? [st,st,'house','tent'] : ['house','tent','tent2','hutskull']);
+  if(hk){ g.add(modelMesh(hk, {tent:3.3, tent2:3.0, hutskull:3.8, h_bambus:3.6, h_stroh:3.8, h_tropen:3.8}[hk]||3.6)); return g; }   // Hütten ohne Fahne
   const tent = mesh(new T.ConeGeometry(1.05,1.9,7), mat(0xb98b56), 0,.95,0); g.add(tent);
   const hide = mesh(new T.ConeGeometry(.75,1.1,7,1,true,0,2.2), mat(0x8a5a2e,{side:T.DoubleSide}), 0,.7,0); hide.rotation.y=1; g.add(hide);
   for(let i=0;i<4;i++){ const a=i*1.57+.4; const p=mesh(GEO.box, mat(0x5a3818), Math.cos(a)*.18,2,Math.sin(a)*.18); p.scale.set(.05,.6,.05); p.rotation.set(Math.sin(a)*.4,0,-Math.cos(a)*.4); g.add(p); }
@@ -2686,6 +2703,17 @@ function updateOx(u,dt){
 }
 // Ältestenhütte: große Hornschädel-Hütte mit Thron und Fellgestell davor
 function makeElder(color, owner){ const g=new T.Group(); if(MODELS.hutskull){ g.add(modelMesh('hutskull', 4.6)); addDecor(g,'thron', 1.7, 2.1, 1.1, Math.PI*.9); addDecor(g,'fellgestell', -1.9, 1.9, 1.4, .5); return g; } return makeStore(color, owner); }
+function makeHunter(color, owner){ const g=new T.Group(); if(MODELS.hunter){ g.add(modelMesh('hunter', 4.0)); addDecor(g,'fellgestell', 1.9, 1.6, 1.3, .6); return g; } return makeStore(color, owner); }
+function makeFisher(color, owner){ const g=new T.Group(); if(MODELS.fisher){ g.add(modelMesh('fisher', 4.2)); return g; } return makeStore(color, owner); }
+function makePen(color, owner){ const g=new T.Group(); if(MODELS.pen){ g.add(modelMesh('pen', 5.2)); return g; } return makeStore(color, owner); }
+// Heiligtum: Steinthron in der Mitte, ringsum ein Kreis aus aufrechten Steinen
+function makeShrine(color, owner){ const g=new T.Group();
+  if(MODELS.throne2){ const t=modelMesh('throne2', 1.6); g.add(t); }
+  if(MODELS.rock){ for(let i=0;i<7;i++){ const a=i/7*6.283+.3, st=modelMesh('rock', .9); st.scale.y*=2.4; st.position.set(Math.cos(a)*1.9,0,Math.sin(a)*1.9); st.rotation.y=a*2; g.add(st); } }
+  else { for(let i=0;i<7;i++){ const a=i/7*6.283; g.add(mesh(new T.BoxGeometry(.45,1.6,.35), mat(0x8a8478), Math.cos(a)*1.9,.8,Math.sin(a)*1.9)); } }
+  return g; }
+function makeForester(color, owner){ const g=new T.Group(); if(MODELS.forester){ g.add(modelMesh('forester', 4.2)); return g; } return makeStore(color, owner); }
+function makeMason(color, owner){ const g=new T.Group(); if(MODELS.mason){ g.add(modelMesh('mason', 4.2)); return g; } return makeStore(color, owner); }
 function makeMarket(color, owner){ const g=new T.Group(); if(MODELS.market){ g.add(modelMesh('market', 4.4)); addDecor(g,'trog', 1.6, 1.8, 1.1, .4); return g; } return makeStore(color, owner); }
 function makeStore(color, owner){
   geos();
@@ -2707,7 +2735,7 @@ function makeStore(color, owner){
 /* ============================================================
    3D-MODELLE (eigene, verkleinerte GLB-Dateien)
    ============================================================ */
-const MODEL_FILES = { aurochs:'models/stier.glb', ox:'models/ochse.glb', tent2:'models/zelt2.glb', hutskull:'models/hornschaedel_huette.glb', market:'models/fellunterstand.glb', fishrack:'models/fischgestell.glb', bushes:'models/buesche.glb', blooms:'models/blumen.glb', lioness:'models/loewin.glb', lion2:'models/loewe2.glb', cheetah:'models/gepard.glb', turtle:'models/schildkroete.glb', dog1:'models/hund_schwarz.glb', dog2:'models/hund_berner.glb', dog3:'models/hund_braunweiss.glb', cat:'models/katze.glb', shark1:'models/bullenhai.glb', shark2:'models/weisser_hai.glb', sheep:'models/schaf.glb', wolf:'models/wolf.glb', lion:'models/loewe.glb', elephant:'models/elefant.glb', croc:'models/krokodil.glb', tc:'models/rundhuette.glb', house:'models/rundhuette.glb', store:'models/steinhaus.glb', barracks:'models/zahnhaus.glb', fence:'models/zaun.glb', rock:'models/monolith.glb', ore:'models/erz.glb', mono:'models/monolith.glb', cavem:'models/hoehlenmann.glb', bigtc:'models/grosse_huette.glb', tent:'models/zelt.glb', store2:'models/vorratshuette.glb', store3:'models/kornspeicher.glb', barr1:'models/festung.glb', barr2:'models/aussenposten.glb', barr3:'models/zahnhaus2.glb', w_spear:'models/speer.glb', w_axe:'models/steinaxt.glb', w_bow:'models/langbogen.glb', banner:'models/banner.glb', bank:'models/bank.glb', thron:'models/thron.glb', werkzeuge:'models/werkzeuge.glb', leiter:'models/leiter.glb', trog:'models/trog.glb', fellgestell:'models/fellgestell.glb', barrikade:'models/barrikade.glb', antelope:'models/antilope.glb', rabbit:'models/hase.glb', horse:'models/pferd.glb', cavef:'models/hoehlenfrau.glb', warrior:'models/krieger.glb', palisade:'models/zaun_knochen.glb', fire:'models/lagerfeuer.glb', tower:'models/wachturm.glb', dolphin:'models/delfin.glb', fish:'models/fisch.glb', bird:'models/vogel.glb' };
+const MODEL_FILES = { forester:'models/foerster.glb', mason:'models/steinmetz.glb', hunter:'models/jaegerhuette.glb', fisher:'models/fischerhuette.glb', pen:'models/viehgehege.glb', throne2:'models/steinthron.glb', h_bambus:'models/haus_bambus.glb', h_stroh:'models/haus_stroh.glb', h_tropen:'models/haus_tropen.glb', aurochs:'models/stier.glb', ox:'models/ochse.glb', tent2:'models/zelt2.glb', hutskull:'models/hornschaedel_huette.glb', market:'models/fellunterstand.glb', fishrack:'models/fischgestell.glb', bushes:'models/buesche.glb', blooms:'models/blumen.glb', lioness:'models/loewin.glb', lion2:'models/loewe2.glb', cheetah:'models/gepard.glb', turtle:'models/schildkroete.glb', dog1:'models/hund_schwarz.glb', dog2:'models/hund_berner.glb', dog3:'models/hund_braunweiss.glb', cat:'models/katze.glb', shark1:'models/bullenhai.glb', shark2:'models/weisser_hai.glb', sheep:'models/schaf.glb', wolf:'models/wolf.glb', lion:'models/loewe.glb', elephant:'models/elefant.glb', croc:'models/krokodil.glb', tc:'models/rundhuette.glb', house:'models/rundhuette.glb', store:'models/steinhaus.glb', barracks:'models/zahnhaus.glb', fence:'models/zaun.glb', rock:'models/monolith.glb', ore:'models/erz.glb', mono:'models/monolith.glb', cavem:'models/hoehlenmann.glb', bigtc:'models/grosse_huette.glb', tent:'models/zelt.glb', store2:'models/vorratshuette.glb', store3:'models/kornspeicher.glb', barr1:'models/festung.glb', barr2:'models/aussenposten.glb', barr3:'models/zahnhaus2.glb', w_spear:'models/speer.glb', w_axe:'models/steinaxt.glb', w_bow:'models/langbogen.glb', banner:'models/banner.glb', bank:'models/bank.glb', thron:'models/thron.glb', werkzeuge:'models/werkzeuge.glb', leiter:'models/leiter.glb', trog:'models/trog.glb', fellgestell:'models/fellgestell.glb', barrikade:'models/barrikade.glb', antelope:'models/antilope.glb', rabbit:'models/hase.glb', horse:'models/pferd.glb', cavef:'models/hoehlenfrau.glb', warrior:'models/krieger.glb', palisade:'models/zaun_knochen.glb', fire:'models/lagerfeuer.glb', tower:'models/wachturm.glb', dolphin:'models/delfin.glb', fish:'models/fisch.glb', bird:'models/vogel.glb' };
 const MODELS = {};
 let modelsReady = null;
 function parseGLB(buf){
@@ -3210,17 +3238,30 @@ function treeFelled(r){
   if(!STUMP_GEO){ STUMP_GEO=new T.CylinderGeometry(.16,.22,.28,9); STUMP_MAT=new T.MeshLambertMaterial({color:0x6e4a2a}); }
   const st=new T.Mesh(STUMP_GEO, STUMP_MAT); st.position.set(r.x, getH(r.x,r.z)+.1, r.z); st.receiveShadow=true; G.scene.add(st);
   let near=0; for(const o of G.res){ if(o.alive && o.type==='tree' && Math.abs(o.x-r.x)<6 && Math.abs(o.z-r.z)<6) near++; }
-  (G.regrow||(G.regrow=[])).push({x:r.x, z:r.z, k:r.mesh&&r.mesh.tk, st, t:G.t + (near>=6?55:near>=3?80:115) + G.rand()*30});
+  // Variante B (wie Anno/Siedler): Wald wächst nicht von selbst nach – nur ein Förster pflanzt. Der Stumpf verrottet nach ~3 min.
+  (G.regrow||(G.regrow=[])).push({x:r.x, z:r.z, k:r.mesh&&r.mesh.tk, st, rot:G.t+170+G.rand()*40, t:1e9});
 }
 function updateRegrow(dt){
   G.rgT=(G.rgT||0)-dt; if(G.rgT>0) return; G.rgT=1;
+  // Förster: alle ~12 s einen Setzling in 8–15 m Umkreis, am liebsten auf einen Stumpf; höchstens ~28 Bäume um sein Haus
+  for(const b of G.builds){ if(b.kind!=='forester' || b.dead || b.built<1) continue; b.plT=(b.plT||G.rand()*6)-1; if(b.plT>0) continue; b.plT=12;
+    let trees=0; for(const r of G.res) if(r.alive && r.type==='tree' && Math.abs(r.x-b.x)<16 && Math.abs(r.z-b.z)<16) trees++;
+    if(trees>=28) continue;
+    let spot=null; const st=(G.regrow||[]).find(e=>e.t>=1e9 && Math.hypot(e.x-b.x,e.z-b.z)<16 && Math.hypot(e.x-b.x,e.z-b.z)>7);
+    if(st) spot=st; else for(let k=0;k<14 && !spot;k++){ const a=G.rand()*6.283, d=8+G.rand()*7, x=b.x+Math.cos(a)*d, z=b.z+Math.sin(a)*d, c=cellIdx(x,z);
+      if(c<0 || G.grid[c] || (G.road&&G.road[c]) || getH(x,z)<WATER_Y+.3) continue;
+      if(G.builds.some(o=>o!==b && !o.dead && Math.hypot(o.x-x,o.z-z)<(o.kind==='road'?2:o.seg?5:o.size*.5+5)) || insideWalls(x,z)) continue;
+      if(G.res.some(r=>r.alive && Math.abs(r.x-x)<1.4 && Math.abs(r.z-z)<1.4)) continue;
+      spot={x,z,k:null}; }
+    if(spot){ spot.t=0; spot.forester=true; if(!spot.st) (G.regrow||(G.regrow=[])).push(spot); } }
   if(G.regrow) for(let i=G.regrow.length-1;i>=0;i--){ const e=G.regrow[i];
     const k=cellIdx(e.x,e.z);
     // sobald in der Nähe gebaut wird: Stumpf sofort weg, hier wächst kein Wald mehr
-    if(k<0 || G.grid[k]===1 || (G.road && G.road[k]) || nearBuilt(e.x,e.z)){ G.scene.remove(e.st); G.regrow.splice(i,1); continue; }
+    if(k<0 || G.grid[k]===1 || (G.road && G.road[k]) || (!e.forester && nearBuilt(e.x,e.z))){ if(e.st) G.scene.remove(e.st); G.regrow.splice(i,1); continue; }
+    if(G.t>e.rot && e.t>=1e9){ G.scene.remove(e.st); G.regrow.splice(i,1); continue; }   // Stumpf verrottet
     if(G.t<e.t) continue;
     if(G.units.some(u=>!u.dead && Math.abs(u.x-e.x)<.7 && Math.abs(u.z-e.z)<.7)){ e.t=G.t+5; continue; }
-    G.scene.remove(e.st); G.regrow.splice(i,1);
+    if(e.st) G.scene.remove(e.st); G.regrow.splice(i,1);
     if(G.resMod){ const q=resKey(e.x,e.z); delete G.resMod[q]; }
     if(G.grid[k]===2) G.grid[k]=0;
     const r=addRes('tree'+(e.k?':'+e.k:''), e.x, e.z); r.amt=0; r.grow=0; growTree(r,0);
@@ -3366,7 +3407,7 @@ function freeSpot(x,z,used){
 function addBuilding(kind, owner, x, z, done){
   const fp = footprint(kind,x,z);
   const d = BUILD[kind], col = COLORS[owner];
-  const m = kind==='tc'?makeTC(col, G.players[owner] && G.players[owner].civ, owner):kind==='house'?makeHouse(col, owner):kind==='barracks'?makeBarracks(col, owner):kind==='tower'?makeTower(col, owner):kind==='market'?makeMarket(col, owner):kind==='elder'?makeElder(col, owner):makeStore(col, owner);
+  const m = kind==='tc'?makeTC(col, G.players[owner] && G.players[owner].civ, owner):kind==='house'?makeHouse(col, owner):kind==='barracks'?makeBarracks(col, owner):kind==='tower'?makeTower(col, owner):kind==='market'?makeMarket(col, owner):kind==='elder'?makeElder(col, owner):kind==='forester'?makeForester(col, owner):kind==='mason'?makeMason(col, owner):kind==='hunter'?makeHunter(col, owner):kind==='fisher'?makeFisher(col, owner):kind==='pen'?makePen(col, owner):kind==='shrine'?makeShrine(col, owner):makeStore(col, owner);
   let hy = 0; for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]]) hy += getH(fp.cx+dx*d.size/2*.8, fp.cz+dz*d.size/2*.8);
   m.position.set(fp.cx, hy/5-.05, fp.cz);
   G.scene.add(m);
@@ -3675,6 +3716,8 @@ function updateWorker(u,dt){
         const r = (u.target && u.target.alive && u.target.amt>0) ? u.target : nextSame(u, 16);
         if(r) cmdGather(u,r); else u.state='idle';
       } else if(b.kind!=='ox' && reach(u,b.x,b.z,b.size*.5+1.1)){
+        if(b.kind==='mason' && u.carry.type==='stone') u.carry.amt*=1.2;   // Steinmetz verarbeitet: 20 % mehr Stein
+        if(b.kind==='hunter' && u.carry.type==='food') u.carry.amt*=1.15;  // Jäger zerlegen und räuchern: 15 % mehr Nahrung
         p.res[u.carry.type] += u.carry.amt; b.recv=b.recv||{}; b.recv[u.carry.type]=(b.recv[u.carry.type]||0)+u.carry.amt; u.carry.amt=0; u.path=null; if(G.selB===b) drawPanelSoon();
         if(u.owner===0) updateHUD();
         const r = (u.target && u.target.alive && u.target.amt>0) ? u.target : nextSame(u, 16);
@@ -3864,6 +3907,9 @@ function updateBuilding(b,dt){
   if(b.kind==='store'){ b.pileT=(b.pileT||0)-dt; if(b.pileT<=0){ b.pileT=1; updatePiles(b); } }
   if(b.owner===0 || b.hp<BUILD[b.kind].hp) updateBBar(b); else if(b.bar) b.bar.visible=false;
   if(b.kind==='tower' && b.built>=1) towerAutoFire(b,dt);
+  if(b.kind==='pen' && b.built>=1){ const p=G.players[b.owner]; if(p) p.res.food+=dt*.5; }   // Viehgehege: 30 Nahrung pro Minute
+  if(b.kind==='shrine' && b.built>=1){ b.hlT=(b.hlT||0)-dt; if(b.hlT<=0){ b.hlT=1;   // Heiligtum: heilt eigene und verbündete Leute im Umkreis von 10 m
+      for(const u of G.units) if(!u.dead && u.hp<u.maxHp && !hostile(b.owner,u.owner) && Math.abs(u.x-b.x)<10 && Math.abs(u.z-b.z)<10) u.hp=Math.min(u.maxHp,u.hp+3); } }
   if(b.kind==='gate' && b.built>=1 && b.mesh.doors){ b.gT=(b.gT||0)-dt;
     if(b.gT<=0){ b.gT=.25; b.want = G.units.some(u=>!u.dead && !u.inside && !hostile(b.owner,u.owner) && Math.abs(u.x-b.x)<3.2 && Math.abs(u.z-b.z)<3.2) ? 1 : 0; }
     const m=b.mesh, o=m.open + Math.sign((b.want||0)-m.open)*Math.min(Math.abs((b.want||0)-m.open), dt*1.6);
@@ -5149,7 +5195,7 @@ function validPlace(kind,x,z,owner){
 }
 function startPlace(kind){
   const col = COLORS[0];
-  const ghost = kind==='house'?makeHouse(col,0):kind==='barracks'?makeBarracks(col,0):kind==='tower'?makeTower(col,0):kind==='market'?makeMarket(col,0):makeStore(col,0);
+  const ghost = kind==='house'?makeHouse(col,0):kind==='barracks'?makeBarracks(col,0):kind==='tower'?makeTower(col,0):kind==='market'?makeMarket(col,0):kind==='elder'?makeElder(col,0):kind==='forester'?makeForester(col,0):kind==='mason'?makeMason(col,0):kind==='hunter'?makeHunter(col,0):kind==='fisher'?makeFisher(col,0):kind==='pen'?makePen(col,0):kind==='shrine'?makeShrine(col,0):makeStore(col,0);
   ghost.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.6; o.castShadow=false; } });
   const pad = new T.Mesh(new T.PlaneGeometry(BUILD[kind].size,BUILD[kind].size), new T.MeshBasicMaterial({color:0x44ff66, transparent:true, opacity:.4, depthWrite:false}));
   pad.rotation.x=-Math.PI/2; G.scene.add(ghost); G.scene.add(pad);
@@ -5211,5 +5257,5 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{fell:(r)=>removeRes(r), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
