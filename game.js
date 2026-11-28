@@ -399,6 +399,7 @@ function drawPanel(){
     const armed=G.multiDel && G.t-G.multiDel<3;
     let h=isRoad ? `<div class="info"><b>Weg · ${bs.length} Stücke</b><small>ca. ${Math.round(bs.reduce((a,o)=>a+(o.seg.len||1),0))} m</small></div>` : `<div class="info"><b>${bs.length} Mauerteile</b><small>${nW} Palisade${nT?' · '+nT+' Türme':''}${nG?' · '+nG+' Tor'+(nG>1?'e':''):''}</small></div>`;
     if(pl.length) h+=`<button class="ab" data-a="wtowers"><span class="ai">${towerSVG()}</span>${pl.length} Türme einbauen<span class="ac">${costText(tot)}</span></button>`;
+    { const un=bs.filter(o=>o.built<1).length; if(un) h+=`<button class="ab" data-a="finishNet"><span class="ai"><svg viewBox="0 0 24 24"><path d="M3.5 18.5l8.2-8.2 2.1 2.1-8.2 8.2a1.5 1.5 0 0 1-2.1-2.1z" fill="#b5783a" stroke="#3a2208" stroke-width="1"/><path d="M10.2 6.2l4.6-3.4 6.4 6.4-3.4 4.6-2.2-2.2-1.2 1.2-3.4-3.4 1.2-1.2z" fill="#d9dde3" stroke="#2a2f38" stroke-width="1.1"/></svg></span>Fertig bauen<span class="ac">${un} unfertig</span></button>`; }
     h+=`<button class="ab del${armed?' armed':''}" data-a="demolishAll"><span class="ai"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" stroke="#ff7a6a" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></span>${armed?'Wirklich alle?':'Alle abreißen'}<span class="ac">${armed?'nochmal tippen':(Object.values(back).some(v=>v>0)?'+'+costText(back).replace(/"c (ok|miss)"/g,'"c ok"'):'ganze Strecke')}</span></button>`;
     el.innerHTML=h; el.className='';
     el.querySelectorAll('.ab').forEach(b=>b.onclick=()=>action(b.dataset.a));
@@ -451,6 +452,7 @@ function drawPanel(){
         h += `<button class="ab" data-a="buy-${r}"><span class="ai">${ICON[r]||''}</span>100 ${RES_DE[r]} kaufen<span class="ac">${bp} Gold</span></button>`; } }
     // Einzelne Bauteile abreißen (Palisadenstück, Turm, Tor, Gebäude) – zweimal tippen zur Sicherheit
     if(b.owner===0){ const armed=b.delArm && G.t-b.delArm<3;
+      { const net=isWallPart(b)?wallNet(b).flat().filter(o=>!o.dead):[b], un=net.filter(o=>o.built<1).length; if(un) h += `<button class="ab" data-a="finishNet"><span class="ai"><svg viewBox="0 0 24 24"><path d="M3.5 18.5l8.2-8.2 2.1 2.1-8.2 8.2a1.5 1.5 0 0 1-2.1-2.1z" fill="#b5783a" stroke="#3a2208" stroke-width="1"/><path d="M10.2 6.2l4.6-3.4 6.4 6.4-3.4 4.6-2.2-2.2-1.2 1.2-3.4-3.4 1.2-1.2z" fill="#d9dde3" stroke="#2a2f38" stroke-width="1.1"/></svg></span>Fertig bauen<span class="ac">${un>1?un+' Stücke':'Bauern schicken'}</span></button>`; }
       h += `<button class="ab del${armed?' armed':''}" data-a="demolish"><span class="ai"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" stroke="#ff7a6a" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></span>${armed?'Wirklich?':'Abreißen'}<span class="ac">${armed?'nochmal tippen':(Object.values(refundOf(b)).some(v=>v>0)?'+'+costText(refundOf(b)).replace(/"c (ok|miss)"/g,'"c ok"'):'nur dieses Stück')}</span></button>`; }
     el.innerHTML = h; el.className='';
   } else if(G.sel.length){
@@ -1096,6 +1098,14 @@ const storeSVG = () => '<svg viewBox="0 0 24 24"><rect x="3" y="15" width="18" h
 // Beim Abreißen gibt es 40 % der Baukosten zurück
 function refundOf(b){ const c = b.wallT ? WT_COST : (BUILD[b.kind].cost||{}), out={}; for(const r in c) out[r]=Math.floor(c[r]*.4); return out; }
 function action(a){
+  if(a==='finishNet'){ const b=G.selB; if(!b || b.owner!==0) return;
+    const net=(G.selBs&&G.selBs.length>1?G.selBs:(isWallPart(b)?wallNet(b).flat():[b])).filter(o=>!o.dead && o.built<1);
+    if(!net.length){ EE.toast('Hier ist schon alles fertig'); return; }
+    const want=clamp(Math.ceil(net.length/2),2,6), ws=G.units.filter(u=>u.owner===0 && u.kind==='worker' && !u.dead && !u.inside && !u.homeless && u.state!=='trade')
+      .sort((p,q)=>(p.state==='idle'?0:1)-(q.state==='idle'?0:1) || Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z)).slice(0,want);
+    if(!ws.length){ EE.toast('Keine freien Bauern'); EE.sfx('error'); return; }
+    ws.forEach((u,k)=>{ const t=net.slice().sort((p,q)=>Math.hypot(p.x-u.x,p.z-u.z)-Math.hypot(q.x-u.x,q.z-u.z))[k%net.length]; cmdBuild(u,t); });
+    EE.toast('🔨 '+ws.length+' Bauern bauen '+(b.kind==='road'?'den Weg':'die Mauer')+' fertig ('+net.length+' Stücke)'); EE.sfx('confirm'); EE.vib(15); return; }
   if(a==='demolishAll'){ const bs=(G.selBs||[]).filter(o=>!o.dead && o.owner===0); if(!bs.length) return;
     if(!(G.multiDel && G.t-G.multiDel<3)){ G.multiDel=G.t; EE.click(); drawPanel(); setTimeout(()=>{ if(G && G.selBs) drawPanel(); },3100); return; }
     G.multiDel=0; const p0=G.players[0], back={};
@@ -4045,7 +4055,7 @@ function updateWorker(u,dt){
       break; }
     case 'build': {
       const b = u.site;
-      if(!b || b.dead || (b.built>=1 && b.hp>=BUILD[b.kind].hp)){ u.state='idle'; autoJob(u); break; }
+      if(!b || b.dead || (b.built>=1 && b.hp>=BUILD[b.kind].hp)){ const nx=b && nextSite(u,b); if(nx){ cmdBuild(u,nx); break; } u.state='idle'; autoJob(u); break; }
       if(reach(u,b.x,b.z,b.size*.5+1.1)){
         u.path=null; u.working=true; u.face=Math.atan2(b.x-u.x,b.z-u.z);
         u.hitT=(u.hitT||0)+dt; if(u.hitT>.9){ u.hitT=0; sfxAt('build',u.x,u.z,.8); }
@@ -4103,7 +4113,7 @@ function smartWork(ws){
   const sites=G.builds.filter(b=>b.owner===0 && !b.dead && (b.built<1 || b.hp<BUILD[b.kind].hp*.6));
   const help=new Map(); for(const u of G.units) if(u.owner===0 && u.state==='build' && u.site) help.set(u.site,(help.get(u.site)||0)+1);
   for(const b of sites){ const want=Math.min(3,(b.wallId?2:3))-(help.get(b)||0); for(let k=0;k<want && left.length;k++){
-    left.sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)); const u=left[0]; if(Math.hypot(u.x-b.x,u.z-b.z)>60) break;
+    left.sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)); const u=left[0]; if(Math.hypot(u.x-b.x,u.z-b.z)>140) break;   // V2.44: auch weiter entfernte Baustellen (unterbrochene Wege)
     left.shift(); u.auto=true; cmdBuild(u,b); help.set(b,(help.get(b)||0)+1); n++; } }
   // Bedarf: wenig Vorrat und wenige Sammler = hoher Bedarf (Stein und Gold in der Steinzeit weniger wichtig)
   const W={food:1.2, wood:1, stone:.35, gold:.3}, cnt={food:0,wood:0,stone:0,gold:0};
@@ -4116,6 +4126,11 @@ function smartWork(ws){
   }
   return n;
 }
+// V2.44: nächste unfertige Baustelle in der Nähe (gleicher Weg/gleiche Mauer zuerst) – so wird ein unterbrochener Weg zu Ende gebaut
+function nextSite(u, done){ let best=null, bd=1e9; const same=o=>(done.roadId!=null && o.roadId===done.roadId) || (done.wallId!=null && o.wallId===done.wallId);
+  for(const o of G.builds){ if(o.owner!==u.owner || o.dead || o===done || o.built>=1) continue; const d=Math.hypot(o.x-u.x,o.z-u.z)-(same(o)?20:0)-(o.kind===done.kind?4:0);
+    if(Math.hypot(o.x-u.x,o.z-u.z)<(same(o)?60:16) && d<bd){ bd=d; best=o; } }
+  return best; }
 function autoJob(u){
   if(u.owner===0){ if(u.auto) smartWork([u]); return; }   // eigene Bauern ohne Auftrag bleiben stehen (nur „Arbeit suchen“ arbeitet selbstständig)
   const r = nearestRes(u.lastType||'food', u.x,u.z, 14, u.owner) || nearestRes('wood', u.x,u.z, 20, u.owner);
@@ -4949,7 +4964,9 @@ function hideBox(){ const b=$('#sel-box'); if(b) b.style.display='none'; }
 
 function pickAt(sx,sy){
   let best=null, bd=34;
-  if(G.sel.some(u=>u.owner===0 && u.kind==='worker')){ let bb=1e9; for(const b of G.builds){ if(b.owner!==0 || b.kind==='road' || (b.built>=1 && b.hp>=BUILD[b.kind].hp)) continue; const s=toScreen(b.x, b.mesh.position.y+.5, b.z); if(!s.ok) continue; const d=Math.hypot(s.x-sx,s.y-sy); if(d<26+b.size*14 && d<bb){ bb=d; best={b}; } } if(best) return best; }
+  if(G.sel.some(u=>u.owner===0 && u.kind==='worker')){ let bb=1e9; for(const b of G.builds){ if(b.owner!==0 || b.dead || (b.built>=1 && b.hp>=BUILD[b.kind].hp)) continue;
+      const rd=b.kind==='road', s=toScreen(b.x, rd ? getH(b.x,b.z)+.05 : b.mesh.position.y+.5, b.z); if(!s.ok) continue; const d=Math.hypot(s.x-sx,s.y-sy);
+      if(d<(rd?24:26+b.size*14) && d<bb){ bb=d; best={b}; } } if(best) return best; }   // V2.44: auch unfertige Wege (Baustellen) antippbar
   // Sind schon eigene Einheiten ausgewählt, zählt ein Tipp neben eigene Figuren als Marschbefehl (nur genau auf eine Figur = diese auswählen)
   const selOwn = G.sel.some(u=>u.owner===0);
   for(const u of G.units){ if(u.inside) continue; const s=toScreen(u.x, getH(u.x,u.z)+.7, u.z); if(!s.ok) continue; const d=Math.hypot(s.x-sx,s.y-sy); if(d<bd && !(selOwn && u.owner===0 && (d>14 || (G.sel.length>1 && G.sel.includes(u))))){bd=d;best={u};} }
