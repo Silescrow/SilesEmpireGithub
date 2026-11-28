@@ -1686,10 +1686,11 @@ function sendMyArmy(target){
 // Verbündete bitten um Hilfe, wenn sie angegriffen werden, und schlagen gemeinsame Angriffe vor
 function allyRequests(p, soldiers, tc, threat){
   const d=G.dip[p.id]; if(G.offer) return;
-  if(threat && (!p.helpT || G.t-p.helpT>150)){ p.helpT=G.t;
+  // V2.43: einmal fragen, dann warten (eigener Zeitgeber – vorher wurde er sofort zurückgesetzt und die Frage kam endlos)
+  if(threat && G.t>=(p.askHelpT||0)){ p.askHelpT=G.t+120;
     showAsk(p.id, `${CN(p)} ${cv(p,'wird','werden')} angegriffen! Schickst du Krieger?`, '⚔ Krieger schicken',
-      ()=>{ const n=sendMyArmy(threat); d.mood=Math.min(100,d.mood+(n?15:2)); EE.toast(n? n+' Krieger ziehen '+cn(p,1)+' zu Hilfe' : 'Du hast keine Krieger – bilde welche in der Kriegerhütte aus'); },
-      ()=>{ d.mood=Math.max(-100,d.mood-10); EE.toast(CN(p)+' '+cv(p,'ist','sind')+' enttäuscht'); });
+      ()=>{ const n=sendMyArmy(threat); p.askHelpT=G.t+(n?240:120); d.mood=Math.min(100,d.mood+(n?15:2)); EE.toast(n? n+' Krieger ziehen '+cn(p,1)+' zu Hilfe' : 'Du hast keine Krieger – bilde welche in der Kriegerhütte aus'); },
+      ()=>{ p.askHelpT=G.t+180; d.mood=Math.max(-100,d.mood-10); EE.toast(CN(p)+' '+cv(p,'ist','sind')+' enttäuscht'); });
     return; }
   p.jointT=(p.jointT ?? 300+G.rand()*300)-1.5;
   if(p.jointT<=0 && !p.joint && soldiers.length>=5){ p.jointT=400+G.rand()*300;
