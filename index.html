@@ -113,9 +113,10 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 .nat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 1px;min-height:44px;border:1.5px solid #e8b64a50;border-radius:9px;background:#0b1130;color:#fff7e2;cursor:pointer;font:700 13px "Barlow Semi Condensed",sans-serif}
 .nat svg{width:26px;height:31px;filter:drop-shadow(0 1px 2px #000a)}
 .nat span{font-size:11px;line-height:1.05;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#fff7e2}
-.nat em{font-style:normal;font-size:9.5px;line-height:1.05;color:#cbb88a;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.nat em{font-style:normal;font-size:9.5px;letter-spacing:-.15px;line-height:1.05;color:#cbb88a;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .eprow{position:relative;display:flex;align-items:center;gap:6px}.epbis{color:#ffe9b0;font-weight:400;font-size:13px}.eppop.right{left:auto;right:0}.epbtn{min-height:34px;padding:4px 14px;border:1.5px solid var(--gold2);border-radius:8px;background:var(--gold);color:#2b1a02;font:700 14px "Barlow Semi Condensed",sans-serif;cursor:pointer}.epbtn span{font-size:11px;margin-left:4px}
-@media (orientation:landscape) and (max-width:760px){#dPlay .row{grid-template-columns:6.4em minmax(0,1fr);gap:6px}#dPlay .nat em{display:none}#dPlay .nat{min-height:0}#dPlay .step button{min-width:30px}#dPlay .step button.all{padding:0 6px}#dPlay .seg[data-k=diff] button small{display:none}#dPlay .seg button{padding:3px 2px;font-size:12.5px}#dPlay .epbtn{padding:4px 8px;white-space:nowrap}#dPlay .row label{font-size:15px}}
+@media (orientation:landscape) and (max-width:960px){#dPlay .nat em{font-size:8.6px!important}#dPlay .nat span{font-size:10px!important;letter-spacing:-.2px}}
+@media (orientation:landscape) and (max-width:760px){#dPlay .nat span{font-size:8.4px!important;letter-spacing:-.3px}#dPlay .epbtn span{margin-left:2px}#dPlay .nat{padding-left:0;padding-right:0}#dPlay .row{grid-template-columns:6.4em minmax(0,1fr);gap:6px}#dPlay .nat em{display:none}#dPlay .nat{min-height:0}#dPlay .step button{min-width:30px}#dPlay .step button.all{padding:0 6px}#dPlay .seg[data-k=diff] button small{display:none}#dPlay .seg button{padding:3px 2px;font-size:12.5px}#dPlay .epbtn{padding:4px 8px;white-space:nowrap}#dPlay .row label{font-size:15px}}
 .eppop{position:absolute;left:0;bottom:calc(100% + 6px);z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:min(520px,86vw);padding:8px;border:2px solid var(--gold);border-radius:12px;background:#0b1130;box-shadow:0 8px 24px #000c}.eppop.hidden{display:none}
 .eppop button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border:1.5px solid #e8b64a80;border-radius:8px;background:#0b1130;color:#fff7e2;font:600 12px "Barlow Semi Condensed",sans-serif;line-height:1.1;cursor:pointer}.eppop button b{font-size:10px;color:#e8b64a}.eppop button.on{background:var(--gold);color:#2b1a02}.eppop button.on b{color:#2b1a02}.eppop button.off{opacity:.42;filter:grayscale(1)}.eppop button small{font-size:9px;font-weight:400}
 .nat.on{border-color:var(--gold2);background:#3a2a08;box-shadow:0 0 0 2px var(--gold) inset}
@@ -177,7 +178,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 #dOnline .on-set{display:grid;grid-template-columns:1fr 1fr;gap:6px}#onChat{flex:1;min-height:40px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:5px 7px;border-radius:8px;background:#0005;color:#eee;font-size:12px}#onChat .sys{color:#aab;font-style:italic}
 #dOnline .on-chatin{display:flex;gap:6px}#dOnline .on-chatin input{flex:1}#onWait{color:#e8dcc0;font-size:12px;min-height:1em}#dOnline .on-acts{display:grid;grid-template-columns:1fr 1.3fr;gap:6px}#dOnline .on-acts .btn{width:auto}
 #dOnline select:disabled{opacity:.7}#dOnline .dim{color:#99a}#dOnline .warn{color:#ffb04a}#dOnline .ok{color:#7cff7c}
-@media (max-width:700px){#dOnline .on-three,#onLobby:not(.hidden){grid-template-columns:1fr}}
+@media (max-width:700px) and (orientation:portrait){#dOnline .on-three,#onLobby:not(.hidden){grid-template-columns:1fr}}
+@media (max-height:400px){#dOnline .card{padding-top:8px;padding-bottom:8px}#dOnline .on-box{padding:7px;gap:5px}#dOnline .on-top{margin-bottom:4px}#dSet .row{margin:3px 0}#dSet h2{margin-bottom:4px}#dSet .acts{margin-top:6px}}
 #mini{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:10px;width:clamp(150px,24vw,210px);height:auto;
   border:2px solid var(--gold);border-radius:8px;box-shadow:0 4px 14px #000a;touch-action:none;background:#000}
 #kinds{position:absolute;left:max(8px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 50px);display:flex;gap:6px;pointer-events:auto;z-index:3}
@@ -210,10 +212,12 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 #panel{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:10px;display:flex;align-items:stretch;gap:6px;
   padding:6px;border-radius:12px;background:#0b1130e6;border:2px solid #e8b64a90;max-width:calc(100vw - clamp(150px,24vw,210px) - 40px);flex-wrap:wrap;justify-content:flex-end}
 #panel.hidden{display:none}
+#panel:has(.ab.back){max-width:calc(100vw - 20px)}
+@media (max-height:440px){#panel:has(.ab:nth-of-type(7)){max-width:calc(100vw - 20px)}#panel:has(.ab:nth-of-type(7)) .ab{width:66px;min-height:50px;font-size:10.5px;line-height:1.02;overflow-wrap:anywhere;hyphens:auto;text-align:center;padding:2px}#panel:has(.ab:nth-of-type(7)) .ab .td{font-size:8.8px;line-height:1}#panel:has(.ab:nth-of-type(7)) .ab .ai{width:20px;height:20px}#panel:has(.ab:nth-of-type(7)) .ab .ai svg{width:20px;height:20px}#panel:has(.ab:nth-of-type(7)) .info small{font-size:11.5px}#panel:has(.ab:nth-of-type(7)) .ab .ai:has(img.th){width:34px;height:34px}#panel:has(.ab.back) .ab{width:66px;min-height:56px;font-size:11.5px}#panel:has(.ab.back) .ab .ai:has(img.th){width:36px;height:36px}#panel:has(.ab.back) .ab .ai img.th{width:34px;height:34px}#panel:has(.ab.back){gap:4px}}
 #panel.tiphint{padding:5px 10px;border-width:2px;width:max-content;max-width:max-content;flex-wrap:nowrap}#panel.tiphint .tipmini{font:600 12px system-ui,sans-serif;color:#f3e6cc;white-space:nowrap;text-shadow:0 1px 2px #000}
 #game.ep1 #panel.tiphint{border:10px solid transparent;border-image:var(--ep-frame) 64 fill / 10px stretch;padding:2px 6px}
 #panel .info{display:flex;flex-direction:column;justify-content:center;padding:0 8px;min-width:96px}
-#panel .info b{font:800 15px "Cinzel",Georgia,serif;color:var(--gold)}
+#panel .info b{font:800 15px "Cinzel",Georgia,serif;color:var(--gold)}#panel:has(.pclose) .info{padding-right:22px}
 #panel .info small{font-size:13px;color:#ffe9b0;line-height:1.2}
 #panel .info.hint{max-width:300px}
 .ab{position:relative;width:74px;min-height:62px;border-radius:10px;border:1.5px solid #e8b64a;background:linear-gradient(180deg,#24306a,#111a40);color:#fff7e2;
@@ -391,7 +395,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 #offer i{height:18px}
 #offer .ot{display:flex;flex-direction:column;line-height:1.15}#offer b.og svg,#offer b.og img{width:16px;height:16px;vertical-align:-3px}
 #offer .pb{width:46px;height:42px;font-size:20px}#offer .pb.more{width:auto;padding:0 12px;font:800 14px "Barlow Semi Condensed",sans-serif;background:linear-gradient(180deg,#f3cf6a,#b8801f);color:#2b1a02;border-color:#ffe9b0}
-#offer .oask{display:flex;align-items:center;gap:4px}#offer .oask .pb.ok{width:auto;padding:0 12px;font:800 15px "Barlow Semi Condensed",sans-serif}
+#offer{max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}#offer .oask{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center}#offer .oask .pb.ok{width:auto;padding:0 12px;font:800 15px "Barlow Semi Condensed",sans-serif}
 #offer .pr,#offer .pa{height:38px;min-width:38px;padding:0 6px;border-radius:8px;border:1.5px solid #ffffff40;background:#0b1130;color:#fff7e2;font:800 14px sans-serif;cursor:pointer}
 #offer .pr svg{width:22px;height:22px}#offer .pr.on,#offer .pa.on{border-color:var(--gold);background:#3a2a08;box-shadow:0 0 0 1.5px var(--gold) inset}
 #placebar.hidden{display:none}
@@ -427,7 +431,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 2.36</div>
+    <div class="ver2">Version 2.37</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -448,7 +452,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V2.36</div>
+  <div class="ver">Siles Empire · V2.37</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <h2>Freies Spiel</h2>
@@ -480,7 +484,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="audio.js?v=2.36"></script>
+<script src="audio.js?v=2.37"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -669,7 +673,8 @@ const openEp=(m,ev)=>{ ev.stopPropagation(); const was=!$('#epPop').classList.co
 // Auswahl immer ganz im Bild halten (vorher ragte „bis …“ links aus dem Bildschirm)
 const placeEp=()=>{ const P=$('#epPop'); if(P.classList.contains('hidden')) return; P.style.left='0px';
   const host=P.offsetParent.getBoundingClientRect(), r=P.getBoundingClientRect(), pad=8;
-  let x=r.left; if(r.right>innerWidth-pad) x-=r.right-(innerWidth-pad); if(x<pad) x=pad; P.style.left=(x-host.left)+'px'; };
+  const card=P.closest('.card'), cb=card?card.getBoundingClientRect():{left:0,right:innerWidth}, L=Math.max(pad,cb.left+10), R=Math.min(innerWidth-pad,cb.right-10);
+  let x=r.left; if(r.right>R) x-=r.right-R; if(x<L) x=L; P.style.left=(x-host.left)+'px'; };
 $('#epBtn').addEventListener('click',e=>openEp('start',e)); $('#epEnd').addEventListener('click',e=>openEp('end',e)); drawEp();
 $('#epPop').addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button'); if(!b) return; const i=+b.dataset.e;
   if(i>=EPOCH_READY){ toast(EPOCHS[i]+' kommt später – erst wird die Steinzeit fertig'); vib(15); return; }
@@ -746,7 +751,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.35',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.37',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -771,10 +776,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=2.36"></script>
-<script src="game.js?v=2.36"></script>
-<script src="silescrow.js?v=2.36"></script>
-<script src="online.js?v=2.36"></script>
+<script src="three.min.js?v=2.37"></script>
+<script src="game.js?v=2.37"></script>
+<script src="silescrow.js?v=2.37"></script>
+<script src="online.js?v=2.37"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
