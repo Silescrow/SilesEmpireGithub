@@ -80,10 +80,10 @@ const hasTech = (o,k) => { const p=G&&G.players[o]; return !!(p && p.tech && p.t
 const techCount = o => { const p=G.players[o]; return p&&p.tech ? Object.keys(p.tech).length : 0; };
 const workerCost = o => hasTech(o,'council') ? {food:48} : WORKER_COST;
 const unitCost = (o,k) => k==='ox' && hasTech(o,'tame') ? Object.fromEntries(Object.entries(UNIT.ox.cost).map(([r,v])=>[r,Math.round(v*.7)])) : UNIT[k].cost;
-// Schwierigkeit für den Spieler (V2.33): Leicht = schneller sammeln und mehr tragen → das ganze Spiel läuft flotter
-const PL_DIFF = [ {gather:1.6, carry:1.5}, {gather:1, carry:1}, {gather:.85, carry:1} ];
-const plD = o => o===0 ? PL_DIFF[clamp(EE.S.diff|0,0,2)] : PL_DIFF[1];
-const carryCap = u => Math.round((hasTech(u.owner,'basket') ? 15 : CARRY) * plD(u.owner).carry);
+// V2.34 wie in Empire Earth II: die Erntemenge gilt für ALLE Völker; die Schwierigkeit regelt nur das Tempo der KI
+const HARV = [1, 1.5, 2.5];                 // Erntemenge: Normal / Viel / Sehr viel (pro Schlag, Tragen und Vorrat)
+const harvK = () => HARV[clamp((G && G.harv)|0,0,2)];
+const carryCap = u => Math.round((hasTech(u.owner,'basket') ? 15 : CARRY) * harvK());
 const popOf = b => (BUILD[b.kind].pop||0) + (b.kind==='house' && hasTech(b.owner,'fire') ? 1 : 0);
 const atkMul = u => (u.kind==='club'&&hasTech(u.owner,'flint') || u.kind==='spear'&&hasTech(u.owner,'sling') || u.kind==='bow'&&hasTech(u.owner,'poison')) ? 1.2 : 1;
 const gatherMul = (o,kind) => (kind==='wood'&&hasTech(o,'axe') || kind==='food'&&hasTech(o,'trap') || (kind==='stone'||kind==='gold')&&hasTech(o,'pick')) ? 1.2 : 1;
@@ -140,7 +140,7 @@ async function start(sv){
   }
   const others = sv ? sv.civs.slice(1).map(byName) : chosen.slice(1);
   const gfx = S.gfx|0;
-  G = { NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
+  G = { NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
         players:[], sel:[], selB:null, place:null, running:true, raf:0, msgT:0 };
   G.rand = rng(G.seed);
   [civ, ...others.slice(0,foes)].forEach((c,i)=>G.players.push({id:i, civ:c, res:{...START_RES}, pop:0, popCap:0, tc:null, color:COLORS[i]}));
@@ -203,7 +203,7 @@ function saveGame(){
     const res = Object.assign({}, G.resMod||{});
     for(const r of G.res) if(!r.deer && (r.amt<r.max || !r.alive)) res[resKey(r.x,r.z)] = r.alive ? Math.round(r.amt) : 0;
     const liveB = G.builds.filter(b=>!b.dead);
-    const sv = { v:1, date:Date.now(), map:G.map, seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd,
+    const sv = { v:1, date:Date.now(), map:G.map, harv:G.harv, seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd,
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{})})),
       dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0)}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
@@ -926,7 +926,7 @@ function addFish(x,z,gx,gz){
   const n=G.gfx===0?2:G.gfx>=3?9:7;
   for(let i=0;i<n;i++){ const o=makeSwimmer('fish', .45+G.rand()*.25, false); if(!o) break; o.userData.a=i/n*6.28+G.rand()*.5; o.userData.r=.6+G.rand()*.9; o.userData.s=(.5+G.rand()*.4)*(G.rand()<.5?1:-1); o.userData.y=-G.rand()*.35; g.add(o); }
   G.scene.add(g);
-  const r={type:'fish', kind:'food', amt:220, max:220, x, z, gx, gz, mesh:g, alive:true, r:.6, fish:true, jumpT:3+G.rand()*6};
+  const fa=Math.round(220*harvK()), r={type:'fish', kind:'food', amt:fa, max:fa, x, z, gx, gz, mesh:g, alive:true, r:.6, fish:true, jumpT:3+G.rand()*6};
   G.res.push(r); FISH.push(r);
   if(G.resMod){ const k=resKey(x,z); if(k in G.resMod){ r.amt=G.resMod[k]; if(r.amt<=0){ G.noFell=1; removeRes(r); G.noFell=0; } } }
   return r;
@@ -3300,6 +3300,7 @@ function addRes(type,x,z){
   else { m=makeOil(G.rand); kind='oil'; amt=1000; }
   m.position.set(x, getH(x,z), z);
   if(!m.inst) G.scene.add(m);
+  amt = Math.round(amt*harvK());
   const r = {type, kind, amt, max:amt, x, z, mesh:m, alive:true, r:.6};
   if(G.gfx<2 && m && m.traverse) m.traverse(o=>{ if(o.isMesh) o.castShadow=false; });   // Büsche, Steine, Erz: keine eigenen Schatten (spart den Schatten-Durchgang)
   { const k=cellIdx(x,z); if(k>=0 && !G.grid[k]) G.grid[k] = 2; }   // 2 = Baum/Stein: weich – Leute zwängen sich notfalls vorbei (V2.16)
@@ -3372,7 +3373,7 @@ function spawnDeer(x,z,kind){
     kind = rr<.3 ? 'rabbit' : (africa||warm) ? (africa && rr>.9 ? 'elephant' : 'antelope') : (temperate && asiaEu && rr>.62) ? 'sheep' : 'horse'; }
   const m = makeDeer(kind); m.position.set(x,getH(x,z),z); m.rotation.y = G.rand()*6.28;
   G.scene.add(m);
-  const rab = kind==='rabbit', ST=ANIMAL[kind]||{}, amt = ST.food || (rab?35:kind==='horse'?160:120);
+  const rab = kind==='rabbit', ST=ANIMAL[kind]||{}, amt = Math.round((ST.food || (rab?35:kind==='horse'?160:120))*harvK());
   const d = {type:'deer', animal:kind, kind:'food', amt, max:amt, x, z, mesh:m, alive:true, dead:false, r:ST.r||(rab?.3:.5),
              tx:x, tz:z, wait:G.rand()*4, phase:G.rand()*6, deer:true, speed:ST.speed||(rab?2.4:kind==='horse'?1.9:1.5), hx:x, hz:z};
   if(ST.hp){ d.hp=d.maxHp=ST.hp; d.pred=!!ST.pred; d.big=true; }
@@ -3646,7 +3647,7 @@ function updateWorker(u,dt){
   if(u.kind==='ox'){ updateOx(u,dt); return; }
   const p = G.players[u.owner];
   u.moving=false; u.working=false;
-  const gatherRate = ((u.owner===0 && G.civ[0]==='China') ? 1.15 : 1) * (u.owner!==0 ? aiD().gather : plD(0).gather) * (u.ageSt==='alt' ? .75 : 1);
+  const gatherRate = ((u.owner===0 && G.civ[0]==='China') ? 1.15 : 1) * (u.owner!==0 ? aiD().gather : 1) * harvK() * (u.ageSt==='alt' ? .75 : 1);
   if(u.inside && u.inside.kind==='tower'){ updateTowerCrew(u,dt); u.ring.visible=false; return; }
   if(isSoldier(u)){ u.scanT=(u.scanT||0)-dt; if(u.scanT<=0){ u.scanT=.5; if(u.state==='idle'){ const f=nearestFoe(u, u.pin ? UNIT[u.kind].range+.6 : UNIT[u.kind].ranged?10:7); if(f) cmdAttack(u,f);
       else if(u.post && Math.hypot(u.post.x-u.x,u.post.z-u.z)>1.6){ u.state='move'; u.goal={x:u.post.x,z:u.post.z,tries:0}; moveTo(u,u.post.x,u.post.z); } } } }   // nach dem Kampf zurück an den Platz
