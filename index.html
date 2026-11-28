@@ -115,6 +115,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 .nat span{font-size:11px;line-height:1.05;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#fff7e2}
 .nat em{font-style:normal;font-size:9.5px;line-height:1.05;color:#cbb88a;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .eprow{position:relative;display:flex;align-items:center;gap:6px}.epbis{color:#ffe9b0;font-weight:400;font-size:13px}.eppop.right{left:auto;right:0}.epbtn{min-height:34px;padding:4px 14px;border:1.5px solid var(--gold2);border-radius:8px;background:var(--gold);color:#2b1a02;font:700 14px "Barlow Semi Condensed",sans-serif;cursor:pointer}.epbtn span{font-size:11px;margin-left:4px}
+@media (orientation:landscape) and (max-width:760px){#dPlay .row{grid-template-columns:6.4em minmax(0,1fr);gap:6px}#dPlay .nat em{display:none}#dPlay .nat{min-height:0}#dPlay .step button{min-width:30px}#dPlay .step button.all{padding:0 6px}#dPlay .seg[data-k=diff] button small{display:none}#dPlay .seg button{padding:3px 2px;font-size:12.5px}#dPlay .epbtn{padding:4px 8px;white-space:nowrap}#dPlay .row label{font-size:15px}}
 .eppop{position:absolute;left:0;bottom:calc(100% + 6px);z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:min(520px,86vw);padding:8px;border:2px solid var(--gold);border-radius:12px;background:#0b1130;box-shadow:0 8px 24px #000c}.eppop.hidden{display:none}
 .eppop button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border:1.5px solid #e8b64a80;border-radius:8px;background:#0b1130;color:#fff7e2;font:600 12px "Barlow Semi Condensed",sans-serif;line-height:1.1;cursor:pointer}.eppop button b{font-size:10px;color:#e8b64a}.eppop button.on{background:var(--gold);color:#2b1a02}.eppop button.on b{color:#2b1a02}.eppop button.off{opacity:.42;filter:grayscale(1)}.eppop button small{font-size:9px;font-weight:400}
 .nat.on{border-color:var(--gold2);background:#3a2a08;box-shadow:0 0 0 2px var(--gold) inset}
@@ -426,7 +427,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 2.35</div>
+    <div class="ver2">Version 2.36</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -447,7 +448,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V2.35</div>
+  <div class="ver">Siles Empire · V2.36</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <h2>Freies Spiel</h2>
@@ -479,7 +480,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="audio.js?v=2.35"></script>
+<script src="audio.js?v=2.36"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -664,7 +665,11 @@ if(S.epochEnd==null || S.epochEnd>=EPOCH_READY) S.epochEnd=EPOCH_READY-1; let ep
 const drawEp=()=>{ const lo=epMode==='end'?(S.epoch|0):0, cur=epMode==='end'?S.epochEnd:(S.epoch|0);
   $('#epPop').innerHTML=EPOCHS.map((n,i)=>`<button data-e="${i}" class="${i<EPOCH_READY&&i>=lo?'':'off'}${i===cur?' on':''}"><b>${i+1}</b>${n}${i<EPOCH_READY?'':'<small>bald</small>'}</button>`).join('');
   $('#epBtn').firstChild.textContent=EPOCHS[S.epoch|0]+' '; $('#epEnd').firstChild.textContent=(S.epochEnd===EPOCHS.length-1?'Ende':EPOCHS[S.epochEnd])+' '; };
-const openEp=(m,ev)=>{ ev.stopPropagation(); const was=!$('#epPop').classList.contains('hidden')&&epMode===m; epMode=m; drawEp(); $('#epPop').classList.toggle('hidden',was); $('#epPop').classList.toggle('right',m==='end'); click(); };
+const openEp=(m,ev)=>{ ev.stopPropagation(); const was=!$('#epPop').classList.contains('hidden')&&epMode===m; epMode=m; drawEp(); $('#epPop').classList.toggle('hidden',was); $('#epPop').classList.remove('right'); placeEp(); click(); };
+// Auswahl immer ganz im Bild halten (vorher ragte „bis …“ links aus dem Bildschirm)
+const placeEp=()=>{ const P=$('#epPop'); if(P.classList.contains('hidden')) return; P.style.left='0px';
+  const host=P.offsetParent.getBoundingClientRect(), r=P.getBoundingClientRect(), pad=8;
+  let x=r.left; if(r.right>innerWidth-pad) x-=r.right-(innerWidth-pad); if(x<pad) x=pad; P.style.left=(x-host.left)+'px'; };
 $('#epBtn').addEventListener('click',e=>openEp('start',e)); $('#epEnd').addEventListener('click',e=>openEp('end',e)); drawEp();
 $('#epPop').addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.closest('button'); if(!b) return; const i=+b.dataset.e;
   if(i>=EPOCH_READY){ toast(EPOCHS[i]+' kommt später – erst wird die Steinzeit fertig'); vib(15); return; }
@@ -766,10 +771,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=2.35"></script>
-<script src="game.js?v=2.35"></script>
-<script src="silescrow.js?v=2.35"></script>
-<script src="online.js?v=2.35"></script>
+<script src="three.min.js?v=2.36"></script>
+<script src="game.js?v=2.36"></script>
+<script src="silescrow.js?v=2.36"></script>
+<script src="online.js?v=2.36"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
