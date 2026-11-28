@@ -290,7 +290,7 @@ function buildUI(){
     <div class="rs" id="r-wood">${ICON.wood}<span class="rv"><b>0</b><small>Holz</small></span></div>
     <div class="rs" id="r-stone">${ICON.stone}<span class="rv"><b>0</b><small>Stein</small></span></div>
     <div class="rs" id="r-gold">${ICON.gold}<span class="rv"><b>0</b><small>Gold</small></span></div>
-    <div class="rs" id="r-pop">${ICON.pop}<span class="rv"><b>0/0</b><small>Leute</small></span></div>
+    <div class="rs" id="r-pop">${ICON.pop}<span class="rv"><b>0/0</b><small>Bevölkerung</small></span></div>
     <div class="age"><div><span>${NM(G.civ)}</span> · Steinzeit</div><div class="wxi" id="wx"></div></div>
     <button class="hb" id="bPause" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   </div>
