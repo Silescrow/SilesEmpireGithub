@@ -810,7 +810,7 @@ function damage(t, dmg, src){
   if(src && G.reg && friendlyLand(src.owner, src.x, src.z)) dmg *= 1.15; // Heimvorteil wie in EE2
   t.hp -= dmg;
   if(t.owner===0) G.alarmAt={x:t.x,z:t.z,t:G.t};
-  if(t.size){ if(t.owner===0 && !G.alarmT){ G.alarmT=8; EE.toast('Deine '+BUILD[t.kind].name+' wird angegriffen!'); EE.sfx('error',.6); } if(t.hp<=0) destroyBuilding(t); return; }
+  if(t.size){ if(t.owner===0 && !G.alarmT){ G.alarmT=8; EE.toast('⚠️ '+BUILD[t.kind].name+' wird angegriffen!'); EE.sfx('error',.6); } if(t.hp<=0) destroyBuilding(t); return; }
   if(t.owner===0 && !G.alarmT){ G.alarmT=8; EE.toast('Deine Leute werden angegriffen!'); EE.vib(40); }
   if(t.hp<=0){ killUnit(t); return; }
   if(isSoldier(t) && (t.state==='idle' || t.state==='move' && t.owner!==0) && src && alive(src)) cmdAttack(t, src);
@@ -1277,6 +1277,16 @@ function carriersFor(o, n, A){
   ws.sort((a,b)=>(a.state==='idle'?0:1)-(b.state==='idle'?0:1) || Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z));
   return ws.slice(0,n); }
 const carriersNeeded = a => Math.ceil(a/tport().cap);
+// Begleitschutz (V2.39): freie Krieger laufen mit den Trägern und wehren Überfälle ab
+function freeSoldiers(o, near){ const ss=G.units.filter(u=>u.owner===o && isSoldier(u) && !u.dead && !u.inside && !u.help && !u.escort && u.state!=='garrison' && u.state!=='attack' && !u.manual);
+  if(near) ss.sort((a,b)=>Math.hypot(a.x-near.x,a.z-near.z)-Math.hypot(b.x-near.x,b.z-near.z)); return ss; }
+// Gefährlicher Weg: feindliche Krieger, Türme oder Raubtiere in der Nähe der Strecke
+function routeDanger(o, A, B){ const L=Math.hypot(B.x-A.x,B.z-A.z), n=Math.max(2,Math.ceil(L/25)); let k=0;
+  for(const u of G.units){ if(u.dead||u.inside||!isSoldier(u)||!hostile(o,u.owner)) continue;
+    for(let i=0;i<=n;i++){ const x=lerp(A.x,B.x,i/n), z=lerp(A.z,B.z,i/n); if(Math.hypot(u.x-x,u.z-z)<22){ k++; break; } } }
+  for(const b of G.builds){ if(b.dead||b.kind!=='tower'||!hostile(o,b.owner)) continue;
+    for(let i=0;i<=n;i++){ const x=lerp(A.x,B.x,i/n), z=lerp(A.z,B.z,i/n); if(Math.hypot(b.x-x,b.z-z)<20){ k+=3; break; } } }
+  return k; }
 // Ware losschicken: give = {r,a} geht hin, back = {r,a} kommt zurück (Handel). Liefert {n} oder {err}
 function sendGoods(o){
   const {from, to, give, back, kind} = o, cap=tport().cap, R=tradeRoute(from, to, kind==='offer'); if(R.err) return R;
@@ -1292,6 +1302,8 @@ function sendGoods(o){
     u.trip=T; u.tp={ph:'go', give:sh, back: back ? Math.round(back.a*sh/give.a) : 0, done:false}; u.tradeMemo={lastType:u.lastType};
     u.state='trade'; u.target=null; u.site=null; u.carry.type=give.r; u.carry.amt=sh; u.pin=false; u.hold=false; moveTo(u, R.A.x, R.A.z); T.members.push(u); }
   if(back){ const fix=back.a-T.members.reduce((a,u)=>a+u.tp.back,0); if(T.members.length) T.members[T.members.length-1].tp.back+=fix; }
+  let esc = o.escort|0; if(from!==0 && esc===0 && routeDanger(from,R.A,R.B)>0) esc=2;   // KI gibt auf gefährlichen Wegen selbst Schutz mit
+  T.escorts=[]; if(esc>0) for(const s2 of freeSoldiers(from, R.A).slice(0, esc===99?999:esc)){ s2.escort=T; s2.escHome={x:s2.x,z:s2.z,post:s2.post}; s2.pin=false; T.escorts.push(s2); }
   (G.trips||(G.trips=[])).push(T); if(from===0 || to===0) updateHUD();
   return {n:ws.length, T};
 }
@@ -1307,8 +1319,23 @@ function tradeArrive(u){
 function tradeDone(u){ const P=u.tp; if(P) P.done=true; const lt=u.tradeMemo&&u.tradeMemo.lastType; u.trip=null; u.tp=null; u.state='idle'; u.path=null;
   if(lt){ const r=nearestRes(lt,u.x,u.z,40,u.owner); if(r) cmdGather(u,r); } }
 // Meldungen: Ankunft beim anderen Markt und Rückkehr; Überfälle zählen
+function updateEscorts(T){
+  if(!T.escorts || !T.escorts.length) return;
+  const cs=T.members.filter(u=>!u.dead && u.tp && !u.tp.done), lead=cs[0];
+  T.escorts=T.escorts.filter(s2=>!s2.dead);
+  if(!lead){ for(const s2 of T.escorts){ s2.escort=null; const h=s2.escHome||{}; s2.post=h.post||null; if(h.x!=null) cmdMove(s2,h.x,h.z); } T.escorts=[]; return; }
+  T.escorts.forEach((s2,k)=>{
+    if(s2.state==='attack' && alive(s2.target) && Math.hypot(s2.target.x-lead.x,s2.target.z-lead.z)<26) return;
+    // Feind in der Nähe der Träger? Angreifen
+    let f=null, fd=14; for(const c of cs){ const e=nearestFoe(c, fd); if(e && !e.deer){ f=e; break; } }
+    if(!f){ const e=nearestFoe(s2, 10); if(e) f=e; }
+    if(f){ if(s2.target!==f){ cmdAttack(s2,f); T.fought=(T.fought||0)+1; } return; }
+    const a=k/Math.max(1,T.escorts.length)*6.283+(lead.face||0), tx=lead.x+Math.cos(a)*2.6, tz=lead.z+Math.sin(a)*2.6;
+    if(Math.hypot(s2.x-tx,s2.z-tz)>3.2 && (s2.state!=='move' || !s2.goal || Math.hypot(s2.goal.x-tx,s2.goal.z-tz)>4)){ s2.post=null; cmdMove(s2,tx,tz); } });
+}
 function updateTrips(){
   if(!G.trips || !G.trips.length) return;
+  for(const T of G.trips) updateEscorts(T);
   for(let i=G.trips.length-1;i>=0;i--){ const T=G.trips[i], P=G.players[T.from], Q=G.players[T.to], R=RES_DE[T.give.r];
     for(const u of T.members){ if(u.tp && !u.tp.done && (u.dead || u.state!=='trade')){
         if(u.dead){ if(u.tp.ph==='go'||u.tp.ph==='out') T.lostG+=u.tp.give; else if(u.tp.ph==='back') T.lostB+=u.tp.back; }
@@ -1321,9 +1348,11 @@ function updateTrips(){
         else if(T.from===0){ const d=G.dip[T.to]; if(d) d.mood=Math.min(100, d.mood+Math.round(T.delivered*RES_VAL[T.give.r]/6));
           tripMsg(NM(Q)+': „Vielen Dank für '+T.delivered+' '+R+'!“'); EE.sfx('fanfare',.45); }
         else if(T.to===0){ tripMsg('📦 '+T.members.length+' '+tport().who+' von '+cnD(P)+' haben '+T.delivered+' '+R+' gebracht'+(T.msg?' – '+T.msg:'')); EE.sfx('confirm'); } }
-      if(T.lostG>0 && (T.from===0||T.to===0)) { tripMsg('⚠️ Träger überfallen – '+T.lostG+' '+R+' verloren'); EE.sfx('error',.6); } }
+      if(T.lostG>0 && (T.from===0||T.to===0)) { tripMsg('⚠️ Träger überfallen – '+T.lostG+' '+R+' verloren'); EE.sfx('error',.6); }
+      else if(T.fought && T.from===0) tripMsg('⚔️ Dein Begleitschutz hat einen Überfall abgewehrt!'); }
     if(T.members.every(u=>!u.tp || u.tp.done)){
       if(T.kind==='trade' && T.from===0){ if(T.returned>0) tripMsg('✓ Handel abgeschlossen: '+T.returned+' '+RES_DE[T.back.r]+' sind im Lager'); if(T.lostB>0) tripMsg('⚠️ Träger auf dem Rückweg überfallen – '+T.lostB+' '+RES_DE[T.back.r]+' verloren'); EE.sfx('confirm'); }
+      if(T.escorts && T.escorts.length){ for(const s2 of T.escorts){ if(s2.dead) continue; s2.escort=null; const h=s2.escHome||{}; s2.post=h.post||null; if(h.x!=null) cmdMove(s2,h.x,h.z); } T.escorts=[]; }
       G.trips.splice(i,1); }
   }
 }
@@ -1334,9 +1363,9 @@ function dipMsg(t){ const U=G.dipUI; if(U) U.msg={t, ok:!/nicht|nur |kein|lehn|z
 function sendTribute(i, res, amt){
   const me=G.players[0], p=G.players[i]; EE.click();
   if(me.res[res]<amt){ dipMsg('Nicht genug '+RES_DE[res]); EE.sfx('error'); return; }
-  const S=sendGoods({from:0, to:i, give:{r:res,a:amt}, kind:'gift'});
+  const S=sendGoods({from:0, to:i, give:{r:res,a:amt}, kind:'gift', escort:G.dipUI.esc|0});
   if(S.err){ dipMsg(S.err); EE.sfx('error'); return; }
-  dipMsg('📦 '+S.n+' '+(S.n===1?tport().one:tport().who)+' '+(S.n===1?'bringt':'bringen')+' '+amt+' '+RES_DE[res]+' zum Markt bei '+cnD(p)); EE.sfx('confirm');
+  dipMsg('📦 '+S.n+' '+(S.n===1?tport().one:tport().who)+' '+(S.n===1?'bringt':'bringen')+' '+amt+' '+RES_DE[res]+' zum Markt bei '+cnD(p)+(S.T&&S.T.escorts.length?' · 🛡️ '+S.T.escorts.length+' Krieger begleiten sie':'')); EE.sfx('confirm');
   updateHUD(); renderDip();
 }
 // Verbündete um Rohstoffe bitten: hängt vom Charakter ab (großzügig, normal, geizig) und davon, was sie selbst übrig haben
@@ -1384,10 +1413,10 @@ function doTrade(i, give, get, amt){
   const q = tradeQuote(i,give,get,amt);
   if(me.res[give]<amt){ dipMsg('Nicht genug '+RES_DE[give]); EE.sfx('error'); return; }
   if(p.res[get]<q){ dipMsg(CN(p)+' '+cv(p,'hat','haben')+' nur '+Math.floor(p.res[get])+' '+RES_DE[get]); EE.sfx('error'); return; }
-  const S=sendGoods({from:0, to:i, give:{r:give,a:amt}, back:{r:get,a:q}, kind:'trade'});
+  const S=sendGoods({from:0, to:i, give:{r:give,a:amt}, back:{r:get,a:q}, kind:'trade', escort:G.dipUI.esc|0});
   if(S.err){ dipMsg(S.err); EE.sfx('error'); return; }
   d.mood=Math.min(100,d.mood+2);
-  dipMsg('📦 '+S.n+' '+(S.n===1?tport().one:tport().who)+' '+(S.n===1?'trägt':'tragen')+' '+amt+' '+RES_DE[give]+' zum Markt bei '+cnD(p)+' – zurück kommen '+q+' '+RES_DE[get]); EE.sfx('confirm');
+  dipMsg('📦 '+S.n+' '+(S.n===1?tport().one:tport().who)+' '+(S.n===1?'trägt':'tragen')+' '+amt+' '+RES_DE[give]+' zum Markt bei '+cnD(p)+' – zurück kommen '+q+' '+RES_DE[get]+(S.T&&S.T.escorts.length?' · 🛡️ '+S.T.escorts.length+' Krieger begleiten sie':'')); EE.sfx('confirm');
   updateHUD(); renderDip();
 }
 function openDip(tab){ G.dipOpen=true; G.dipUI.tab=tab||G.dipUI.tab; G.paused=true; $('#dip').classList.remove('hidden'); renderDip(); }
@@ -1411,7 +1440,9 @@ function renderDip(){
   const A = U.amt===-1 ? have : U.amt;   // tatsächliche Menge
   const RT = (U.tab==='trade'||U.tab==='trib') ? tradeRoute(0, U.who) : {}, nT=carriersNeeded(A), freeW = RT.A ? carriersFor(0,999,RT.A).length : 0;
   const trips = tripsOf(0).length;
-  const route = RT.err ? `<div class="dwarn">🏪 ${RT.err}</div>` : (U.tab==='trade'||U.tab==='trib') ? `<div class="dcar${nT>freeW?' miss':''}">🧺 ${nT} ${nT===1?'Bauer trägt':'Bauern tragen'} die Ware von Markt zu Markt${nT>freeW?' – du hast nur '+freeW+' freie':''}${trips?' · '+trips+' Lieferung'+(trips>1?'en':'')+' unterwegs':''}</div>` : '';
+  const fs = RT.A ? freeSoldiers(0).length : 0, dang = RT.A ? routeDanger(0, RT.A, RT.B) : 0; if(U.esc==null) U.esc=0;
+  const escRow = RT.A ? `<div class="desc"><span>🛡️ Begleitschutz</span>${[0,2,5,99].map(v=>`<button class="damt${U.esc===v?' on':''}${v>0&&v!==99&&v>fs?' off':''}" data-esc="${v}">${v===0?'keiner':v===99?'alle ('+fs+')':v}</button>`).join('')}${dang?'<b class="dang">⚠️ Gefährlicher Weg – Feinde nahe der Strecke</b>':''}</div>` : '';
+  const route = RT.err ? `<div class="dwarn">🏪 ${RT.err}</div>` : (U.tab==='trade'||U.tab==='trib') ? `<div class="dcar${nT>freeW?' miss':''}">🧺 ${nT} ${nT===1?'Bauer trägt':'Bauern tragen'} die Ware von Markt zu Markt${nT>freeW?' – du hast nur '+freeW+' freie':''}${trips?' · '+trips+' Lieferung'+(trips>1?'en':'')+' unterwegs':''}</div>${escRow}` : '';
   let h='';
   if(U.tab==='rel'){
     const B=U.bribe;
@@ -1455,6 +1486,7 @@ function renderDip(){
   el.querySelectorAll('[data-give]').forEach(b=>b.onclick=()=>{ EE.click(); U.give=b.dataset.give; renderDip(); });
   el.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>{ EE.click(); U.get=b.dataset.get; renderDip(); });
   el.querySelectorAll('[data-amt]').forEach(b=>b.onclick=()=>{ EE.click(); U.amt=+b.dataset.amt; renderDip(); });
+  el.querySelectorAll('[data-esc]').forEach(b=>b.onclick=()=>{ EE.click(); U.esc=+b.dataset.esc; renderDip(); });
   const t=$('#dTrade'); if(t) t.onclick=()=>doTrade(U.who,U.give,U.get,A);
   const s=$('#dSend'); if(s) s.onclick=()=>sendTribute(U.who,U.give,A);
   const dm=$('#dDemand'); if(dm) dm.onclick=()=>demandTribute(U.who,U.give,U.amt===-1?100:U.amt);
