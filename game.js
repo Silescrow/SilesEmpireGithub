@@ -105,7 +105,7 @@ function updateResearch(b,dt){
 }
 // Computer-Gegner forschen nebenbei (ohne Hütte), je nach Schwierigkeit
 function aiResearch(p,dt){
-  p.techT=(p.techT??(140+G.rand()*80))-dt*(.6+.4*(EE.S.diff|0)); if(p.techT>0) return; p.techT=150+G.rand()*90;
+  p.techT=(p.techT??(140+G.rand()*80))-dt*(.6+.4*(p.diff|0)); if(p.techT>0) return; p.techT=150+G.rand()*90;
   const open=Object.keys(TECH).filter(k=>!(p.tech&&p.tech[k])); if(open.length) finishTech(p.id, open[(G.rand()*open.length)|0]);
 }
 const WORKER_COST = {food:60};
@@ -129,10 +129,12 @@ async function start(sv){
   const NX = [3840,5760,8320,12800][mapI] || 5760, HS = NX<=6000?8:16, NZ = Math.round(NX*(LAT0-LAT1)/360/TILE)*TILE;
   const byName = n => EE.civBy(n);
   const civ = sv ? byName(sv.civs[0]) : (EE.CIVS[S.civ] || EE.CIVS[0]);
-  const foes = sv ? sv.civs.length-1 : clamp(S.ai||3, 1, 14);
+  const foes = sv ? sv.civs.length-1 : clamp(S.ai||3, 1, EE.AI_MAX||14);
   // Gegner möglichst weit weg wählen (bei wenigen Gegnern nie Nachbarn)
   const dist = (a,b)=>{ const p=CIV_POS[a[0]]||[0,0], q=CIV_POS[b[0]]||[0,0]; let dl=Math.abs(p[0]-q[0]); return Math.hypot(dl, (p[1]-q[1])*1.3); };
-  const chosen=[civ], pool=EE.CIVS.filter(c=>c!==civ);
+  const chosen=[civ], pool=EE.CIVS.filter(c=>c!==civ), PK = sv ? {} : (S.picks||{}), pickOf = {};
+  // V2.35: angetippte Völker zuerst (1–3 = Stärke, 'a' = Verbündeter), der Rest zufällig
+  for(const k in PK){ const c=EE.CIVS[+k]; if(!c || c===civ || chosen.length>foes) continue; chosen.push(c); pool.splice(pool.indexOf(c),1); pickOf[c[0]]=PK[k]; }
   while(chosen.length<=foes && pool.length){
     const sc = pool.map(c=>[c, Math.min(...chosen.map(o=>dist(c,o)))]).sort((a,b)=>b[1]-a[1]);
     const pick = pool[(Math.random()*pool.length)|0];
@@ -143,7 +145,9 @@ async function start(sv){
   G = { NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
         players:[], sel:[], selB:null, place:null, running:true, raf:0, msgT:0 };
   G.rand = rng(G.seed);
-  [civ, ...others.slice(0,foes)].forEach((c,i)=>G.players.push({id:i, civ:c, res:{...START_RES}, pop:0, popCap:0, tc:null, color:COLORS[i]}));
+  [civ, ...others.slice(0,foes)].forEach((c,i)=>{ const pk=sv?null:pickOf[c[0]], dS=S.diff|0;
+    const diff = i===0 ? 1 : sv ? ((sv.pd&&sv.pd[i])??Math.min(2,dS)) : (pk && pk!=='a') ? pk-1 : dS===3 ? (Math.random()*3|0) : pk==='a' ? 1 : dS;
+    G.players.push({id:i, civ:c, res:{...START_RES}, pop:0, popCap:0, tc:null, color:COLORS[i], diff, ally0:pk==='a'}); });
   // Teamfarbe = Hauptfarbe der eigenen Flagge (Türkei rot …); ist sie einem anderen Volk zu ähnlich, eine gut unterscheidbare Ersatzfarbe
   { const rgb=h=>[h>>16&255,h>>8&255,h&255], dist=(a,b)=>{ const A=rgb(a),B=rgb(b); return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]); }, used=[];
     const okL = c=>{ const L=rgb(c).reduce((a,b)=>a+b,0)/765; return L>.1 && L<.85; };
@@ -203,7 +207,7 @@ function saveGame(){
     const res = Object.assign({}, G.resMod||{});
     for(const r of G.res) if(!r.deer && (r.amt<r.max || !r.alive)) res[resKey(r.x,r.z)] = r.alive ? Math.round(r.amt) : 0;
     const liveB = G.builds.filter(b=>!b.dead);
-    const sv = { v:1, date:Date.now(), map:G.map, harv:G.harv, seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd,
+    const sv = { v:1, date:Date.now(), map:G.map, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd,
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{})})),
       dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0)}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
@@ -312,7 +316,7 @@ function buildUI(){
   <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
   <div id="fps" class="hidden"></div>
   <div id="offer" class="hidden"></div>
-  <div id="dip" class="hidden"><div class="dcard"><div class="dhead"><button class="dtab" data-t="rel"><span>🤝</span>Beziehungen</button><button class="dtab" data-t="trade"><span>⚖️</span>Handel</button><button class="dtab" data-t="trib"><span>🎁</span>Tribut</button><button class="dtab" data-t="war"><span>⚔️</span>Krieg</button><button class="dx winx" id="dClose" aria-label="Schließen">✕</button></div><div id="dipBody"></div></div></div>
+  <div id="dip" class="hidden"><div class="dcard"><div class="dhead"><button class="dtab" data-t="rel"><span>🤝</span>Beziehungen</button><button class="dtab" data-t="trade"><span>⚖️</span>Handel</button><button class="dtab" data-t="trib"><span>🎁</span>Schenken</button><button class="dtab" data-t="war"><span>⚔️</span>Krieg</button><button class="dx winx" id="dClose" aria-label="Schließen">✕</button></div><div id="dipBody"></div></div></div>
   <div id="rotate"><div>Bitte das Handy quer halten</div></div>
   <div id="pause" class="hidden"><div class="pcard"><button class="winx" id="pX" aria-label="Schließen">✕</button><h2>Pause</h2>
     <button class="btn main small" id="pWeiter">Weiter</button>
@@ -1181,8 +1185,8 @@ const RES_VAL = {food:1, wood:1, stone:1.3, gold:2};
 const dipSVG = () => '<svg viewBox="0 0 24 24"><path d="M2 11l4-4 4 2 3-2 4 1 5 4-3 3-2-1-4 4q-1 1-2 0l-6-5z" fill="#e8b64a"/><path d="M9 13l2 2M11 11l3 3M13 10l3 3" stroke="#7a4a12" stroke-width="1.3" stroke-linecap="round"/></svg>';
 function initDip(){
   G.dip = {};
-  for(let i=1;i<G.players.length;i++) G.dip[i] = {state:'enemy', mood:Math.round((G.rand()-.5)*40), ask:120+G.rand()*200, hard:G.rand()<.3, greed:.6+G.rand()*1.2};   // greed: jedes Volk verhandelt anders (gierig oder genügsam)   // hard = unversöhnlich: im Krieg kein Bündnis, auch nicht für Gold
-  G.dipUI = {tab:'rel', who:1, give:'wood', get:'gold', amt:100};
+  for(let i=1;i<G.players.length;i++) G.dip[i] = G.players[i].ally0 ? {state:'ally', mood:80, ask:200, hard:false, greed:.6+G.rand()*1.2} : {state:'enemy', mood:Math.round((G.rand()-.5)*40), ask:120+G.rand()*200, hard:G.rand()<.3, greed:.6+G.rand()*1.2};   // greed: jedes Volk verhandelt anders (gierig oder genügsam)   // hard = unversöhnlich: im Krieg kein Bündnis, auch nicht für Gold
+  G.dipUI = {tab:'rel', who:1, give:'wood', get:'gold', amt:50};
 }
 const hostile = (a,b) => { if(a===b) return false; const o=a===0?b:b===0?a:-1; if(o<0) return true; return G.dip[o].state==='enemy'; };
 function setDip(i, st, quiet){
@@ -1202,7 +1206,7 @@ function propose(i, st){
   if(d.mood+bonus >= need){ d.mood=Math.min(100,d.mood+5); setDip(i,st); }
   else { d.mood=Math.max(-100,d.mood-3); EE.sfx('error',.6);
     // Bestechung: sie nennen einen Preis in Gold, für den sie doch zustimmen
-    G.dipUI.bribe = {i, st, cost: bribeCost(i, st)};
+    G.dipUI.bribe = {i, st, want: bribeWant(i, st)};
     if(!G.dipOpen) openDip('rel'); else renderDip(); }
 }
 // Neutrale nehmen Freundschaft schnell und billig an, Kriegsgegner wollen viel mehr
@@ -1212,24 +1216,37 @@ function bribeCost(i, st){
   const gap = Math.max(0, dipNeed(d.state, st) + 10 - d.mood);
   // reiche Völker lassen sich schwer kaufen, arme sind billig; dazu der eigene Charakter (greed)
   const rich = 1 + Math.min(2, (G.players[i].res.gold||0)/800);
-  const c = (war ? 150 + gap*6 : 40 + gap*2) * (d.greed||1) * rich;
+  const c = (war ? 150 + gap*6 : 40 + gap*2) * (d.greed||1) * rich * [.8,1,1.35][G.players[i].diff|0];
   return Math.ceil(c/RES_VAL.gold/10)*10;
 }
+// V2.35: jedes Volk will für ein Bündnis etwas anderes – was ihm gerade fehlt, dazu seine Lieblingsware
+function bribeWant(i, st){
+  const p=G.players[i], d=G.dip[i], val=bribeCost(i, st)*RES_VAL.gold, R=['food','wood','stone','gold'];
+  if(!d.likes) d.likes=R[(G.rand()*4)|0];
+  const sc=R.map(r=>[r, (p.res[r]||0)*RES_VAL[r]*(r===d.likes?.35:1)]).sort((a,b)=>a[1]-b[1]);
+  const parts = val<140 ? [[sc[0][0],1]] : [[sc[0][0],.65],[sc[1][0],.35]], w={};
+  for(const [r,f] of parts) w[r]=Math.max(10, Math.ceil(val*f/RES_VAL[r]/10)*10);
+  return w;
+}
+const wantTxt = w => Object.entries(w).map(([r,a])=>`${ICON[r]} ${a} ${RES_DE[r]}`).join(' + ');
 function payBribe(){
   const B=G.dipUI.bribe; if(!B) return;
   const me=G.players[0], p=G.players[B.i], d=G.dip[B.i];
-  if(me.res.gold < B.cost){ EE.sfx('error'); EE.toast('Nicht genug Gold – dir fehlen '+Math.ceil(B.cost-me.res.gold)); return; }
-  me.res.gold -= B.cost; p.res.gold += B.cost;
+  const miss=Object.entries(B.want).filter(([r,a])=>me.res[r]<a);
+  if(miss.length){ EE.sfx('error'); dipMsg('Dir fehlen '+miss.map(([r,a])=>Math.ceil(a-me.res[r])+' '+RES_DE[r]).join(' und ')); return; }
+  for(const [r,a] of Object.entries(B.want)){ me.res[r]-=a; p.res[r]+=a; }
   G.dipUI.bribe=null;
   d.mood = Math.min(100, Math.max(d.mood, dipNeed(d.state,B.st)) + 12);
-  EE.toast(CN(p)+' '+cv(p,'nimmt','nehmen')+' das Gold an 💰'); setDip(B.i, B.st); updateHUD(); renderDip();
+  setDip(B.i, B.st); dipMsg(NM(p)+': „Danke für die Geschenke – '+(B.st==='ally'?'wir sind jetzt Verbündete!':'wir schließen Frieden.')+'“'); EE.sfx('fanfare',.6); updateHUD(); renderDip();
 }
+function dipMsg(t){ const U=G.dipUI; if(U) U.msg={t, ok:!/nicht|nur |kein|lehn|zu wenig|fehlt|Feind/i.test(t), at:performance.now()}; EE.toast(t);
+  if(U && !$('#dip').classList.contains('hidden')){ renderDip(); clearTimeout(U.mT); U.mT=setTimeout(()=>{ if(G && G.dipUI && !$('#dip').classList.contains('hidden')) renderDip(); }, 6100); } }
 function sendTribute(i, res, amt){
   const me=G.players[0], p=G.players[i], d=G.dip[i]; EE.click();
-  if(me.res[res]<amt){ EE.toast('Nicht genug '+RES_DE[res]); EE.sfx('error'); return; }
+  if(me.res[res]<amt){ dipMsg('Nicht genug '+RES_DE[res]); EE.sfx('error'); return; }
   me.res[res]-=amt; p.res[res]+=amt;
   d.mood = Math.min(100, d.mood + Math.round(amt*RES_VAL[res]/6));
-  EE.toast(amt+' '+RES_DE[res]+' an '+cn(p,2)+' geschickt – Stimmung steigt'); EE.sfx('confirm');
+  dipMsg(amt+' '+RES_DE[res]+' an '+cn(p,2)+' geschickt – Stimmung steigt'); EE.sfx('confirm');
   updateHUD(); renderDip();
 }
 // Verbündete um Rohstoffe bitten: hängt vom Charakter ab (großzügig, normal, geizig) und davon, was sie selbst übrig haben
@@ -1237,23 +1254,23 @@ const GEN_DE = g => g>.66 ? 'großzügig' : g<.3 ? 'geizig' : 'normal';
 function genOf(i){ const d=G.dip[i]; if(d.gen==null) d.gen = ((Math.sin((G.seed|0)*.013+i*12.9898)*43758.5453)%1+1)%1; return d.gen; }
 function askTribute(i, res, amt){
   const me=G.players[0], p=G.players[i], d=G.dip[i], gen=genOf(i); EE.click();
-  if(d.state==='enemy'){ EE.toast(CN(p)+' '+cv(p,'lacht','lachen')+' nur – ihr seid im Krieg'); EE.sfx('error',.6); return; }
-  if(d.askT && G.t-d.askT<60){ EE.toast(NM(p)+': „Ihr habt doch gerade erst gefragt!“'); EE.sfx('error',.6); return; }
+  if(d.state==='enemy'){ dipMsg(CN(p)+' '+cv(p,'lacht','lachen')+' nur – ihr seid im Krieg'); EE.sfx('error',.6); return; }
+  if(d.askT && G.t-d.askT<60){ dipMsg(NM(p)+': „Ihr habt doch gerade erst gefragt!“'); EE.sfx('error',.6); return; }
   d.askT=G.t;
   const keep = 150 + (1-gen)*350, spare = Math.max(0, Math.floor(p.res[res]-keep));
   const willing = (d.state==='ally' ? .25 : -.2) + gen*.7 + d.mood/250;
-  if(gen<.3 && G.rand() > willing){ d.mood=Math.max(-100,d.mood-3); EE.toast(CN(p)+' '+cv(p,'ist geizig und gibt','sind geizig und geben')+' nichts'); EE.sfx('error',.6); }
-  else if(spare<=0){ EE.toast(NM(p)+': „Wir haben selbst kaum '+RES_DE[res]+'.“'); EE.sfx('error',.6); }
-  else if(G.rand() > willing){ d.mood=Math.max(-100,d.mood-4); EE.toast(CN(p)+' '+cv(p,'lehnt','lehnen')+' ab'); EE.sfx('error',.6); }
+  if(gen<.3 && G.rand() > willing){ d.mood=Math.max(-100,d.mood-3); dipMsg(CN(p)+' '+cv(p,'ist geizig und gibt','sind geizig und geben')+' nichts'); EE.sfx('error',.6); }
+  else if(spare<=0){ dipMsg(NM(p)+': „Wir haben selbst kaum '+RES_DE[res]+'.“'); EE.sfx('error',.6); }
+  else if(G.rand() > willing){ d.mood=Math.max(-100,d.mood-4); dipMsg(CN(p)+' '+cv(p,'lehnt','lehnen')+' ab'); EE.sfx('error',.6); }
   else { const give=Math.min(amt, spare, Math.round(amt*(gen>.66?1:gen<.3?.4:.75))); p.res[res]-=give; me.res[res]+=give; d.mood=Math.max(-100,d.mood-(give>=amt?6:3));
-    EE.toast(give>=amt ? CN(p)+' '+cv(p,'schickt','schicken')+' dir '+give+' '+RES_DE[res] : CN(p)+' '+cv(p,'kann','können')+' nur '+give+' '+RES_DE[res]+' entbehren'); EE.sfx('confirm'); }
+    dipMsg(give>=amt ? CN(p)+' '+cv(p,'schickt','schicken')+' dir '+give+' '+RES_DE[res] : CN(p)+' '+cv(p,'kann','können')+' nur '+give+' '+RES_DE[res]+' entbehren'); EE.sfx('confirm'); }
   updateHUD(); renderDip();
 }
 function demandTribute(i, res, amt){
   const me=G.players[0], p=G.players[i], d=G.dip[i]; EE.click();
   const weaker = p.pop < me.pop*.9 || d.state==='ally';
-  if(weaker && d.mood > -25 && p.res[res]>=amt){ p.res[res]-=amt; me.res[res]+=amt; d.mood=Math.max(-100,d.mood-22); EE.toast(CN(p)+' '+cv(p,'zahlt','zahlen')+' '+amt+' '+RES_DE[res]+' – aber sie sind verärgert'); EE.sfx('confirm'); }
-  else { d.mood=Math.max(-100,d.mood-12); EE.toast(CN(p)+' '+cv(p,'weigert','weigern')+' sich zu zahlen'); EE.sfx('error',.6); }
+  if(weaker && d.mood > -25 && p.res[res]>=amt){ p.res[res]-=amt; me.res[res]+=amt; d.mood=Math.max(-100,d.mood-22); dipMsg(CN(p)+' '+cv(p,'zahlt','zahlen')+' '+amt+' '+RES_DE[res]+' – aber sie sind verärgert'); EE.sfx('confirm'); }
+  else { d.mood=Math.max(-100,d.mood-12); dipMsg(CN(p)+' '+cv(p,'weigert','weigern')+' sich zu zahlen'); EE.sfx('error',.6); }
   updateHUD(); renderDip();
 }
 function tradeQuote(i, give, get, amt){
@@ -1264,13 +1281,13 @@ function tradeQuote(i, give, get, amt){
 }
 function doTrade(i, give, get, amt){
   const me=G.players[0], p=G.players[i], d=G.dip[i]; EE.click();
-  if(d.state==='enemy'){ EE.toast('Mit Feinden kann man nicht handeln'); EE.sfx('error'); return; }
-  if(d.mood < -30){ EE.toast(CN(p)+' '+cv(p,'will','wollen')+' gerade nicht mit dir handeln'); EE.sfx('error'); return; }
+  if(d.state==='enemy'){ dipMsg('Mit Feinden kann man nicht handeln'); EE.sfx('error'); return; }
+  if(d.mood < -30){ dipMsg(CN(p)+' '+cv(p,'will','wollen')+' gerade nicht mit dir handeln'); EE.sfx('error'); return; }
   const q = tradeQuote(i,give,get,amt);
-  if(me.res[give]<amt){ EE.toast('Nicht genug '+RES_DE[give]); EE.sfx('error'); return; }
-  if(p.res[get]<q){ EE.toast(CN(p)+' '+cv(p,'hat','haben')+' nur '+Math.floor(p.res[get])+' '+RES_DE[get]); EE.sfx('error'); return; }
+  if(me.res[give]<amt){ dipMsg('Nicht genug '+RES_DE[give]); EE.sfx('error'); return; }
+  if(p.res[get]<q){ dipMsg(CN(p)+' '+cv(p,'hat','haben')+' nur '+Math.floor(p.res[get])+' '+RES_DE[get]); EE.sfx('error'); return; }
   me.res[give]-=amt; p.res[give]+=amt; me.res[get]+=q; p.res[get]-=q; d.mood=Math.min(100,d.mood+2);
-  EE.toast('Handel: '+amt+' '+RES_DE[give]+' gegen '+q+' '+RES_DE[get]); EE.sfx('confirm');
+  dipMsg('Handel: '+amt+' '+RES_DE[give]+' gegen '+q+' '+RES_DE[get]); EE.sfx('confirm');
   updateHUD(); renderDip();
 }
 function openDip(tab){ G.dipOpen=true; G.dipUI.tab=tab||G.dipUI.tab; G.paused=true; $('#dip').classList.remove('hidden'); renderDip(); }
@@ -1288,26 +1305,29 @@ function renderDip(){
   const col=i=>'#'+COLORS[i].toString(16).padStart(6,'0');
   const civBtns = (onlyPeace)=> G.players.slice(1).map(p=>`<button class="dciv${U.who===p.id?' on':''}${onlyPeace&&G.dip[p.id].state==='enemy'?' off':''}" data-w="${p.id}"><i style="background:${col(p.id)}"></i>${NM(p)}</button>`).join('');
   const resBtns = (k)=> RES.map(r=>`<button class="dres${U[k]===r?' on':''}" data-${k}="${r}">${ICON[r]}<span>${RES_DE[r]}</span></button>`).join('');
-  const amtBtns = [100,500,1000,5000].map(a=>`<button class="damt${U.amt===a?' on':''}" data-amt="${a}">${a}</button>`).join('');
+  const have = Math.floor(me.res[U.give]||0), needPay = U.tab==='trade' || U.tab==='trib';
+  const amtBtns = [25,50,100,250,500].map(a=>`<button class="damt${U.amt===a?' on':''}${needPay&&a>have?' off':''}" data-amt="${a}">${a}</button>`).join('')
+    + `<button class="damt${U.amt===-1?' on':''}${needPay&&have<1?' off':''}" data-amt="-1">Alles (${have})</button>`;
+  const A = U.amt===-1 ? have : U.amt;   // tatsächliche Menge
   let h='';
   if(U.tab==='rel'){
     const B=U.bribe;
-    if(B && G.dip[B.i].state!==B.st){ const bp=G.players[B.i], ok=me.res.gold>=B.cost;
-      h += `<div class="dbribe"><i style="background:${col(B.i)}"></i><span><b>${CN(bp)}</b> ${cv(bp,'lehnt','lehnen')} ${B.st==='ally'?'das Bündnis':'den Frieden'} ab – für <b class="${ok?'ok':'miss'}">${ICON.gold} ${B.cost} Gold</b> stimmen sie zu.</span><button class="btn small" id="dBrNo">Nein</button><button class="btn main small" id="dBrYes">Bestechen</button></div>`; }
-    else { U.bribe=null; h += `<p class="dnote">Lehnen sie ab, hilft Gold: Neutrale billig, Kriegsgegner teuer, ⚔ unversöhnlich = nie.</p>`; }
+    if(B && B.want && G.dip[B.i].state!==B.st){ const bp=G.players[B.i], ok=Object.entries(B.want).every(([r,a])=>me.res[r]>=a);
+      h += `<div class="dbribe"><i style="background:${col(B.i)}"></i><span><b>${CN(bp)}</b> ${cv(bp,'lehnt','lehnen')} ${B.st==='ally'?'das Bündnis':'den Frieden'} ab – für <b class="${ok?'ok':'miss'}">${wantTxt(B.want)}</b> stimmen sie zu.</span><button class="btn small" id="dBrNo">Nein</button><button class="btn main small" id="dBrYes">Geben</button></div>`; }
+    else { U.bribe=null; h += `<p class="dnote">Lehnen sie ab, helfen Geschenke – jeder will etwas anderes. ⚔ = unversöhnlich, ●●● = Stärke.</p>`; }
     h += `<div class="drows${G.players.length>17?' three':G.players.length>7?' two':''}">`;
     for(const p of G.players.slice(1)){ const d=G.dip[p.id];
-      h += `<div class="drow st-${d.state}"><i style="background:${col(p.id)}"></i>${dipFlag(p)}<div class="dn"><b>${NM(p)}${d.hard&&d.state==='enemy'?' <em class="hard" title="unversöhnlich">⚔</em>':''}</b><span class="dsub">${laterName(p)}<span class="mood" title="${d.hard&&d.state==='enemy'?'unversöhnlich':moodTxt(d.mood)}"><s style="width:${(d.mood+100)/2}%"></s></span></span></div>
+      h += `<div class="drow st-${d.state}"><i style="background:${col(p.id)}"></i>${dipFlag(p)}<div class="dn"><b>${NM(p)}<em class="pw" title="Stärke: ${['leicht','mittel','schwer'][p.diff|0]}">${'●'.repeat((p.diff|0)+1)}${'○'.repeat(2-(p.diff|0))}</em>${d.hard&&d.state==='enemy'?' <em class="hard" title="unversöhnlich">⚔</em>':''}</b><span class="dsub">${laterName(p)}<span class="mood" title="${d.hard&&d.state==='enemy'?'unversöhnlich':moodTxt(d.mood)}"><s style="width:${(d.mood+100)/2}%"></s></span></span></div>
         <div class="dst">${['ally','neutral','enemy'].map(s=>`<button class="${s}${d.state===s?' on':''}" data-p="${p.id}" data-s="${s}"><span>${DIP_IC[s]}</span>${DIP_DE[s]}</button>`).join('')}</div></div>`; }
     h += `</div>`;
   } else if(U.tab==='trade'){
-    const q = tradeQuote(U.who,U.give,U.get,U.amt), p=G.players[U.who], d=G.dip[U.who];
+    const q = tradeQuote(U.who,U.give,U.get,A), p=G.players[U.who], d=G.dip[U.who];
     h += `<div class="dlab">Handelspartner</div><div class="dline">${civBtns(true)}</div>
       <div class="dlab">Du gibst</div><div class="dline">${resBtns('give')}</div>
       <div class="dlab">Du bekommst</div><div class="dline">${resBtns('get')}</div>
       <div class="dlab">Menge</div><div class="dline">${amtBtns}</div>
-      <div class="deal">${d.state==='enemy'?'Mit Feinden wird nicht gehandelt – schließe erst Frieden.':U.give===U.get?'Wähle zwei verschiedene Rohstoffe.':`${U.amt} ${RES_DE[U.give]} → <b>${q} ${RES_DE[U.get]}</b> <small>(${CN(p)} ${cv(p,"hat","haben")} ${Math.floor(p.res[U.get])})</small>`}
-      <button class="btn main small" id="dTrade"${d.state==='enemy'||U.give===U.get?' disabled':''}>Handeln</button></div>`;
+      <div class="deal">${d.state==='enemy'?'Mit Feinden wird nicht gehandelt – schließe erst Frieden.':U.give===U.get?'Wähle zwei verschiedene Rohstoffe.':`${A} ${RES_DE[U.give]} → <b>${q} ${RES_DE[U.get]}</b> <small>(${CN(p)} ${cv(p,"hat","haben")} ${Math.floor(p.res[U.get])})</small>`}
+      <button class="btn main small" id="dTrade"${d.state==='enemy'||U.give===U.get||A<1||A>have?' disabled':''}>Handeln</button></div>`;
   } else if(U.tab==='war'){
     const allies=G.players.slice(1).filter(p=>G.dip[p.id].state==='ally'), foes=G.players.slice(1).filter(p=>G.dip[p.id].state==='enemy');
     if(!allies.length) h += `<p class="dnote">Du hast noch keine Verbündeten. Schließe unter „Beziehungen“ ein Bündnis – dann kannst du hier gemeinsame Angriffe planen und Hilfe anfordern.</p>`;
@@ -1323,18 +1343,19 @@ function renderDip(){
       <div class="dlab">Rohstoff</div><div class="dline">${resBtns('give')}</div>
       <div class="dlab">Menge</div><div class="dline">${amtBtns}</div>
       <div class="deal">Du hast ${Math.floor(me.res[U.give])} ${RES_DE[U.give]} · ${NM(p)}: ${moodTxt(G.dip[U.who].mood)}, ${GEN_DE(genOf(U.who))}
-      <button class="btn small" id="dAsk">Bitten</button><button class="btn small" id="dDemand">Fordern</button><button class="btn main small" id="dSend">Schenken</button></div>`;
+      <button class="btn small" id="dAsk">Bitten</button><button class="btn small" id="dDemand">Fordern</button><button class="btn main small" id="dSend"${A<1||A>have?' disabled':''}>Schenken</button></div>`;
   }
+  const M=U.msg; if(M && performance.now()-M.at<6000) h = `<div class="dmsg ${M.ok?'ok':'bad'}">${M.ok?'✓':'✕'} ${M.t}</div>` + h;
   el.innerHTML=h; el.parentElement.classList.toggle('many', G.players.length>10);
   el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>propose(+b.dataset.p, b.dataset.s));
   el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{ EE.click(); U.who=+b.dataset.w; renderDip(); });
   el.querySelectorAll('[data-give]').forEach(b=>b.onclick=()=>{ EE.click(); U.give=b.dataset.give; renderDip(); });
   el.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>{ EE.click(); U.get=b.dataset.get; renderDip(); });
   el.querySelectorAll('[data-amt]').forEach(b=>b.onclick=()=>{ EE.click(); U.amt=+b.dataset.amt; renderDip(); });
-  const t=$('#dTrade'); if(t) t.onclick=()=>doTrade(U.who,U.give,U.get,U.amt);
-  const s=$('#dSend'); if(s) s.onclick=()=>sendTribute(U.who,U.give,U.amt);
-  const dm=$('#dDemand'); if(dm) dm.onclick=()=>demandTribute(U.who,U.give,U.amt);
-  const da=$('#dAsk'); if(da) da.onclick=()=>askTribute(U.who,U.give,U.amt);
+  const t=$('#dTrade'); if(t) t.onclick=()=>doTrade(U.who,U.give,U.get,A);
+  const s=$('#dSend'); if(s) s.onclick=()=>sendTribute(U.who,U.give,A);
+  const dm=$('#dDemand'); if(dm) dm.onclick=()=>demandTribute(U.who,U.give,U.amt===-1?100:U.amt);
+  const da=$('#dAsk'); if(da) da.onclick=()=>askTribute(U.who,U.give,U.amt===-1?100:U.amt);
   el.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{ EE.click(); U.ally=+b.dataset.al; renderDip(); });
   el.querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>{ EE.click(); U.foe=+b.dataset.fo; renderDip(); });
   const dh=$('#dHelp'); if(dh) dh.onclick=()=>askAllyHelp(U.ally);
@@ -1352,11 +1373,8 @@ function updateDip(dt){
     if(d.ask<=0){ d.ask = 150+G.rand()*200;
       const p=G.players[k], me=G.players[0], st=d.state==='enemy'?'neutral':'ally';
       if(G.offer || d.state==='ally' || (d.hard && d.state==='enemy')) continue;
-      if(d.mood>(d.state==='enemy'?5:30)) showOffer(+k, st);
-      // reiches Volk will Freundschaft und legt Gold drauf
-      else if(p.res.gold>600 && G.rand()<.5){ const g=Math.round(p.res.gold*(.08+G.rand()*.12)/10)*10; showOffer(+k, st, g); }
-      // armes Volk will Freundschaft gegen Gold von dir
-      else if(p.res.gold<120 && me.res.gold>300 && G.rand()<.35){ const g=Math.round(Math.min(me.res.gold*.2, 80+120*(d.greed||1))/10)*10; showOffer(+k, st, -g); } }
+      // V2.35: wer Freundschaft anbietet, legt immer etwas drauf – arme Völker wenig, reiche viel
+      if(d.mood>(d.state==='enemy'?5:30) || G.rand()<.35) showOffer(+k, st); }
   }
 }
 /* ---------- Kriegsplan mit Verbündeten ----------
@@ -1364,25 +1382,25 @@ function updateDip(dt){
    Angriff planen: der Verbündete greift dein Ziel mit an (gemeinsame Welle). Ob er mitmacht, hängt von Stimmung und Stärke ab. */
 function allySoldiers(a){ return G.units.filter(u=>u.owner===a && isSoldier(u) && !u.dead && !u.inside && !u.wave); }
 function askAllyHelp(i){
-  const p=G.players[i], d=G.dip[i]; if(!p || d.state!=='ally'){ EE.toast('Nur Verbündete helfen'); return; }
-  if(p.helpT>G.t){ EE.toast(CN(p)+' '+cv(p,'hilft','helfen')+' dir schon'); return; }
+  const p=G.players[i], d=G.dip[i]; if(!p || d.state!=='ally'){ dipMsg('Nur Verbündete helfen'); return; }
+  if(p.helpT>G.t){ dipMsg(CN(p)+' '+cv(p,'hilft','helfen')+' dir schon'); return; }
   const ss=allySoldiers(i), give=Math.floor(ss.length*(d.mood>=50?.6:d.mood>=15?.45:.3));
-  if(give<1 || d.mood<-10){ EE.toast(NM(p)+': „Wir können gerade niemanden entbehren.“'); EE.sfx('error',.5); d.ask=Math.max(d.ask,60); renderDip(); return; }
+  if(give<1 || d.mood<-10){ dipMsg(NM(p)+': „Wir können gerade niemanden entbehren.“'); EE.sfx('error',.5); d.ask=Math.max(d.ask,60); renderDip(); return; }
   const me=G.players[0].tc; if(!me) return;
   const t=(G.alarmAt && G.t-G.alarmAt.t<40) ? G.alarmAt : me;   // dorthin, wo du gerade angegriffen wirst – sonst zum Stadtzentrum
   for(const s of ss.slice(0,give)){ s.help=true; cmdMove(s, t.x+(G.rand()-.5)*10, t.z+(G.rand()-.5)*10); }
   p.helpT=G.t+180; d.mood=Math.max(-100,d.mood-4);
-  EE.toast(NM(p)+': „Wir schicken '+give+' Krieger zu dir!“'); EE.sfx('confirm'); EE.vib(25); marker(t.x,t.z,0x62e06a); renderDip();
+  dipMsg(NM(p)+': „Wir schicken '+give+' Krieger zu dir!“'); EE.sfx('confirm'); EE.vib(25); marker(t.x,t.z,0x62e06a); renderDip();
 }
 function planJointAttack(i, vs){
   const p=G.players[i], d=G.dip[i], X=G.players[vs]; if(!p || !X || d.state!=='ally') return;
-  if(p.joint){ EE.toast(CN(p)+' '+cv(p,'greift','greifen')+' schon '+cn(G.players[p.joint.vs],2)+' an'); return; }
+  if(p.joint){ dipMsg(CN(p)+' '+cv(p,'greift','greifen')+' schon '+cn(G.players[p.joint.vs],2)+' an'); return; }
   const ss=allySoldiers(i), xs=G.units.filter(u=>u.owner===vs && isSoldier(u) && !u.dead).length;
-  if(G.dip[vs] && G.dipAI && G.dipAI[i] && G.dipAI[i][vs]==='ally'){ EE.toast(NM(p)+': „'+NM(X)+' ist unser Freund – da machen wir nicht mit.“'); return; }
-  if(ss.length<3 || d.mood<15 || ss.length<xs*.35){ EE.toast(NM(p)+': „'+(ss.length<3||ss.length<xs*.35?'Wir sind zu schwach für diesen Krieg.':'Dafür vertrauen wir dir noch nicht genug.')+'“'); EE.sfx('error',.5); return; }
+  if(G.dip[vs] && G.dipAI && G.dipAI[i] && G.dipAI[i][vs]==='ally'){ dipMsg(NM(p)+': „'+NM(X)+' ist unser Freund – da machen wir nicht mit.“'); return; }
+  if(ss.length<3 || d.mood<15 || ss.length<xs*.35){ dipMsg(NM(p)+': „'+(ss.length<3||ss.length<xs*.35?'Wir sind zu schwach für diesen Krieg.':'Dafür vertrauen wir dir noch nicht genug.')+'“'); EE.sfx('error',.5); return; }
   p.joint={vs}; p.waveT=0; p.helpT=0; d.mood=Math.min(100,d.mood+5);
   if(X.tc) marker(X.tc.x,X.tc.z,0xff4444);
-  EE.toast(NM(p)+': „Abgemacht – wir greifen '+cn(X,2)+' an!“ Schick deine Krieger dazu.'); EE.sfx('fanfare',.6); EE.vib(40); closeDip();
+  dipMsg(NM(p)+': „Abgemacht – wir greifen '+cn(X,2)+' an!“ Schick deine Krieger dazu.'); EE.sfx('fanfare',.6); EE.vib(40); closeDip();
 }
 // Helfer-Krieger: bei dir kämpfen, nach der Zeit heimkehren
 function updateAllyHelp(p, soldiers, tc){
@@ -1434,18 +1452,38 @@ function allyRequests(p, soldiers, tc, threat){
       ()=>{ d.mood=Math.max(-100,d.mood-6); EE.toast(CN(p)+' '+cv(p,'greift','greifen')+' ohne dich an'); p.joint={vs:X.id}; p.waveT=0; });
   }
 }
-function showOffer(i, st, gold){
-  const p=G.players[i]; G.offer={i,st}; gold=gold|0;
-  const el=$('#offer'); el.innerHTML=`<span><i style="background:#${COLORS[i].toString(16).padStart(6,'0')}"></i>${CN(p)} ${cv(p,'bietet','bieten')} ${st==='ally'?'ein Bündnis':'Frieden'} an${gold>0?` <b class="og">+${gold} Gold für dich</b>`:gold<0?` <b class="og ask">– ${cv(p,'will','wollen')} ${-gold} Gold</b>`:''}</span><button class="pb no" id="oNo">✕</button><button class="pb ok" id="oYes">✓</button>`;
-  el.classList.remove('hidden'); EE.sfx('fanfare',.5);
-  const done=(yes)=>{ el.classList.add('hidden'); G.offer=null;
-    if(yes){ const me=G.players[0];
-      if(gold<0 && me.res.gold < -gold){ EE.sfx('error'); EE.toast('Nicht genug Gold für dieses Angebot'); G.dip[i].mood-=4; return; }
-      if(gold){ me.res.gold+=gold; p.res.gold=Math.max(0,p.res.gold-gold); updateHUD(); }
-      setDip(i,st); G.dip[i].mood=Math.min(100,G.dip[i].mood+10); }
-    else { G.dip[i].mood-=8; EE.click(); } };
-  $('#oYes').onclick=()=>done(true); $('#oNo').onclick=()=>done(false);
-  clearTimeout(G.offerT); G.offerT=setTimeout(()=>{ if(G && G.offer) done(false); }, 25000);
+function offerGift(p){   // Geschenk, das ein Volk beim Freundschaftsangebot mitbringt: von dem, was es am meisten hat
+  const R=['food','wood','stone','gold'], r=R.slice().sort((a,b)=>p.res[b]*RES_VAL[b]-p.res[a]*RES_VAL[a])[0];
+  const a=Math.max(20, Math.round(p.res[r]*(.05+G.rand()*.2)/10)*10); return {r, a:Math.min(a, Math.floor(p.res[r]/10)*10||20)};
+}
+function showOffer(i, st){
+  const p=G.players[i], d=G.dip[i]; let gift=offerGift(p), dem=null; G.offer={i,st};
+  const el=$('#offer'), col='#'+COLORS[i].toString(16).padStart(6,'0');
+  const draw=()=>{ const g=dem||gift;
+    el.innerHTML=`<span><i style="background:${col}"></i><span class="ot">${CN(p)} ${cv(p,'bietet','bieten')} ${st==='ally'?'ein Bündnis':'Frieden'} an<b class="og">+ ${ICON[g.r]} ${g.a} ${RES_DE[g.r]} für dich</b></span></span>`
+      + (el.classList.contains('ask') ? `<span class="oask">${['food','wood','stone','gold'].map(r=>`<button class="pr${U2.r===r?' on':''}" data-r="${r}">${ICON[r]}</button>`).join('')}${[100,500,1000,5000].map(a=>`<button class="pa${U2.a===a?' on':''}" data-a="${a}">${a}</button>`).join('')}<button class="pb ok" id="oDem">Fordern</button></span>`
+      : `<button class="pb no" id="oNo">✕</button><button class="pb more" id="oMore">Mehr verlangen</button><button class="pb ok" id="oYes">✓</button>`);
+    el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ EE.click(); U2.r=b.dataset.r; draw(); });
+    el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ EE.click(); U2.a=+b.dataset.a; draw(); });
+    const y=$('#oYes'); if(y) y.onclick=()=>done(true); const n=$('#oNo'); if(n) n.onclick=()=>done(false);
+    const m=$('#oMore'); if(m) m.onclick=()=>{ EE.click(); el.classList.add('ask'); resetT(40000); draw(); };
+    const dm=$('#oDem'); if(dm) dm.onclick=()=>demand(); };
+  const U2={r:'gold', a:500};
+  const done=(yes)=>{ el.classList.add('hidden'); el.classList.remove('ask'); G.offer=null; clearTimeout(G.offerT);
+    if(yes){ const g=dem||gift, me=G.players[0], got=Math.min(g.a, Math.floor(p.res[g.r]));
+      me.res[g.r]+=got; p.res[g.r]-=got; updateHUD();
+      setDip(i,st); d.mood=Math.min(100,d.mood+10);
+      EE.toast('🤝 '+(st==='ally'?'Bündnis':'Frieden')+' mit '+cn(p,3)+' – '+got+' '+RES_DE[g.r]+' bekommen'); EE.sfx('confirm'); }
+    else { d.mood-=8; EE.click(); } };
+  // „Mehr verlangen“: wie viel sie geben, hängt von Vorrat, Stimmung und Charakter ab
+  const demand=()=>{ const r=U2.r, a=U2.a, has=Math.floor(p.res[r]||0);
+    const lim = has*clamp(.25+.004*(d.mood+20)+.25/(d.greed||1),.15,.9) + gift.a*RES_VAL[gift.r]/RES_VAL[r];
+    el.classList.remove('ask');
+    if(a<=lim && a<=has){ dem={r,a}; EE.toast(NM(p)+': „Einverstanden – '+a+' '+RES_DE[r]+'!“'); EE.sfx('confirm',.6); draw(); resetT(25000); }
+    else if(a<=lim*2.2){ EE.toast(NM(p)+': „Zu viel! Höchstens '+Math.max(10,Math.floor(Math.min(lim,has)/10)*10)+' '+RES_DE[r]+'.“'); EE.sfx('error',.5); d.mood-=2; draw(); }
+    else { d.mood-=10; EE.toast(NM(p)+' '+cv(p,'ist','sind')+' beleidigt und '+cv(p,'zieht','ziehen')+' das Angebot zurück'); EE.sfx('error'); el.classList.add('hidden'); G.offer=null; clearTimeout(G.offerT); } };
+  const resetT=ms=>{ clearTimeout(G.offerT); G.offerT=setTimeout(()=>{ if(G && G.offer) done(false); }, ms); };
+  el.classList.remove('hidden','ask'); EE.sfx('fanfare',.5); draw(); resetT(25000);
 }
 
 /* ============================================================
@@ -3647,7 +3685,7 @@ function updateWorker(u,dt){
   if(u.kind==='ox'){ updateOx(u,dt); return; }
   const p = G.players[u.owner];
   u.moving=false; u.working=false;
-  const gatherRate = ((u.owner===0 && G.civ[0]==='China') ? 1.15 : 1) * (u.owner!==0 ? aiD().gather : 1) * harvK() * (u.ageSt==='alt' ? .75 : 1);
+  const gatherRate = ((u.owner===0 && G.civ[0]==='China') ? 1.15 : 1) * (u.owner!==0 ? aiD(G.players[u.owner]).gather : 1) * harvK() * (u.ageSt==='alt' ? .75 : 1);
   if(u.inside && u.inside.kind==='tower'){ updateTowerCrew(u,dt); u.ring.visible=false; return; }
   if(isSoldier(u)){ u.scanT=(u.scanT||0)-dt; if(u.scanT<=0){ u.scanT=.5; if(u.state==='idle'){ const f=nearestFoe(u, u.pin ? UNIT[u.kind].range+.6 : UNIT[u.kind].ranged?10:7); if(f) cmdAttack(u,f);
       else if(u.post && Math.hypot(u.post.x-u.x,u.post.z-u.z)>1.6){ u.state='move'; u.goal={x:u.post.x,z:u.post.z,tries:0}; moveTo(u,u.post.x,u.post.z); } } } }   // nach dem Kampf zurück an den Platz
@@ -3961,7 +3999,7 @@ function updateBuilding(b,dt){
    Schwierigkeit (Leicht/Mittel/Schwer) bestimmt Tempo, Armeegröße und Sammel-Bonus.
    ============================================================ */
 const AI_DIFF = [ {gather:.9, army:.7, wave:1.35, first:600, workers:16}, {gather:1.1, army:1, wave:1, first:420, workers:22}, {gather:1.3, army:1.4, wave:.75, first:300, workers:30} ];
-const aiD = () => AI_DIFF[clamp(EE.S.diff|0,0,2)];
+const aiD = p => AI_DIFF[clamp(p && p.diff!=null ? p.diff : Math.min(2,EE.S.diff|0),0,2)];   // V2.35: jede KI hat ihre eigene Stärke
 function aiPlace(p, kind, cx, cz, r0, r1, workers, n){
   if(!canPay(p,BUILD[kind].cost)) return null;
   for(let t=0;t<30;t++){ const a=G.rand()*6.28, r=r0+G.rand()*(r1-r0), x=cx+Math.cos(a)*r, z=cz+Math.sin(a)*r;
@@ -3972,7 +4010,7 @@ function updateAI(p,dt){
   aiResearch(p,dt);
   p.aiT = (p.aiT||0) - dt; if(p.aiT>0) return; p.aiT = 1.5;
   const tc = p.tc; if(!tc) return;
-  const D=aiD(), mine = G.units.filter(u=>u.owner===p.id && !u.dead);
+  const D=aiD(p), mine = G.units.filter(u=>u.owner===p.id && !u.dead);
   const workers = mine.filter(u=>u.kind==='worker' && !u.inside);
   updateAIWar(p, mine, tc);
   // --- Wirtschaft: Bauern nach Bedarf verteilen (Nahrung/Holz zuerst, Stein und Gold für Kaserne, Turm, Stadtzentrum)
@@ -4001,12 +4039,12 @@ function updateAI(p,dt){
       if(drop>18 && aiPlace(p,'store',r.x,r.z,4,8,[w],1)) break; } }
 }
 function updateAIWar(p, mine, tc){
-  const D=aiD(), d=G.dip[p.id], atWar = d && d.state==='enemy';
+  const D=aiD(p), d=G.dip[p.id], atWar = d && d.state==='enemy';
   const barrs = G.builds.filter(b=>b.owner===p.id && b.kind==='barracks');
   const workers = mine.filter(u=>u.kind==='worker' && !u.inside), free=workers.filter(u=>u.state!=='build');
   const building = G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house');
   // Kasernen: erste ab 6 Bauern, zweite im mittleren Spiel, dritte auf Schwer
-  const wantB = 1 + (G.t>900?1:0) + ((EE.S.diff|0)===2 && G.t>1500?1:0);
+  const wantB = 1 + (G.t>900?1:0) + ((p.diff|0)===2 && G.t>1500?1:0);
   if(barrs.length<wantB && workers.length>=6 && !building) aiPlace(p,'barracks',tc.x,tc.z,10,16,free,3);
   // Armee: gemischt (Axt 40 %, Speer 30 %, Bogen 30 %), Größe wächst mit der Zeit
   const soldiersAll = mine.filter(u=>isSoldier(u) && !u.inside && u.state!=='garrison');
