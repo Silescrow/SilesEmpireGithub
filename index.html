@@ -105,7 +105,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 .card,.pcard,#dip .dcard{position:relative}
 .winx,#dOnline .on-x,#scId .sc-zu,#dip .dx{position:absolute!important;top:8px;right:8px;left:auto;margin:0;width:32px;height:32px;padding:0;border-radius:50%!important;border:2px solid #f5d27a!important;background:#8a1c14!important;color:#fff!important;font:700 15px/1 sans-serif!important;cursor:pointer;box-shadow:0 2px 6px #000a;z-index:5}
 .card h2,.pcard h2{padding-right:36px}
-.seg[data-k=gfx] button,.seg[data-k=diff] button,.seg[data-k=harv] button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}.seg[data-k=gfx] button small,.seg[data-k=diff] button small,.seg[data-k=harv] button small{font-size:10px;font-weight:400;opacity:.8}
+.seg[data-k=gfx] button,.seg[data-k=diff] button,.seg[data-k=harv] button,.seg[data-k=sres] button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}.seg[data-k=gfx] button small,.seg[data-k=diff] button small,.seg[data-k=harv] button small,.seg[data-k=sres] button small{font-size:10px;font-weight:400;opacity:.8}
 .cpath{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;line-height:18px}.cpath i{font-style:normal;color:#e8b64a}#bonus{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:10px}.cbon{font-size:12.5px}.cpath .pi{display:inline-flex;align-items:center;gap:3px;opacity:.55;color:#e9dcb8;font-size:12.5px}.cpath .pi.on{opacity:1;color:#f5c542;font-weight:700}.cpath .pi svg{width:15px;height:18px}.cpath .pi:last-child svg{width:18px;height:12px;border:1px solid #fff7e299}
 .nat{position:relative;overflow:hidden}.nat svg.nflag{position:absolute;top:0;left:0;transform:none;width:21px!important;height:21px!important;margin:0;border:0;border-radius:0;clip-path:none;filter:drop-shadow(1px 1px 1.5px #000a);box-shadow:none;flex:none}
 @media (orientation:portrait){#dPlay .row{grid-template-columns:5.4em minmax(0,1fr);margin:6px 0;font-size:14px}#dPlay .seg button{min-height:34px;padding:3px 2px;font-size:13px}#dPlay h2{margin-bottom:6px}#dPlay .nat span{font-size:10px}#dPlay .nat em{font-size:9px}}
@@ -116,7 +116,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 .nat em{font-style:normal;font-size:9.5px;letter-spacing:-.15px;line-height:1.05;color:#cbb88a;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .eprow{position:relative;display:flex;align-items:center;gap:6px}.epbis{color:#ffe9b0;font-weight:400;font-size:13px}.eppop.right{left:auto;right:0}.epbtn{min-height:34px;padding:4px 14px;border:1.5px solid var(--gold2);border-radius:8px;background:var(--gold);color:#2b1a02;font:700 14px "Barlow Semi Condensed",sans-serif;cursor:pointer}.epbtn span{font-size:11px;margin-left:4px}
 @media (orientation:landscape) and (max-width:960px){#dPlay .nat em{font-size:8.6px!important}#dPlay .nat span{font-size:10px!important;letter-spacing:-.2px}}
-@media (orientation:landscape) and (max-width:760px){#dPlay .nat span{font-size:8.4px!important;letter-spacing:-.3px}#dPlay .epbtn span{margin-left:2px}#dPlay .nat{padding-left:0;padding-right:0}#dPlay .row{grid-template-columns:6.4em minmax(0,1fr);gap:6px}#dPlay .nat em{display:none}#dPlay .nat{min-height:0}#dPlay .step button{min-width:30px}#dPlay .step button.all{padding:0 6px}#dPlay .seg[data-k=diff] button small{display:none}#dPlay .seg button{padding:3px 2px;font-size:12.5px}#dPlay .epbtn{padding:4px 8px;white-space:nowrap}#dPlay .row label{font-size:15px}}
+@media (orientation:landscape) and (max-width:760px){#dPlay .nat span{font-size:8.4px!important;letter-spacing:-.3px}#dPlay .epbtn span{margin-left:2px}#dPlay .nat{padding-left:0;padding-right:0}#dPlay .row{grid-template-columns:6.4em minmax(0,1fr);gap:6px}#dPlay .nat em{display:none}#dPlay .nat{min-height:0}#dPlay .step button{min-width:30px}#dPlay .step button.all{padding:0 6px}#dPlay .seg[data-k=diff] button small,#dPlay .seg[data-k=sres] button small,#dPlay .seg[data-k=harv] button small{display:none}#dPlay .seg button{padding:3px 2px;font-size:12.5px}#dPlay .epbtn{padding:4px 8px;white-space:nowrap}#dPlay .row label{font-size:15px}}
 .eppop{position:absolute;left:0;bottom:calc(100% + 6px);z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;width:min(520px,86vw);padding:8px;border:2px solid var(--gold);border-radius:12px;background:#0b1130;box-shadow:0 8px 24px #000c}.eppop.hidden{display:none}
 .eppop button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border:1.5px solid #e8b64a80;border-radius:8px;background:#0b1130;color:#fff7e2;font:600 12px "Barlow Semi Condensed",sans-serif;line-height:1.1;cursor:pointer}.eppop button b{font-size:10px;color:#e8b64a}.eppop button.on{background:var(--gold);color:#2b1a02}.eppop button.on b{color:#2b1a02}.eppop button.off{opacity:.42;filter:grayscale(1)}.eppop button small{font-size:9px;font-weight:400}
 .nat.on{border-color:var(--gold2);background:#3a2a08;box-shadow:0 0 0 2px var(--gold) inset}
@@ -220,7 +220,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
   padding:6px;border-radius:12px;background:#0b1130e6;border:2px solid #e8b64a90;max-width:calc(100vw - clamp(150px,24vw,210px) - 40px);flex-wrap:wrap;justify-content:flex-end}
 #panel.hidden{display:none}
 #panel:has(.ab.back){max-width:calc(100vw - 20px)}
-@media (max-height:440px){#panel:has(.ab:nth-of-type(7)){max-width:calc(100vw - 20px)}#panel:has(.ab:nth-of-type(7)) .ab{width:66px;min-height:50px;font-size:10.5px;line-height:1.02;overflow-wrap:anywhere;hyphens:auto;text-align:center;padding:2px}#panel:has(.ab:nth-of-type(7)) .ab .td{font-size:8.8px;line-height:1}#panel:has(.ab:nth-of-type(7)) .ab .ai{width:20px;height:20px}#panel:has(.ab:nth-of-type(7)) .ab .ai svg{width:20px;height:20px}#panel:has(.ab:nth-of-type(7)) .info small{font-size:11.5px}#panel:has(.ab:nth-of-type(7)) .ab .ai:has(img.th){width:34px;height:34px}#panel:has(.ab.back) .ab{width:66px;min-height:56px;font-size:11.5px}#panel:has(.ab.back) .ab .ai:has(img.th){width:36px;height:36px}#panel:has(.ab.back) .ab .ai img.th{width:34px;height:34px}#panel:has(.ab.back){gap:4px}}
+@media (max-height:440px){#panel:has(.ab.back) .ab{width:58px!important;min-height:50px!important;font-size:10.5px!important;padding:2px!important}#panel:has(.ab.back) .ab .fx{display:none}#panel:has(.ab.back)>.selx,#panel:has(.ab.back)>small{display:none}#panel:has(.ab.back) .ab .ai:has(img.th){width:30px!important;height:30px!important}#panel:has(.ab.back) .ab .ai img.th{width:28px!important;height:28px!important}#panel:has(.ab.back) .ab .ac{font-size:9.5px}
+#panel:has(.ab:nth-of-type(7)){max-width:calc(100vw - 20px)}#panel:has(.ab:nth-of-type(7)) .ab{width:66px;min-height:50px;font-size:10.5px;line-height:1.02;overflow-wrap:anywhere;hyphens:auto;text-align:center;padding:2px}#panel:has(.ab:nth-of-type(7)) .ab .td{font-size:8.8px;line-height:1}#panel:has(.ab:nth-of-type(7)) .ab .ai{width:20px;height:20px}#panel:has(.ab:nth-of-type(7)) .ab .ai svg{width:20px;height:20px}#panel:has(.ab:nth-of-type(7)) .info small{font-size:11.5px}#panel:has(.ab:nth-of-type(7)) .ab .ai:has(img.th){width:34px;height:34px}#panel:has(.ab.back) .ab{width:66px;min-height:56px;font-size:11.5px}#panel:has(.ab.back) .ab .ai:has(img.th){width:36px;height:36px}#panel:has(.ab.back) .ab .ai img.th{width:34px;height:34px}#panel:has(.ab.back){gap:4px}}
 #panel.tiphint{padding:5px 10px;border-width:2px;width:max-content;max-width:max-content;flex-wrap:nowrap}#panel.tiphint .tipmini{font:600 12px system-ui,sans-serif;color:#f3e6cc;white-space:nowrap;text-shadow:0 1px 2px #000}
 #game.ep1 #panel.tiphint{border:10px solid transparent;border-image:var(--ep-frame) 64 fill / 10px stretch;padding:2px 6px}
 #panel .info{display:flex;flex-direction:column;justify-content:center;padding:0 8px;min-width:96px}
@@ -443,7 +444,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 2.47</div>
+    <div class="ver2">Version 2.48</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -464,7 +465,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V2.47</div>
+  <div class="ver">Siles Empire · V2.48</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <h2>Freies Spiel</h2>
@@ -475,6 +476,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
         <div class="row"><label>Weltkarte</label><div class="seg" data-k="map"><button>Klein</button><button>Mittel</button><button>Groß</button><button>Riesig</button></div></div>
         <div class="row"><label>Gegner</label><div class="step"><button id="aiMinus" aria-label="weniger">−</button><b id="aiN">3</b><button id="aiPlus" aria-label="mehr">+</button><button id="aiAll" class="all">Max</button><button id="pickMode" class="all pick" aria-label="Völker wählen">⚔</button><button id="pickReset" class="all" aria-label="Alle zurücksetzen">↺</button></div></div>
         <div class="row"><label>Schwierigkeit</label><div class="seg" data-k="diff"><button>Leicht<small>KI gemächlich</small></button><button>Mittel<small>KI normal</small></button><button>Schwer<small>KI schnell</small></button><button>Gemischt<small>zufällig</small></button></div></div>
+        <div class="row"><label>Start</label><div class="seg" data-k="sres"><button>Wenig<small>150 Holz</small></button><button>Normal<small>250 Holz</small></button><button>Viel<small>500 Holz</small></button></div></div>
         <div class="row"><label>Erntemenge</label><div class="seg" data-k="harv"><button>Normal<small>×1</small></button><button>Viel<small>×1,5</small></button><button>Sehr viel<small>×2,5</small></button></div></div>
         <div class="acts"><button class="btn small" data-close>Zurück</button><button class="btn main small" id="bStart">Schlacht starten</button></div>
       </div>
@@ -496,13 +498,13 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="audio.js?v=2.47"></script>
+<script src="audio.js?v=2.48"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 
 /* ---------- Einstellungen ---------- */
-const DEF={ai:3,civ:0,map:1,foes:0,diff:0,age:0,gfx:1,music:60,sfx:80,vib:1,mute:0,fps:0,dn:1,harv:0};
+const DEF={ai:3,civ:0,map:1,foes:0,diff:0,age:0,gfx:1,music:60,sfx:80,vib:1,mute:0,fps:0,dn:1,harv:0,sres:1};
 let S={...DEF};
 try{Object.assign(S,JSON.parse(localStorage.getItem('ee_settings')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('ee_settings',JSON.stringify(S))}catch(e){}};
@@ -763,7 +765,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.47',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.48',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -788,10 +790,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=2.47"></script>
-<script src="game.js?v=2.47"></script>
-<script src="silescrow.js?v=2.47"></script>
-<script src="online.js?v=2.47"></script>
+<script src="three.min.js?v=2.48"></script>
+<script src="game.js?v=2.48"></script>
+<script src="silescrow.js?v=2.48"></script>
+<script src="online.js?v=2.48"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
