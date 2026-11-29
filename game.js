@@ -409,6 +409,7 @@ function drawPanel(){
     const b = G.selB, d = BUILD[b.kind];
     let h = `<button class="pclose sx" aria-label="Schließen">✕</button><div class="info"><b>${b.wallT?'Mauerturm':d.name}</b><small>${b.owner===0?(b.built<1?'Wird gebaut … '+Math.floor(b.built*100)+' %':'Leben '+Math.ceil(b.hp)+'/'+d.hp):NM(G.players[b.owner])}</small></div>`;
     if(b.owner===0 && homeCap(b)) h += `<div class="info"><small>${residentsTxt(b)}</small></div>`;
+    { const I=SPECIAL_INFO[b.kind]; if(I && b.owner===0) h += `<div class="info fn"><small>${I.long}</small>${b.built>=1?`<small class="st">✦ ${I.stat(b)}</small>`:''}</div>`; }
     if(b.owner===0 && b.built>=1 && d.drop){ const R=b.recv||{}, keys=d.drop.filter(k=>k in RES_DE);
       const chip=(o)=>keys.map(k=>`<span class="c">${ICON[k]||''}${Math.floor(o[k]||0)}</span>`).join('');
       h += `<div class="store"><div><small>Hier abgegeben</small><span class="ac">${chip(R)}</span></div><div><small>Vorrat deines Volkes</small><span class="ac">${chip(G.players[0].res)}</span></div></div>`; }
@@ -495,12 +496,12 @@ function drawPanel(){
       h += `<button class="ab" data-a="b-wall"><span class="ai">${buildPic('wall',wallSVG())}</span>Palisade<span class="ac">${costText(BUILD.wall.cost)}/Stück</span></button>`;
       h += `<button class="ab" data-a="b-road"><span class="ai">${roadSVG()}</span>Weg<span class="ac">kostenlos</span></button>`;
       h += `<button class="ab" data-a="b-barracks"><span class="ai">${buildPic('barracks',swordSVG())}</span>Kriegerhütte<span class="ac">${costText(BUILD.barracks.cost)}</span></button>`;
-      h += `<button class="ab" data-a="b-forester"><span class="ai">${buildPic('forester',hutSVG())}</span>Försterhaus<span class="ac">${costText(BUILD.forester.cost)}</span></button>`;
-      h += `<button class="ab" data-a="b-mason"><span class="ai">${buildPic('mason',storeSVG())}</span>Steinmetz<span class="ac">${costText(BUILD.mason.cost)}</span></button>`;
-      h += `<button class="ab" data-a="b-hunter"><span class="ai">${buildPic('hunter',hutSVG())}</span>Jägerhütte<span class="ac">${costText(BUILD.hunter.cost)}</span></button>`;
-      h += `<button class="ab" data-a="b-fisher"><span class="ai">${buildPic('fisher',hutSVG())}</span>Fischerhütte<span class="ac">${costText(BUILD.fisher.cost)}</span></button>`;
-      h += `<button class="ab" data-a="b-pen"><span class="ai">${buildPic('pen',storeSVG())}</span>Viehgehege<span class="ac">${costText(BUILD.pen.cost)}</span></button>`;
-      h += `<button class="ab" data-a="b-shrine"><span class="ai">${buildPic('shrine',towerSVG())}</span>Heiligtum<span class="ac">${costText(BUILD.shrine.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-forester"><span class="ai">${buildPic('forester',hutSVG())}</span>Försterhaus<span class="fx">${SPECIAL_INFO.forester.short}</span><span class="ac">${costText(BUILD.forester.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-mason"><span class="ai">${buildPic('mason',storeSVG())}</span>Steinmetz<span class="fx">${SPECIAL_INFO.mason.short}</span><span class="ac">${costText(BUILD.mason.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-hunter"><span class="ai">${buildPic('hunter',hutSVG())}</span>Jägerhütte<span class="fx">${SPECIAL_INFO.hunter.short}</span><span class="ac">${costText(BUILD.hunter.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-fisher"><span class="ai">${buildPic('fisher',hutSVG())}</span>Fischerhütte<span class="fx">${SPECIAL_INFO.fisher.short}</span><span class="ac">${costText(BUILD.fisher.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-pen"><span class="ai">${buildPic('pen',storeSVG())}</span>Viehgehege<span class="fx">${SPECIAL_INFO.pen.short}</span><span class="ac">${costText(BUILD.pen.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-shrine"><span class="ai">${buildPic('shrine',towerSVG())}</span>Heiligtum<span class="fx">${SPECIAL_INFO.shrine.short}</span><span class="ac">${costText(BUILD.shrine.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-market"><span class="ai">${buildPic('market',storeSVG())}</span>Marktplatz<span class="ac">${costText(BUILD.market.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-elder"><span class="ai">${buildPic('elder',hutSVG())}</span>Ältestenhütte<span class="ac">${costText(BUILD.elder.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-tower"><span class="ai">${buildPic('tower',towerSVG())}</span>Wachturm<span class="ac">${costText(BUILD.tower.cost)}</span></button>`;
@@ -3569,7 +3570,7 @@ function updateRegrow(dt){
       if(G.builds.some(o=>o!==b && !o.dead && Math.hypot(o.x-x,o.z-z)<(o.kind==='road'?2:o.seg?5:o.size*.5+5)) || insideWalls(x,z)) continue;
       if(G.res.some(r=>r.alive && Math.abs(r.x-x)<1.4 && Math.abs(r.z-z)<1.4)) continue;
       spot={x,z,k:null}; }
-    if(spot){ spot.t=0; spot.forester=true; if(!spot.st) (G.regrow||(G.regrow=[])).push(spot); } }
+    if(spot){ spot.t=0; spot.forester=true; b.planted=(b.planted||0)+1; if(!spot.st) (G.regrow||(G.regrow=[])).push(spot); } }
   if(G.regrow) for(let i=G.regrow.length-1;i>=0;i--){ const e=G.regrow[i];
     const k=cellIdx(e.x,e.z);
     // sobald in der Nähe gebaut wird: Stumpf sofort weg, hier wächst kein Wald mehr
@@ -3886,6 +3887,16 @@ function dropoffFor(u){
 }
 // Weiterarbeiten nach leerem Rohstoff: nur dieselbe Art (Beeren bleiben Beeren, Jäger jagen weiter, Fischer fischen) –
 // eigene Bauern fangen nicht von selbst an, Tiere zu töten
+// V2.47: was die Sondergebäude tun – steht im Baumenü und im Gebäudefenster
+const SPECIAL_BONUS = { mason:{res:'stone', f:1.2}, hunter:{res:'food', src:'tier', f:1.15}, fisher:{res:'food', src:'fisch', f:1.25} };
+const SPECIAL_INFO = {
+  forester:{short:'pflanzt Bäume', long:'Pflanzt alle 12 Sekunden einen jungen Baum in 8–15 m Umkreis (bis 28 Bäume) – so geht dir das Holz nicht aus.', stat:b=>'bisher '+(b.planted|0)+' Bäume gepflanzt'},
+  mason:{short:'+20 % Stein', long:'Bauern geben hier Stein und Gold ab. Der Steinmetz verarbeitet den Stein: +20 % bei jeder Abgabe.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Stein extra'},
+  hunter:{short:'+15 % Fleisch', long:'Jäger geben hier Fleisch von der Jagd ab. Zerlegen und Räuchern bringt +15 % Nahrung.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
+  fisher:{short:'+25 % Fisch', long:'Fischer geben hier ihren Fang ab – am besten nah am Wasser bauen. Fisch bringt hier +25 % Nahrung.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
+  pen:{short:'+30 Nahrung', long:'Die Tiere im Gehege liefern von selbst Nahrung: 30 pro Minute, ohne Bauern.', stat:b=>'bisher '+Math.floor(b.bonus||0)+' Nahrung geliefert'},
+  shrine:{short:'heilt Leute', long:'Heilt eigene und verbündete Leute im Umkreis von 10 m (3 Leben pro Sekunde).', stat:b=>'bisher '+Math.floor(b.bonus||0)+' Leben geheilt'},
+};
 function srcType(r){ return !r ? null : r.deer ? 'tier' : r.fish ? 'fisch' : r.kind; }
 function nextSame(u, maxD){
   if(!u.lastType) return null;
@@ -4021,7 +4032,7 @@ function updateWorker(u,dt){
         u.path=null; u.working=true; u.face=Math.atan2(r.x-u.x,r.z-u.z);
         u.hitT=(u.hitT||0)+dt; if(u.hitT>1.05){ u.hitT=0; sfxAt(r.kind==='wood'?'chop':r.kind==='stone'?'stone':r.kind==='gold'?'gold':'berry', u.x,u.z,.8); }
         const amount = Math.min(r.amt, dt*(r.kind==='wood'?1:r.kind==='food'?1.15:.8)*gatherRate*gatherMul(u.owner,r.kind));
-        r.amt -= amount; u.carry.type=r.kind; u.carry.amt += amount;
+        r.amt -= amount; u.carry.type=r.kind; u.carry.amt += amount; u.lastSrc=srcType(r);
         if(r.deer) r.mesh.scale.setScalar(.5+.5*r.amt/r.max);
         if(r.amt<=0) removeRes(r);
         if(u.carry.amt>=carryCap(u)){ u.state='drop'; u.path=null; }
@@ -4042,8 +4053,8 @@ function updateWorker(u,dt){
         const r = (u.target && u.target.alive && u.target.amt>0) ? u.target : nextSame(u, 16);
         if(r) cmdGather(u,r); else u.state='idle';
       } else if(b.kind!=='ox' && reach(u,b.x,b.z,b.size*.5+1.1)){
-        if(b.kind==='mason' && u.carry.type==='stone') u.carry.amt*=1.2;   // Steinmetz verarbeitet: 20 % mehr Stein
-        if(b.kind==='hunter' && u.carry.type==='food') u.carry.amt*=1.15;  // Jäger zerlegen und räuchern: 15 % mehr Nahrung
+        { const k=SPECIAL_BONUS[b.kind], f = k && u.carry.type===k.res && (!k.src || u.lastSrc===k.src) ? k.f : 1;   // Steinmetz, Jägerhütte, Fischerhütte
+          if(f>1){ const extra=u.carry.amt*(f-1); u.carry.amt+=extra; b.bonus=(b.bonus||0)+extra; } }
         p.res[u.carry.type] += u.carry.amt; b.recv=b.recv||{}; b.recv[u.carry.type]=(b.recv[u.carry.type]||0)+u.carry.amt; u.carry.amt=0; u.path=null; if(G.selB===b) drawPanelSoon();
         if(u.owner===0) updateHUD();
         const r = (u.target && u.target.alive && u.target.amt>0) ? u.target : nextSame(u, 16);
@@ -4238,9 +4249,9 @@ function updateBuilding(b,dt){
   if(b.kind==='store'){ b.pileT=(b.pileT||0)-dt; if(b.pileT<=0){ b.pileT=1; updatePiles(b); } }
   if(b.owner===0 || b.hp<BUILD[b.kind].hp) updateBBar(b); else if(b.bar) b.bar.visible=false;
   if(b.kind==='tower' && b.built>=1) towerAutoFire(b,dt);
-  if(b.kind==='pen' && b.built>=1){ const p=G.players[b.owner]; if(p) p.res.food+=dt*.5; }   // Viehgehege: 30 Nahrung pro Minute
+  if(b.kind==='pen' && b.built>=1){ const p=G.players[b.owner]; if(p){ p.res.food+=dt*.5; b.bonus=(b.bonus||0)+dt*.5; } }   // Viehgehege: 30 Nahrung pro Minute
   if(b.kind==='shrine' && b.built>=1){ b.hlT=(b.hlT||0)-dt; if(b.hlT<=0){ b.hlT=1;   // Heiligtum: heilt eigene und verbündete Leute im Umkreis von 10 m
-      for(const u of G.units) if(!u.dead && u.hp<u.maxHp && !hostile(b.owner,u.owner) && Math.abs(u.x-b.x)<10 && Math.abs(u.z-b.z)<10) u.hp=Math.min(u.maxHp,u.hp+3); } }
+      for(const u of G.units) if(!u.dead && u.hp<u.maxHp && !hostile(b.owner,u.owner) && Math.abs(u.x-b.x)<10 && Math.abs(u.z-b.z)<10) { const h0=u.hp; u.hp=Math.min(u.maxHp,u.hp+3); b.bonus=(b.bonus||0)+(u.hp-h0); } } }
   if(b.kind==='gate' && b.built>=1 && b.mesh.doors){ b.gT=(b.gT||0)-dt;
     if(b.gT<=0){ b.gT=.25; b.want = G.units.some(u=>!u.dead && !u.inside && !hostile(b.owner,u.owner) && Math.abs(u.x-b.x)<3.2 && Math.abs(u.z-b.z)<3.2) ? 1 : 0; }
     const m=b.mesh, o=m.open + Math.sign((b.want||0)-m.open)*Math.min(Math.abs((b.want||0)-m.open), dt*1.6);
