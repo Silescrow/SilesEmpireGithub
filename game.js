@@ -5454,11 +5454,13 @@ function terrCheck(owner, kind, x, z){
     return near ? null : 'Nur ein Nachbargebiet deines Landes';
   }
   if(id<0) return 'Hier kann man nicht bauen';
-  if(kind==='house' && G.builds.filter(b=>b.kind==='house' && b.owner===owner && regionAt(b.x,b.z)===id).length>=HOUSE_MAX) return 'Höchstens '+HOUSE_MAX+' Hütten pro Gebiet – erweitere dein Land';
+  if(kind==='house' && G.builds.filter(b=>b.kind==='house' && b.owner===owner && regionAt(b.x,b.z)===id).length>=houseMax()) return 'Höchstens '+houseMax()+' Hütten pro Gebiet in dieser Epoche – erweitere dein Land';
   return null;
 }
 // Wie in Empire Earth 2: Außerhalb des eigenen (oder verbündeten) Gebiets darf man bauen, aber es dauert dreimal so lange
-const HOUSE_MAX = 50;   // V2.45: vorher 6 Hütten pro Gebiet
+// V2.46: Hütten pro Gebiet wachsen mit der Epoche – aus Dörfern werden Städte (Steinzeit 15 … ab Neuzeit 50)
+const HOUSE_BY_ERA = [15, 25, 35, 45, 50];
+const houseMax = () => HOUSE_BY_ERA[Math.min(HOUSE_BY_ERA.length-1, G.era|0)];
 function friendlyLand(owner,x,z){ const o=regOwner(regionAt(x,z)); if(o<0) return false; if(o===owner) return true; const p=o===0?owner:owner===0?o:-1; return p>=0 && G.dip[p] && G.dip[p].state==='ally'; }
 // Grenzen zeichnen: Außengrenze in Teamfarbe (leicht nach innen versetzt), innere Gebietsgrenzen zart,
 // freie Nachbargebiete weiß gestrichelt
