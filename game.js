@@ -221,7 +221,7 @@ function saveGame(){
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{})})),
       dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0)}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
-        q:(b.queue||[]).length?b.queue.slice():undefined, rk:b.rk||undefined, rp:b.rk?r1(b.rp||0):undefined, w:b.wallId||undefined, seg:b.seg||undefined})),
+        q:(b.queue||[]).length?b.queue.slice():undefined, rk:b.rk||undefined, rp:b.rk?r1(b.rp||0):undefined, w:b.wallId||undefined, seg:b.seg||undefined, bt:boatsOf(b)||undefined})),
       units:G.units.filter(u=>!u.dead).map(u=>({j:u.job||undefined, i:u.inside&&!u.inside.dead?liveB.indexOf(u.inside):undefined, sl:u.inside?u.slot:undefined, k:u.kind, o:u.owner, x:r1(u.x), z:r1(u.z), hp:Math.round(u.hp), c:u.carry&&u.carry.amt?[u.carry.type,u.carry.amt]:undefined, sx:u.sex, au:u.auto?1:undefined, sk:u.seek?1:undefined, ht:u.inHut?Math.round(u.hutT):undefined, ag:u.age!=null?Math.round(u.age):undefined, dz:u.dieAt!=null?Math.round(u.dieAt):undefined, pn:u.pin?1:undefined, hd:u.hold?1:undefined, ps:u.post?[r1(u.post.x),r1(u.post.z)]:undefined, lt:u.lastType||undefined, g:u.kind==='kid'?[u.stage,Math.round(u.grow)]:undefined})),
       cam:{x:r1(G.camS.x), z:r1(G.camS.z), d:r1(G.camS.dist), y:r1(G.camS.yaw)} };
     localStorage.setItem(SAVE_KEY, JSON.stringify(sv));
@@ -242,7 +242,7 @@ function applySave(sv){
     if(s.seg && s.k==='tower'){ b = addWallTower(s.o, s.seg, s.w, s.b>=1); maxW=Math.max(maxW,s.w|0); if(s.b<1) b.built=s.b; }
     else if(s.seg){ b = addWall(s.o, s.seg, s.seg.ang, s.w, s.k==='road'); maxW=Math.max(maxW,s.w|0); if(s.b>=1) finishBuilding(b); else b.built=s.b; }
     else { b = addBuilding(s.k, s.o, s.x, s.z, s.b>=1); if(s.b<1){ b.built=s.b; b.mesh.scale.y=.25+.75*s.b; } if(b.kind==='tc' && b.built>=1){ claimRegion(b); const p=G.players[b.owner]; if(!p.tc) p.tc=b; } }
-    made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; }
+    made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; } for(let i=0;i<(s.bt|0);i++) spawnBoat(b);
   }
   WALL_ID = Math.max(WALL_ID, maxW+1);
   for(const s of sv.units){ G.nextSex = s.sx; const u = spawnWorker(s.o, s.x, s.z, s.k); u.hp = s.hp; if(s.j){ u.job=s.j; if(s.j==='jagd') attachWeapon(u.mesh,'bow'); } if(s.au && s.o!==0) u.auto=true;   /* eigene Bauern laden ohne Automatik */ if(s.sk) u.seek=true; if(s.lt) u.lastType=s.lt; if(s.g){ u.grow=s.g[1]; setStage(u,s.g[0]); } if(s.c) u.carry = {type:s.c[0], amt:s.c[1]}; if(s.i!=null && s.i>=0 && made[s.i]){ u.inside=made[s.i]; u.slot=s.sl|0; if(s.ht){ u.inHut=true; u.hutT=s.ht; } } if(s.ag!=null){ u.age=s.ag; if(s.dz!=null) u.dieAt=s.dz; if(u.kind==='worker'){ if(u.age>AGE_VOLD) setAgeStage(u,'greis'); else if(u.age>AGE_OLD) setAgeStage(u,'alt'); } } if(s.hd) u.hold=true; if(s.ps) u.post={x:s.ps[0],z:s.ps[1]}; if(s.pn) setPin(u,true); }
@@ -426,7 +426,8 @@ function drawPanel(){
     { const j=JOB_OF_B[b.kind]; if(j && b.owner===0 && b.built>=1){ const J=JOBS[j], have=G.units.filter(u=>u.owner===0 && !u.dead && u.kind==='worker' && u.job===j).length, q=b.queue.length;
       h += `<button class="ab" data-a="j-${j}"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>${J.name}<span class="ac">${costText(J.cost)}</span>${q?'<i class="q">'+q+'</i>':''}</button>`;
       h += `<button class="ab tool" data-a="jsel-${j}"><span class="ai">${ICON.pop}</span>Alle ${J.pl}<span class="ac">${have}</span></button>`;
-      if(q) h += `<div class="bar"><div style="width:${(b.qT/WORKER_TIME*100)|0}%"></div></div>`; } }
+      if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? `<button class="ab" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Einbaum<span class="ac">${costText(BOAT.cost)}</span>${qb?'<i class="q">'+qb+'</i>':''}</button><div class="info"><small>🛶 ${nb} ${nb===1?'Einbaum fischt':'Einbäume fischen'} draußen auf dem Wasser · bringen je ${BOAT.cap} Fisch</small></div>` : `<div class="info"><small>🛶 Kein Wasser in der Nähe – für einen Einbaum die Hütte ans Ufer bauen</small></div>`; }
+      if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(qk==='boat'?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } } }
     if(b.owner===0 && b.built>=1 && d.drop){ const R=b.recv||{}, keys=d.drop.filter(k=>k in RES_DE);
       const chip=(o)=>keys.map(k=>`<span class="c">${ICON[k]||''}${Math.floor(o[k]||0)}</span>`).join('');
       h += `<div class="store"><div><small>Hier abgegeben</small><span class="ac">${chip(R)}</span></div><div><small>Vorrat deines Volkes</small><span class="ac">${chip(G.players[0].res)}</span></div></div>`; }
@@ -471,7 +472,7 @@ function drawPanel(){
     // Einzelne Bauteile abreißen (Palisadenstück, Turm, Tor, Gebäude) – zweimal tippen zur Sicherheit
     if(b.owner===0){ const armed=b.delArm && G.t-b.delArm<3;
       { const net=isWallPart(b)?wallNet(b).flat().filter(o=>!o.dead):[b], un=net.filter(o=>o.built<1).length; if(un) h += `<button class="ab" data-a="finishNet"><span class="ai"><img class="ic" src="ui/ic_fertigbauen.png" alt=""></span>Fertig bauen<span class="ac">${un>1?un+' Stücke':'Bauern schicken'}</span></button>`; }
-      h += `<button class="ab del${armed?' armed':''}" data-a="demolish"><span class="ai"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" stroke="#ff7a6a" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></span>${armed?'Wirklich?':'Abreißen'}<span class="ac">${armed?'nochmal tippen':(Object.values(refundOf(b)).some(v=>v>0)?'+'+costText(refundOf(b)).replace(/"c (ok|miss)"/g,'"c ok"'):'nur dieses Stück')}</span></button>`; }
+      h += `<button class="ab del${armed?' armed':''}" data-a="demolish"><span class="ai"><img class="ic" src="ui/ic_abreissen.png" alt=""></span>${armed?'Wirklich?':'Abreißen'}<span class="ac">${armed?'nochmal tippen':(Object.values(refundOf(b)).some(v=>v>0)?'+'+costText(refundOf(b)).replace(/"c (ok|miss)"/g,'"c ok"'):'nur dieses Stück')}</span></button>`; }
     el.innerHTML = h; el.className='';
   } else if(G.sel.length){
     const ws = G.sel.slice();
@@ -494,7 +495,7 @@ function drawPanel(){
     if(ws[0].owner===0 && ws.some(u=>isSoldier(u)) && !G.buildMenu){ const f=FORMS.find(x=>x[0]===(G.form||'block'));
       if(G.formMenu){ h += `<button class="pclose" data-a="form" aria-label="Formationen schließen">✕</button>`;
         for(const [k,n] of FORMS) h += `<button class="ab tool${k===(G.form||'block')?' on':''}" data-a="fs-${k}"><span class="ai"><svg viewBox="0 0 24 24">${FORM_SVG[k]}</svg></span>${n}</button>`; }
-      else h += `<button class="ab tool" data-a="form"><span class="ai"><svg viewBox="0 0 24 24">${FORM_SVG[f[0]]}</svg></span>Formation: ${f[1]}</button>`;
+      else h += `<button class="ab tool" data-a="form"><span class="ai"><img class="ic" src="ui/ic_formation.png" alt=""></span>Formation: ${f[1]}</button>`;
     }
     if(ws[0].owner===0 && !G.buildMenu && ws.some(u=>u.kind!=='ox' && u.ageSt!=='greis')){ const on=ws.every(u=>u.state==='explore');
       h += `<button class="ab tool${on?' on':''}" data-a="explore"><span class="ai"><img class="ic" src="ui/ic_erkunden.png" alt=""></span>${on?'Erkundet …':'Erkunden'}</button>`; }
@@ -502,7 +503,7 @@ function drawPanel(){
       h += `<button class="ab tool" data-a="seek"><span class="ai"><svg viewBox="0 0 24 24"><path d="M4 4l11 11M20 4L9 15" stroke="#e8b64a" stroke-width="2.2" stroke-linecap="round"/><path d="M13 17l4 4M11 17l-4 4M15 15l2-2M9 15l-2-2" stroke="#ff7a6a" stroke-width="2.2" stroke-linecap="round"/></svg></span>Gegner suchen</button>`;
     }
     if(ws[0].owner===0 && ws.some(u=>u.kind==='worker') && !G.buildMenu){
-      h += `<button class="ab tool" data-a="autowork"><span class="ai"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="#e8b64a" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="5" fill="none" stroke="#e8b64a" stroke-width="2"/><path d="M10 12l1.6 1.6L14.5 10.5" stroke="#7cff7c" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>Arbeit suchen</button>`;
+      h += `<button class="ab tool" data-a="autowork"><span class="ai"><img class="ic" src="ui/ic_arbeitsuchen.png" alt=""></span>Arbeit suchen</button>`;
       if(ws.some(u=>u.kind==='worker' && !u.job)) h += `<button class="ab tool" data-a="bmenu"><span class="ai"><img class="ic" src="ui/ic_bauen.png" alt=""></span>Bauen</button>`;   // nur Bauern bauen
     }
     if(ws[0].owner===0 && ws.some(u=>u.kind==='worker') && G.buildMenu){
@@ -1177,6 +1178,10 @@ function action(a){
     if(b.queue.length>=5){ EE.toast('Warteschlange voll'); return; }
     if(!canPay(p,J.cost)){ EE.toast('Nicht genug Rohstoffe'); EE.sfx('error'); return; }
     pay(p,J.cost); b.queue.push('j-'+j); EE.vib(15); updateHUD();
+  } else if(a==='boat'){ const b=G.selB; if(!b || b.kind!=='fisher') return; if(!boatDock(b)){ EE.toast('Kein Wasser in der Nähe'); return; }
+    if(b.queue.length>=5){ EE.toast('Warteschlange voll'); return; }
+    if(!canPay(p,BOAT.cost)){ EE.toast('Nicht genug Holz'); EE.sfx('error'); return; }
+    pay(p,BOAT.cost); b.queue.push('boat'); EE.vib(15); updateHUD(); drawPanel();
   } else if(a.startsWith('jsel-')){ const j=a.slice(5), us=G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && u.kind==='worker' && u.job===j);
     if(!us.length){ EE.toast('Noch keine '+JOBS[j].pl+' – bilde sie hier aus'); return; } select(us,null); EE.toast(us.length+' '+JOBS[j].pl+' ausgewählt');
   } else if(a.startsWith('t-')){ const k=a.slice(2), b=G.selB, c=unitCost(0,k);
@@ -4309,7 +4314,7 @@ function updateBBar(b){
   const hpF = b.built>=1 ? b.hp/BUILD[b.kind].hp : 1;
   if(b.built<1){ f=b.built; col=0xf2a630; }
   else if(hpF<.995){ f=hpF; col = hpF>.5?0x5fe36a : hpF>.25?0xf2c230 : 0xe23b3b; }   // Lebensanzeige im Krieg
-  else if(b.queue.length && b.owner===0){ const qk=b.queue[0]; f=b.qT/((qk==='worker'||qk.startsWith('j-'))?WORKER_TIME:UNIT[qk].time); }
+  else if(b.queue.length && b.owner===0){ const qk=b.queue[0]; f=b.qT/(qk==='boat'?BOAT.time:(qk==='worker'||qk.startsWith('j-'))?WORKER_TIME:UNIT[qk].time); }
   const small = b.kind==='wall'||b.kind==='gate'||b.kind==='road';
   // Palisaden: nur das Stück zeigen, an dem gerade gebaut wird (nicht über jedem Stück einen Balken)
   const show = f>=0 && !G.farView && (b.owner===0 || hpF<.995) && !(small && b.built<=0);
@@ -4370,6 +4375,7 @@ function updateBuilding(b,dt){
 
   if(b.built<1 || !b.queue.length) return;
   const p = G.players[b.owner];
+  if(b.queue[0]==='boat'){ b.qT+=dt; if(b.qT>=BOAT.time){ b.qT=0; b.queue.shift(); const bt=spawnBoat(b); if(b.owner===0){ EE.sfx('trained',.8); EE.toast(bt?'🛶 Einbaum fertig – fährt zum Fischen':'Kein Wasser an der Fischerhütte'); if(bt && !bt.hut.firstBoat){ bt.hut.firstBoat=1; } } } if(G.selB===b) drawPanelSoon(); return; }
   if(p.pop>=p.popCap){ if(b.owner===0 && !b.warned){ EE.toast('Zu wenig Platz – baue eine Hütte'); b.warned=true; } return; }
   b.warned=false;
   b.qT += dt*trainMul(b);
@@ -4507,12 +4513,78 @@ function updateAIWar(p, mine, tc){
 /* ============================================================
    UPDATE & RENDER
    ============================================================ */
+/* ---------- V2.52: Einbaum (Steinzeit) – ausgehöhlter Baumstamm, nur zum Fischen.
+   Wird an der Fischerhütte gebaut, fährt übers Wasser zu Fischschwärmen, fischt und bringt den Fang zur Hütte (+25 %). ---------- */
+const BOAT = { cost:{wood:40}, time:15, cap:40, speed:3.2, range:70, name:'Einbaum' };
+const isWater = (x,z,dep=.22) => getH(x,z) < WATER_Y-dep;
+function boatDock(b){ if(b.dock!==undefined) return b.dock; let best=null, bd=1e9;
+  for(let r=4;r<=26;r+=1.5) for(let a=0;a<6.28;a+=.26){ const x=b.x+Math.cos(a)*r, z=b.z+Math.sin(a)*r; if(isWater(x,z,.35) && r<bd){ bd=r; best={x,z}; } } return b.dock=best; }
+function waterLine(x0,z0,x1,z1){ const d=Math.hypot(x1-x0,z1-z0), n=Math.max(2,Math.ceil(d/1.5)); for(let i=1;i<n;i++){ const t=i/n; if(!isWater(x0+(x1-x0)*t, z0+(z1-z0)*t, .12)) return false; } return true; }
+function boatSpot(r){ // Wasserstelle am Schwarm, an der das Boot liegen kann
+  if(isWater(r.x,r.z,.15)) return {x:r.x,z:r.z};
+  for(let rr=1.5;rr<=6;rr+=1.5) for(let a=0;a<6.28;a+=.5){ const x=r.x+Math.cos(a)*rr, z=r.z+Math.sin(a)*rr; if(isWater(x,z,.2)) return {x,z}; } return null; }
+function boatTarget(bt){ const D=bt.hut.dock; let best=null, bd=1e9;
+  for(const r of FISH){ if(!r.alive || r.amt<=0) continue; const d=Math.hypot(r.x-D.x,r.z-D.z); if(d>BOAT.range || d>=bd) continue;
+    if(G.boats.some(o=>o!==bt && o.t===r)) { if(d+25>=bd) continue; }
+    const sp=boatSpot(r); if(!sp || !waterLine(D.x,D.z,sp.x,sp.z)) continue; bd=d; best=r; bt.sp=sp; }
+  return best; }
+function makeBoatMesh(owner){ const g=new T.Group();
+  const wood=new T.MeshStandardMaterial({color:0x5a3b22, roughness:.9, side:T.DoubleSide}), dark=new T.MeshStandardMaterial({color:0x2e1d0f, roughness:1});
+  // ausgehöhlter Stamm: unten rund, oben offen, Enden spitz zulaufend
+  const hull=new T.Mesh(new T.SphereGeometry(1,22,10,0,Math.PI*2,Math.PI/2,Math.PI/2), wood); hull.scale.set(.4,.46,1.6); hull.position.y=.32; hull.castShadow=true; g.add(hull);
+  const rim=new T.Mesh(new T.TorusGeometry(1,.06,6,28), wood); rim.rotation.x=Math.PI/2; rim.scale.set(.4,1.6,1); rim.position.y=.32; g.add(rim);
+  const inner=new T.Mesh(new T.CircleGeometry(1,22), dark); inner.rotation.x=-Math.PI/2; inner.scale.set(.32,1.45,1); inner.position.y=.2; g.add(inner);
+  const skin=new T.MeshStandardMaterial({color:0x9c6b4a, roughness:.75}), fur=new T.MeshStandardMaterial({color:0xb08a5a, roughness:1}), hairM=new T.MeshStandardMaterial({color:0x22160c, roughness:1});
+  const man=new T.Group(); man.position.set(0,.2,-.3); man.scale.setScalar(.85);
+  const legs=new T.Mesh(new T.BoxGeometry(.3,.14,.45), fur); legs.position.set(0,.07,.12); man.add(legs);
+  const body=new T.Mesh(new T.CylinderGeometry(.13,.17,.5,10), fur); body.position.y=.38; body.rotation.x=.15; man.add(body);
+  const head=new T.Mesh(new T.SphereGeometry(.11,12,10), skin); head.position.set(0,.74,.05); man.add(head);
+  const hair=new T.Mesh(new T.SphereGeometry(.118,12,8,0,6.28,0,1.5), hairM); hair.position.set(0,.76,.03); man.add(hair);
+  const pad=new T.Group(); pad.position.set(0,.5,.22);
+  const stick=new T.Mesh(new T.CylinderGeometry(.022,.022,1.5,6), new T.MeshStandardMaterial({color:0x8a6a44, roughness:.85})); stick.rotation.z=1.15; pad.add(stick);
+  const blade=new T.Mesh(new T.BoxGeometry(.035,.36,.14), new T.MeshStandardMaterial({color:0x8a6a44, roughness:.85})); blade.position.set(.62,-.3,0); blade.rotation.z=1.15; pad.add(blade);
+  for(const sx of [-1,1]){ const arm=new T.Mesh(new T.CylinderGeometry(.04,.035,.42,6), skin); arm.position.set(sx*.14,-.05,-.08); arm.rotation.set(-.9,0,sx*.35); pad.add(arm); }
+  man.add(pad);
+  const net=new T.Mesh(new T.SphereGeometry(.2,10,6), new T.MeshStandardMaterial({color:0xcbb88a, roughness:1, wireframe:true})); net.position.set(0,.3,.95); net.scale.y=.5; g.add(net);
+  const catchM=new T.Mesh(new T.SphereGeometry(.16,8,6), new T.MeshStandardMaterial({color:0x8fa0a8, roughness:.35, metalness:.2})); catchM.scale.set(1,.35,1.6); catchM.position.set(0,.24,.7); g.add(catchM);
+  g.add(man); g.userData={pad, net, man, catch:catchM}; return g; }
+function spawnBoat(hut){ const D=boatDock(hut); if(!D) return null;
+  const m=makeBoatMesh(hut.owner); m.position.set(D.x, WATER_Y, D.z); G.scene.add(m);
+  const bt={owner:hut.owner, hut, x:D.x, z:D.z, mesh:m, st:'idle', load:0, t:null, wait:0, ph:G.rand()*6};
+  (G.boats||(G.boats=[])).push(bt); return bt; }
+function removeBoat(bt){ G.scene.remove(bt.mesh); G.boats.splice(G.boats.indexOf(bt),1); }
+function boatsOf(b){ return (G.boats||[]).filter(o=>o.hut===b).length; }
+function boatMove(bt,tx,tz,dt){ const dx=tx-bt.x, dz=tz-bt.z, d=Math.hypot(dx,dz); if(d<.6) return true;
+  const st=Math.min(d, BOAT.speed*dt), nx=bt.x+dx/d*st, nz=bt.z+dz/d*st; bt.x=nx; bt.z=nz;
+  const want=Math.atan2(dx,dz), m=bt.mesh; let df=want-m.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); m.rotation.y+=df*Math.min(1,dt*3); bt.row=true; return false; }
+function updateBoats(dt){
+  if(!G.boats || !G.boats.length) return;
+  for(const bt of G.boats.slice()){
+    const h=bt.hut; if(!h || h.dead){ removeBoat(bt); continue; }
+    const D=h.dock; bt.row=false; const m=bt.mesh, U=m.userData;
+    if(bt.st==='idle'){ bt.wait-=dt; if(bt.wait<=0){ bt.wait=3; const r=boatTarget(bt); if(r){ bt.t=r; bt.st='go'; } } }
+    else if(bt.st==='go'){ const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st=bt.load>0?'back':'idle'; }
+      else if(boatMove(bt, bt.sp.x, bt.sp.z, dt)){ bt.st='fish'; } }
+    else if(bt.st==='fish'){ const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st=bt.load>0?'back':'idle'; }
+      else { const a=Math.min(r.amt, dt*1.5*gatherMul(bt.owner,'food')); r.amt-=a; bt.load+=a; if(r.amt<=0) removeRes(r); if(bt.load>=BOAT.cap) bt.st='back';
+        U.net.position.y=.3-.35*Math.max(0,Math.sin(G.t*1.6+bt.ph)); } }
+    else if(bt.st==='back'){ if(boatMove(bt, D.x, D.z, dt)){ const p=G.players[bt.owner], f=SPECIAL_BONUS.fisher.f, got=bt.load*f;
+        p.res.food+=got; h.bonus=(h.bonus||0)+bt.load*(f-1); h.recv=h.recv||{}; h.recv.food=(h.recv.food||0)+got; h.boatFood=(h.boatFood||0)+got; bt.load=0; bt.st='idle'; bt.wait=.5;
+        if(bt.owner===0){ updateHUD(); if(G.selB===h) drawPanelSoon(); } } }
+    const near=Math.abs(bt.x-G.camS.x)<160 && Math.abs(bt.z-G.camS.z)<160;
+    if(near){ bt.ph+=dt*(bt.row?3.2:.8);
+      m.position.set(bt.x, WATER_Y+.04+Math.sin(G.t*1.7+bt.ph*.3)*.03, bt.z); m.rotation.z=Math.sin(G.t*1.3+bt.ph)*.04;
+      U.pad.rotation.x = bt.row ? Math.sin(bt.ph)*.7 : 0; U.pad.position.x = bt.row ? Math.cos(bt.ph*.5)*.08 : 0; U.net.visible = bt.st==='fish'; U.catch.visible = bt.load>3; U.catch.scale.set(.6+bt.load/BOAT.cap*.6,.35,1+bt.load/BOAT.cap); }
+    else m.position.set(bt.x, WATER_Y, bt.z);
+  }
+}
 function update(dt){
   pcUpdate(dt);
   // Wege der Reihe nach berechnen (fair, auch bei Hunderten Leuten)
   if(G.pfQ && G.pfQ.length){ let n=0; while(G.pfQ.length && (performance.now()<G.pfDeadline || G.pfLeft>0) && n<60){ const u=G.pfQ.shift(); n++; if(!u.pfWait || u.dead) continue; const w=u.pfWait; u.pfWait=null; G.pfLeft--; u.path=findPath(u.x,u.z,w.x,w.z); u.pi=0;
       if((!u.path || !u.path.length || pathStuck(u,w.x,w.z)) && Math.hypot(w.x-u.x,w.z-u.z)>1.5){ const p2=findPath(u.x,u.z,w.x,w.z,true); if(p2 && p2.length){ u.path=p2; u.pi=0; } } } }
   updateRegrow(dt);
+  updateBoats(dt);
   // Musik: bei Kämpfen „Valley of the War Horns“, 20 s nach dem letzten Treffer wieder ruhige Lieder
   { const war = G.fightT!=null && G.t-G.fightT<20; if(war!==!!G.warMusic && !G.inMenu){ G.warMusic=war; EE.music(war?'war':'calm'); } }
   if(G.mkt) for(const k in G.mkt) G.mkt[k]+=(1-G.mkt[k])*dt*.004;
