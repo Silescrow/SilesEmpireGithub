@@ -70,16 +70,20 @@ const TECH = {
   sling:  {t:'mil', n:'Speerschleuder',    d:'Speerträger +20 % Angriff', cost:{wood:100, food:60}, time:45},
   poison: {t:'mil', n:'Pfeilgift',         d:'Bogenschützen +20 % Angriff', cost:{food:80, gold:40}, time:50},
   paint:  {t:'mil', n:'Kriegsbemalung',    d:'Krieger +15 % Leben', cost:{food:120, gold:40}, time:55},
-  axe:    {t:'eco', n:'Steinaxt',          d:'Holz +20 % schneller', cost:{wood:60, stone:40}, time:35},
-  trap:   {t:'eco', n:'Fallen',            d:'Nahrung +20 % schneller', cost:{wood:80}, time:35},
-  pick:   {t:'eco', n:'Hartsteinhacke',    d:'Stein und Gold +20 % schneller', cost:{wood:60, stone:60}, time:40},
+  axe:    {t:'eco', n:'Steinaxt',          d:'Holz +20 % schneller · 🔓 Försterhaus', cost:{wood:60, stone:40}, time:35},
+  trap:   {t:'eco', n:'Fallen',            d:'Nahrung +20 % schneller · 🔓 Jägerhütte + Fischerhütte', cost:{wood:80}, time:35},
+  pick:   {t:'eco', n:'Hartsteinhacke',    d:'Stein und Gold +20 % schneller · 🔓 Goldsucherhütte', cost:{wood:60, stone:60}, time:40},
   basket: {t:'eco', n:'Tragekörbe',        d:'Bauern tragen 15 statt 10', cost:{wood:120, food:60}, time:50},
-  fire:   {t:'emp', n:'Feuer hüten',       d:'Jede Hütte +1 Platz', cost:{wood:100}, time:40},
-  cave:   {t:'emp', n:'Höhlenmalerei',     d:'Forschung +30 % schneller', cost:{food:80, stone:40}, time:35},
-  council:{t:'emp', n:'Stammesrat',        d:'Bauern 20 % billiger', cost:{food:150, gold:50}, time:50},
-  tame:   {t:'emp', n:'Tierzähmung',       d:'Ochsen 30 % billiger', cost:{food:100, wood:60}, time:45},
+  fire:   {t:'emp', n:'Feuer hüten',       d:'Jede Hütte +1 Platz · 🔓 Wachturm', cost:{wood:100}, time:40},
+  cave:   {t:'emp', n:'Höhlenmalerei',     d:'Forschung +30 % schneller · 🔓 Heiligtum', cost:{food:80, stone:40}, time:35},
+  council:{t:'emp', n:'Stammesrat',        d:'Bauern 20 % billiger · 🔓 Marktplatz', cost:{food:150, gold:50}, time:50},
+  tame:   {t:'emp', n:'Tierzähmung',       d:'Ochsen 30 % billiger · 🔓 Viehgehege', cost:{food:100, wood:60}, time:45},
 };
 const AGE_NEED = 6;   // so viele Forschungen der Epoche braucht man zum Aufsteigen
+// V2.49: Forschung schaltet Gebäude frei (später genauso: z. B. Verbrennungsmotor → Panzerfabrik). Ohne Eintrag = von Anfang an da.
+const UNLOCK = { hunter:'trap', fisher:'trap', forester:'axe', goldhut:'pick', pen:'tame', tower:'fire', shrine:'cave', market:'council' };
+const isUnlocked = (o,kind) => !UNLOCK[kind] || hasTech(o, UNLOCK[kind]);
+const unlocksOf = k => Object.keys(UNLOCK).filter(b=>UNLOCK[b]===k);
 const hasTech = (o,k) => { const p=G&&G.players[o]; return !!(p && p.tech && p.tech[k]); };
 const techCount = o => { const p=G.players[o]; return p&&p.tech ? Object.keys(p.tech).length : 0; };
 const workerCost = o => hasTech(o,'council') ? {food:48} : WORKER_COST;
@@ -98,7 +102,7 @@ function finishTech(o,k){
   const p=G.players[o]; p.tech=p.tech||{}; if(p.tech[k]) return; p.tech[k]=1;
   if(k==='fire') for(const b of G.builds) if(b.owner===o && b.kind==='house' && b.built>=1 && !b.dead) p.popCap++;
   if(k==='paint') for(const u of G.units) if(u.owner===o && isSoldier(u) && !u.dead){ u.maxHp=Math.round(u.maxHp*1.15); u.hp=Math.min(u.maxHp,u.hp*1.15); }
-  if(o===0){ EE.toast('🔬 Erforscht: '+TECH[k].n+' – '+TECH[k].d); EE.sfx('done',.8); EE.vib(25); updateHUD();
+  if(o===0){ const nu=unlocksOf(k); EE.toast('🔬 Erforscht: '+TECH[k].n+' – '+TECH[k].d+(nu.length?' · 🔓 Neu: '+nu.map(b=>BUILD[b].name).join(', '):'')); EE.sfx('done',.8); EE.vib(25); updateHUD(); if(G.buildMenu) drawPanel();
     if(techCount(0)===AGE_NEED) setTimeout(()=>EE.toast('Genug geforscht – im Stadtzentrum kannst du aufsteigen'),2600); }
 }
 function updateResearch(b,dt){
@@ -110,7 +114,7 @@ function updateResearch(b,dt){
 // Computer-Gegner forschen nebenbei (ohne Hütte), je nach Schwierigkeit
 function aiResearch(p,dt){
   p.techT=(p.techT??(140+G.rand()*80))-dt*(.6+.4*(p.diff|0)); if(p.techT>0) return; p.techT=150+G.rand()*90;
-  const open=Object.keys(TECH).filter(k=>!(p.tech&&p.tech[k])); if(open.length) finishTech(p.id, open[(G.rand()*open.length)|0]);
+  const open=Object.keys(TECH).filter(k=>!(p.tech&&p.tech[k])), un=open.filter(k=>unlocksOf(k).length); const pick=un.length?un:open; if(pick.length) finishTech(p.id, pick[(G.rand()*pick.length)|0]);
 }
 const WORKER_COST = {food:60};
 const WORKER_TIME = 18;
@@ -306,6 +310,7 @@ function buildUI(){
     <div class="rs" id="r-pop">${ICON.pop}<span class="rv"><b>0/0</b><small>Bevölkerung</small></span></div>
     <div class="age"><div><span>${NM(G.civ)}</span> · Steinzeit</div><div class="wxi" id="wx"></div></div>
     <button class="hb sosb hidden" id="bSOS" aria-label="Notruf an Verbündete">🆘</button>
+    <button class="hb" id="bTech" aria-label="Forschung"><svg viewBox="0 0 24 24"><path d="M6 3h10l3 3v15H6z" fill="#e8d3a0" stroke="#5a3a10" stroke-width="1.2"/><path d="M9 8h7M9 11h7M9 14h5" stroke="#5a3a10" stroke-width="1.3"/><circle cx="17" cy="17" r="3.2" fill="#e8b64a" stroke="#5a3a10"/></svg></button>
     <button class="hb" id="bDip" aria-label="Diplomatie">${dipSVG()}</button>
     <button class="hb" id="bPause" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   </div>
@@ -333,6 +338,10 @@ function buildUI(){
     <button class="btn small" id="pNeu">Neu starten</button>
     <button class="btn small" id="pMenu">Zum Hauptmenü</button></div></div>`;
   $('#bSOS').onclick = () => sosOpen();
+  $('#bTech').onclick = () => { EE.click(); const tc=G.players[0].tc; let e=null, bd=1e9; for(const b of G.builds) if(b.owner===0 && b.kind==='elder' && !b.dead){ const d=tc?Math.hypot(b.x-tc.x,b.z-tc.z):0; if(d<bd){ bd=d; e=b; } }
+    if(!e){ EE.toast('📜 Forschung gibt es in der Ältestenhütte – bau zuerst eine (Bauern → Bauen)'); return; }
+    if(e.built<1){ EE.toast('📜 Die Ältestenhütte wird noch gebaut'); }
+    G.camS.x=e.x; G.camS.z=e.z+3; G.sel=[]; G.buildMenu=false; select([],e); drawPanel(); };
   $('#bDip').onclick = () => { EE.click(); openDip(G.dipUI && G.dipUI.tab || 'rel'); };
   $('#bPause').onclick = () => { EE.click(); G.paused = true; $('#pause').classList.remove('hidden'); };
   $('#pWeiter').onclick = $('#pX').onclick = () => { EE.click(); G.paused = false; $('#pause').classList.add('hidden'); };
@@ -516,6 +525,8 @@ function drawPanel(){
       h += `<button class="ab" data-a="b-market"><span class="ai">${buildPic('market',storeSVG())}</span>Marktplatz<span class="ac">${costText(BUILD.market.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-elder"><span class="ai">${buildPic('elder',hutSVG())}</span>Ältestenhütte<span class="ac">${costText(BUILD.elder.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-tower"><span class="ai">${buildPic('tower',towerSVG())}</span>Wachturm<span class="ac">${costText(BUILD.tower.cost)}</span></button>`;
+      // V2.49: gesperrte Gebäude ausgegraut mit 🔒 und der nötigen Forschung
+      h = h.replace(/<button class="ab" data-a="b-([a-z]+)">([\s\S]*?)<\/button>/g, (m,k)=> isUnlocked(0,k) ? m : '<button class="ab lock" data-a="b-'+k+'">'+m.slice(m.indexOf('>')+1).replace(/<span class="fx">[^<]*<\/span>/,'').replace(/<span class="ac">[\s\S]*<\/button>$/, '<span class="ac lk">🔒 '+TECH[UNLOCK[k]].n+'</span></button>'));
     }
     el.innerHTML = h; el.className='';
   } else {
@@ -1205,6 +1216,7 @@ function action(a){
   } else if(a==='dip'){ openDip('rel');
   } else if(a.startsWith('b-')){
     const kind = a.slice(2);
+    if(!isUnlocked(0,kind)){ EE.sfx('error'); EE.toast('🔒 '+BUILD[kind].name+': erst „'+TECH[UNLOCK[kind]].n+'“ in der Ältestenhütte erforschen'); return; }
     if(!canPay(p,BUILD[kind].cost)){ EE.sfx('error'); EE.toast(BUILD[kind].name+': '+missingTxt(p,BUILD[kind].cost)); return; }
     startPlace(kind);
   }
@@ -4420,10 +4432,10 @@ function updateAIWar(p, mine, tc){
   // V2.48: Spezialisten-Gebäude – ohne sie kann auch die KI kein Holz, Stein oder Gold abbauen
   { const has=k=>G.builds.some(b=>b.owner===p.id && b.kind===k && !b.dead), site=G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house' && !b.dead);
     const order=[['lumber',0],['mason',60],['hunter',90],['goldhut',150],['forester',240]];
-    if(!site) for(const [k,t] of order){ if(G.t>=t && !has(k)){ const near = k==='lumber'||k==='forester' ? nearestRes('wood',tc.x,tc.z,40,p.id) : k==='mason' ? nearestRes('stone',tc.x,tc.z,45,p.id) : k==='goldhut' ? nearestRes('gold',tc.x,tc.z,50,p.id) : null;
+    if(!site) for(const [k,t] of order){ if(G.t>=t && !has(k) && isUnlocked(p.id,k)){ const near = k==='lumber'||k==='forester' ? nearestRes('wood',tc.x,tc.z,40,p.id) : k==='mason' ? nearestRes('stone',tc.x,tc.z,45,p.id) : k==='goldhut' ? nearestRes('gold',tc.x,tc.z,50,p.id) : null;
       const cx=near?(tc.x+near.x)/2:tc.x, cz=near?(tc.z+near.z)/2:tc.z; aiPlace(p,k,cx,cz,6,14,free,2); break; } } }
   // V2.38: Marktplatz für Handel und Geschenke
-  if(!G.builds.some(b=>b.owner===p.id && b.kind==='market') && G.t>240 && workers.length>=6 && !G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house')) aiPlace(p,'market',tc.x,tc.z,10,18,free,2);
+  if(isUnlocked(p.id,'market') && !G.builds.some(b=>b.owner===p.id && b.kind==='market') && G.t>240 && workers.length>=6 && !G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house')) aiPlace(p,'market',tc.x,tc.z,10,18,free,2);
   const building = G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house');
   // Kasernen: erste ab 6 Bauern, zweite im mittleren Spiel, dritte auf Schwer
   const wantB = 1 + (G.t>900?1:0) + ((p.diff|0)===2 && G.t>1500?1:0);
