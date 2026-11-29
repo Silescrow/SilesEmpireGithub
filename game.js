@@ -245,7 +245,7 @@ function applySave(sv){
     made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; }
   }
   WALL_ID = Math.max(WALL_ID, maxW+1);
-  for(const s of sv.units){ G.nextSex = s.sx; const u = spawnWorker(s.o, s.x, s.z, s.k); u.hp = s.hp; if(s.j) u.job=s.j; if(s.au && s.o!==0) u.auto=true;   /* eigene Bauern laden ohne Automatik */ if(s.sk) u.seek=true; if(s.lt) u.lastType=s.lt; if(s.g){ u.grow=s.g[1]; setStage(u,s.g[0]); } if(s.c) u.carry = {type:s.c[0], amt:s.c[1]}; if(s.i!=null && s.i>=0 && made[s.i]){ u.inside=made[s.i]; u.slot=s.sl|0; if(s.ht){ u.inHut=true; u.hutT=s.ht; } } if(s.ag!=null){ u.age=s.ag; if(s.dz!=null) u.dieAt=s.dz; if(u.kind==='worker'){ if(u.age>AGE_VOLD) setAgeStage(u,'greis'); else if(u.age>AGE_OLD) setAgeStage(u,'alt'); } } if(s.hd) u.hold=true; if(s.ps) u.post={x:s.ps[0],z:s.ps[1]}; if(s.pn) setPin(u,true); }
+  for(const s of sv.units){ G.nextSex = s.sx; const u = spawnWorker(s.o, s.x, s.z, s.k); u.hp = s.hp; if(s.j){ u.job=s.j; if(s.j==='jagd') attachWeapon(u.mesh,'bow'); } if(s.au && s.o!==0) u.auto=true;   /* eigene Bauern laden ohne Automatik */ if(s.sk) u.seek=true; if(s.lt) u.lastType=s.lt; if(s.g){ u.grow=s.g[1]; setStage(u,s.g[0]); } if(s.c) u.carry = {type:s.c[0], amt:s.c[1]}; if(s.i!=null && s.i>=0 && made[s.i]){ u.inside=made[s.i]; u.slot=s.sl|0; if(s.ht){ u.inHut=true; u.hutT=s.ht; } } if(s.ag!=null){ u.age=s.ag; if(s.dz!=null) u.dieAt=s.dz; if(u.kind==='worker'){ if(u.age>AGE_VOLD) setAgeStage(u,'greis'); else if(u.age>AGE_OLD) setAgeStage(u,'alt'); } } if(s.hd) u.hold=true; if(s.ps) u.post={x:s.ps[0],z:s.ps[1]}; if(s.pn) setPin(u,true); }
   G.t = sv.t||0;
   if(sv.cam) G.loadCam = sv.cam;
   G.quiet = false;
@@ -3666,7 +3666,7 @@ function spawnPack(x,z,kind,n){ const id=++packN; const list=[];
   PACKS[id]={list, tgt:null}; }
 function animalHit(d, dmg, src){
   if(d.dead || d.hp==null) return;
-  d.hp-=dmg; bloodFx(d.x,d.z,4,G.rand()<.3?.3:0); if(src && !src.dead) d.angry=src;
+  d.hp-=dmg; bloodFx(d.x,d.z,4,G.rand()<.3?.3:0); if(d.shy) d.hunted=2; else if(src && !src.dead) d.angry=src;
   if(d.hp<=0) animalDie(d);
 }
 function animalDie(d){
@@ -3714,6 +3714,7 @@ function spawnDeer(x,z,kind){
   const d = {type:'deer', animal:kind, kind:'food', amt, max:amt, x, z, mesh:m, alive:true, dead:false, r:ST.r||(rab?.3:.5),
              tx:x, tz:z, wait:G.rand()*4, phase:G.rand()*6, deer:true, speed:ST.speed||(rab?2.4:kind==='horse'?1.9:1.5), hx:x, hz:z};
   if(ST.hp){ d.hp=d.maxHp=ST.hp; d.pred=!!ST.pred; d.big=true; }
+  else { d.hp=d.maxHp=rab?8:20; d.shy=true; }   // V2.51: kleines Wild hat Leben, greift aber nie an – es flieht
   G.deer.push(d); G.res.push(d); return d;
 }
 function spawnWorker(owner,x,z,kind){
@@ -4108,7 +4109,13 @@ function updateWorker(u,dt){
     case 'hunt': {
       const r = u.target;
       if(!r||!r.alive){ u.state='idle'; break; }
-      if(r.dead){ u.state='gather'; moveTo(u,r.x,r.z); break; }
+      if(r.dead){ if(u.mesh.weapon) setBowSlot(u.mesh,false); u.state='gather'; moveTo(u,r.x,r.z); break; }
+      // V2.51: Jäger schießen mit Pfeil und Bogen aus der Entfernung (später Waffen der Epoche)
+      if(u.job==='jagd'){ if(!u.mesh.weapon) attachWeapon(u.mesh,'bow');
+        const d=Math.hypot(r.x-u.x,r.z-u.z);
+        if(d<=9 && u.mesh.weapon){ u.path=null; u.working=false; u.face=Math.atan2(r.x-u.x,r.z-u.z); setBowSlot(u.mesh,true);
+          u.cd=(u.cd||0)-dt; if(u.cd<=0){ u.cd=1.6; shootArrow(u,r,11); sfxAt('bow',u.x,u.z,.7); } break; }
+        if(u.mesh.weapon) setBowSlot(u.mesh,false); u.repath-=dt; if(u.repath<=0){ u.repath=.7; moveTo(u,r.x,r.z); } followPath(u,dt); break; }
       if(r.hp!=null){ // großes oder gefährliches Tier: mit dem Speer kämpfen, es wehrt sich
         if(near(u,r.x,r.z,(r.r||.5)+1.1)){ u.path=null; u.working=true; u.face=Math.atan2(r.x-u.x,r.z-u.z); u.cd=(u.cd||0)-dt; if(u.cd<=0){ u.cd=1; animalHit(r, 9*(.8+G.rand()*.4), u); } if(r.dead){ u.state='gather'; } }
         else { u.repath-=dt; if(u.repath<=0){ u.repath=.7; moveTo(u,r.x,r.z); } followPath(u,dt); }
@@ -4277,7 +4284,7 @@ function updateDeer(d,dt){
   if(!d.alive) return;
   const m = d.mesh;
   if(d.dead){ return; }
-  if(d.hp!=null && updateBeast(d,dt)) return;
+  if(d.hp!=null && !d.shy && updateBeast(d,dt)) return;
   if(d.hunted>0){ d.hunted-=dt; }
   d.wait -= dt;
   let moving=false;
@@ -4373,7 +4380,7 @@ function updateBuilding(b,dt){
     const k = cellIdx(x,z); const NX=G.NX, NZ=G.NZ;
     let sx=x, sz=z; if(k<0||G.grid[k]){ const f=nearestFree(Math.floor(x+NX/2),Math.floor(z+NZ/2)); if(f>=0){ sx=f%NX-NX/2+.5; sz=((f/NX)|0)-NZ/2+.5; } }
     const job = qk.startsWith('j-') ? qk.slice(2) : null, u = spawnWorker(b.owner, sx, sz, job ? 'worker' : qk);
-    if(job){ u.job=job; u.home=b; u.auto=true; }
+    if(job){ u.job=job; u.home=b; u.auto=true; if(job==='jagd') attachWeapon(u.mesh,'bow'); }
     if(b.owner===0){ updateHUD(); EE.vib(15); EE.sfx('trained',.8); if(job) EE.toast(JOBS[job].name+' ausgebildet – '+(job==='forst'?'pflanzt Bäume':'geht an die Arbeit')); }
     if(job) jobWork(u); else if(qk==='worker') autoJob(u); else if(b.rally) cmdMove(u, b.rally.x, b.rally.z);
   }
