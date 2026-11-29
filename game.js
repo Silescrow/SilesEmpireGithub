@@ -63,6 +63,7 @@ const BUILD = {
   fisher:{name:'Fischerhütte', size:3, cost:{wood:60}, time:18, hp:450, drop:['food']},           // Sammelstelle am Wasser für Fisch
   pen:   {name:'Viehgehege', size:4, cost:{wood:80, food:50}, time:25, hp:500},                    // gezähmte Tiere: liefert ständig etwas Nahrung
   shrine:{name:'Heiligtum', size:4, cost:{wood:60, stone:80}, time:30, hp:900},                   // Schamane heilt eigene Leute in der Nähe
+  torch: {name:'Fackel', size:1, cost:{wood:10}, time:5, hp:80},                                     // V2.58: Kronenstab mit Flamme – nachts ein warmer Lichtkreis
 };
 /* ---------- Forschung (wie Empire Earth 2): drei Bereiche, je 4 Forschungen pro Epoche.
    Die Ältestenhütte erzeugt Wissen; Greise (und Bauern) darin forschen schneller. Mit genug Forschungen steigt das Volk in die nächste Epoche auf. ---------- */
@@ -522,6 +523,7 @@ function drawPanel(){
       h += `<button class="ab" data-a="b-store"><span class="ai">${buildPic('store',storeSVG())}</span>Lager<span class="ac">${costText(BUILD.store.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-wall"><span class="ai">${buildPic('wall',wallSVG())}</span>Palisade<span class="ac">${costText(BUILD.wall.cost)}/Stück</span></button>`;
       h += `<button class="ab" data-a="b-road"><span class="ai">${roadSVG()}</span>Weg<span class="ac">kostenlos</span></button>`;
+      h += `<button class="ab" data-a="b-torch"><span class="ai">${buildPic('torch',towerSVG())}</span>Fackel<span class="fx">${SPECIAL_INFO.torch.short}</span><span class="ac">${costText(BUILD.torch.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-barracks"><span class="ai">${buildPic('barracks',swordSVG())}</span>Kriegerhütte<span class="ac">${costText(BUILD.barracks.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-lumber"><span class="ai">${buildPic('lumber',hutSVG())}</span>Holzfäller<span class="fx">${SPECIAL_INFO.lumber.short}</span><span class="ac">${costText(BUILD.lumber.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-goldhut"><span class="ai">${buildPic('goldhut',storeSVG())}</span>Goldsucher<span class="fx">${SPECIAL_INFO.goldhut.short}</span><span class="ac">${costText(BUILD.goldhut.cost)}</span></button>`;
@@ -580,7 +582,7 @@ const img = src => `<img class="th" src="${src}" alt="">`;
 function buildPic(kind, fallback){
   const col=COLORS[0];
   const src = thumb('b:'+kind, ()=> kind==='tc'?makeTC(col, G.players[0].civ, 0) : kind==='house'?makeHouse(col,0) : kind==='store'?makeStore(col,0) :
-    kind==='barracks'?makeBarracks(col,0) : kind==='tower'?makeTower(col,0) : kind==='market'?makeMarket(col,0) : kind==='elder'?makeElder(col,0) : kind==='lumber'?makeLumber(col,0) : kind==='goldhut'?makeGoldhut(col,0) : kind==='forester'?makeForester(col,0) : kind==='mason'?makeMason(col,0) : kind==='hunter'?makeHunter(col,0) : kind==='fisher'?makeFisher(col,0) : kind==='pen'?makePen(col,0) : kind==='shrine'?makeShrine(col,0) : kind==='wall'?makeWallPiece(col,false,2.4) : null);
+    kind==='barracks'?makeBarracks(col,0) : kind==='tower'?makeTower(col,0) : kind==='market'?makeMarket(col,0) : kind==='elder'?makeElder(col,0) : kind==='lumber'?makeLumber(col,0) : kind==='goldhut'?makeGoldhut(col,0) : kind==='forester'?makeForester(col,0) : kind==='mason'?makeMason(col,0) : kind==='hunter'?makeHunter(col,0) : kind==='fisher'?makeFisher(col,0) : kind==='pen'?makePen(col,0) : kind==='shrine'?makeShrine(col,0) : kind==='torch'?makeTorch() : kind==='wall'?makeWallPiece(col,false,2.4) : null);
   return src ? img(src) : fallback;
 }
 function unitPic(u){
@@ -3159,7 +3161,7 @@ function makeStore(color, owner){
 /* ============================================================
    3D-MODELLE (eigene, verkleinerte GLB-Dateien)
    ============================================================ */
-const MODEL_FILES = { quarry:'models/steinbruch.glb', goldmine:'models/goldmine.glb', floss:'models/floss.glb', forester:'models/foerster.glb', mason:'models/steinmetz.glb', hunter:'models/jaegerhuette.glb', fisher:'models/fischerhuette.glb', pen:'models/viehgehege.glb', throne2:'models/steinthron.glb', h_bambus:'models/haus_bambus.glb', h_stroh:'models/haus_stroh.glb', h_tropen:'models/haus_tropen.glb', aurochs:'models/stier.glb', ox:'models/ochse.glb', tent2:'models/zelt2.glb', hutskull:'models/hornschaedel_huette.glb', market:'models/fellunterstand.glb', fishrack:'models/fischgestell.glb', bushes:'models/buesche.glb', blooms:'models/blumen.glb', lioness:'models/loewin.glb', lion2:'models/loewe2.glb', cheetah:'models/gepard.glb', turtle:'models/schildkroete.glb', dog1:'models/hund_schwarz.glb', dog2:'models/hund_berner.glb', dog3:'models/hund_braunweiss.glb', cat:'models/katze.glb', shark1:'models/bullenhai.glb', shark2:'models/weisser_hai.glb', sheep:'models/schaf.glb', wolf:'models/wolf.glb', lion:'models/loewe.glb', elephant:'models/elefant.glb', croc:'models/krokodil.glb', tc:'models/rundhuette.glb', house:'models/rundhuette.glb', store:'models/steinhaus.glb', barracks:'models/zahnhaus.glb', fence:'models/zaun.glb', rock:'models/monolith.glb', ore:'models/erz.glb', mono:'models/monolith.glb', cavem:'models/hoehlenmann.glb', bigtc:'models/grosse_huette.glb', tent:'models/zelt.glb', store2:'models/vorratshuette.glb', store3:'models/kornspeicher.glb', barr1:'models/festung.glb', barr2:'models/aussenposten.glb', barr3:'models/zahnhaus2.glb', w_spear:'models/speer.glb', w_axe:'models/steinaxt.glb', w_bow:'models/langbogen.glb', banner:'models/banner.glb', bank:'models/bank.glb', thron:'models/thron.glb', werkzeuge:'models/werkzeuge.glb', leiter:'models/leiter.glb', trog:'models/trog.glb', fellgestell:'models/fellgestell.glb', barrikade:'models/barrikade.glb', antelope:'models/antilope.glb', rabbit:'models/hase.glb', horse:'models/pferd.glb', cavef:'models/hoehlenfrau.glb', warrior:'models/krieger.glb', palisade:'models/zaun_knochen.glb', fire:'models/lagerfeuer.glb', tower:'models/wachturm.glb', dolphin:'models/delfin.glb', fish:'models/fisch.glb', bird:'models/vogel.glb' };
+const MODEL_FILES = { staff:'models/kronenstab.glb', quarry:'models/steinbruch.glb', goldmine:'models/goldmine.glb', floss:'models/floss.glb', forester:'models/foerster.glb', mason:'models/steinmetz.glb', hunter:'models/jaegerhuette.glb', fisher:'models/fischerhuette.glb', pen:'models/viehgehege.glb', throne2:'models/steinthron.glb', h_bambus:'models/haus_bambus.glb', h_stroh:'models/haus_stroh.glb', h_tropen:'models/haus_tropen.glb', aurochs:'models/stier.glb', ox:'models/ochse.glb', tent2:'models/zelt2.glb', hutskull:'models/hornschaedel_huette.glb', market:'models/fellunterstand.glb', fishrack:'models/fischgestell.glb', bushes:'models/buesche.glb', blooms:'models/blumen.glb', lioness:'models/loewin.glb', lion2:'models/loewe2.glb', cheetah:'models/gepard.glb', turtle:'models/schildkroete.glb', dog1:'models/hund_schwarz.glb', dog2:'models/hund_berner.glb', dog3:'models/hund_braunweiss.glb', cat:'models/katze.glb', shark1:'models/bullenhai.glb', shark2:'models/weisser_hai.glb', sheep:'models/schaf.glb', wolf:'models/wolf.glb', lion:'models/loewe.glb', elephant:'models/elefant.glb', croc:'models/krokodil.glb', tc:'models/rundhuette.glb', house:'models/rundhuette.glb', store:'models/steinhaus.glb', barracks:'models/zahnhaus.glb', fence:'models/zaun.glb', rock:'models/monolith.glb', ore:'models/erz.glb', mono:'models/monolith.glb', cavem:'models/hoehlenmann.glb', bigtc:'models/grosse_huette.glb', tent:'models/zelt.glb', store2:'models/vorratshuette.glb', store3:'models/kornspeicher.glb', barr1:'models/festung.glb', barr2:'models/aussenposten.glb', barr3:'models/zahnhaus2.glb', w_spear:'models/speer.glb', w_axe:'models/steinaxt.glb', w_bow:'models/langbogen.glb', banner:'models/banner.glb', bank:'models/bank.glb', thron:'models/thron.glb', werkzeuge:'models/werkzeuge.glb', leiter:'models/leiter.glb', trog:'models/trog.glb', fellgestell:'models/fellgestell.glb', barrikade:'models/barrikade.glb', antelope:'models/antilope.glb', rabbit:'models/hase.glb', horse:'models/pferd.glb', cavef:'models/hoehlenfrau.glb', warrior:'models/krieger.glb', palisade:'models/zaun_knochen.glb', fire:'models/lagerfeuer.glb', tower:'models/wachturm.glb', dolphin:'models/delfin.glb', fish:'models/fisch.glb', bird:'models/vogel.glb' };
 const MODELS = {};
 let modelsReady = null;
 function parseGLB(buf){
@@ -3568,24 +3570,26 @@ function civFlag(g, civ, color, x, y, z, h){
 }
 let GLOW_TEX=null, SMOKE_TEX=null, FLAME_TEX=null, POOL_TEX=null;
 function radialTex(inner, outer){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'); const gr=x.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,inner); gr.addColorStop(1,outer); x.fillStyle=gr; x.fillRect(0,0,64,64); return new T.CanvasTexture(c); }
-function makeCampfire(){
+function makeCampfire(bare){
   geos();
   const g = new T.Group();
-  if(MODELS.fire){ const m=modelMesh('fire', 1.7); m.material = MODELS.fire.glowMat || (MODELS.fire.glowMat=(()=>{ const x=MODELS.fire.mat.clone(); x.emissive=new T.Color(0x3a1200); return x; })()); g.add(m); }
+  const nF=bare?8:16, nS=bare?3:10, nM=bare?2:5;
+  if(bare){}
+  else if(MODELS.fire){ const m=modelMesh('fire', 1.7); m.material = MODELS.fire.glowMat || (MODELS.fire.glowMat=(()=>{ const x=MODELS.fire.mat.clone(); x.emissive=new T.Color(0x3a1200); return x; })()); g.add(m); }
   else for(let i=0;i<5;i++){ const s2=mesh(GEO.rock, mat(0x777777), Math.cos(i*1.26)*.42,.06,Math.sin(i*1.26)*.42); s2.scale.set(.16,.12,.16); g.add(s2); }
   // Echtes Feuer aus vielen leuchtenden Flammen-Partikeln statt fester Kegel (V1.78)
   if(!FLAME_TEX){ const c=document.createElement('canvas'); c.width=64; c.height=128; const x=c.getContext('2d');
     const gr=x.createRadialGradient(32,92,2,32,80,44); gr.addColorStop(0,'rgba(255,250,220,1)'); gr.addColorStop(.25,'rgba(255,210,90,.95)'); gr.addColorStop(.55,'rgba(255,120,20,.55)'); gr.addColorStop(1,'rgba(200,40,0,0)');
     x.fillStyle=gr; x.beginPath(); x.moveTo(32,4); x.bezierCurveTo(52,48,62,86,32,124); x.bezierCurveTo(2,86,12,48,32,4); x.fill();
     FLAME_TEX=new T.CanvasTexture(c); FLAME_TEX.colorSpace=T.SRGBColorSpace; }
-  const flames=[]; for(let i=0;i<16;i++){ const sp=new T.Sprite(new T.SpriteMaterial({map:FLAME_TEX, blending:T.AdditiveBlending, depthWrite:false, transparent:true}));
-    sp.userData={t:i/16, a:Math.random()*6.28, r:.05+Math.random()*.28, s:.55+Math.random()*.5}; g.add(sp); flames.push(sp); }
-  const sparks=[]; for(let i=0;i<10;i++){ const sp=new T.Sprite(new T.SpriteMaterial({color:0xffc060, blending:T.AdditiveBlending, depthWrite:false, transparent:true}));
+  const flames=[]; for(let i=0;i<nF;i++){ const sp=new T.Sprite(new T.SpriteMaterial({map:FLAME_TEX, blending:T.AdditiveBlending, depthWrite:false, transparent:true}));
+    sp.userData={t:i/nF, a:Math.random()*6.28, r:.05+Math.random()*.28, s:.55+Math.random()*.5}; g.add(sp); flames.push(sp); }
+  const sparks=[]; for(let i=0;i<nS;i++){ const sp=new T.Sprite(new T.SpriteMaterial({color:0xffc060, blending:T.AdditiveBlending, depthWrite:false, transparent:true}));
     sp.userData={t:Math.random(), a:Math.random()*6.28, v:.6+Math.random()}; sp.scale.set(.05,.05,1); g.add(sp); sparks.push(sp); }
   if(!GLOW_TEX){ GLOW_TEX=radialTex('rgba(255,170,60,.85)','rgba(255,120,20,0)'); SMOKE_TEX=radialTex('rgba(90,90,90,.55)','rgba(90,90,90,0)'); }
   const glow = new T.Sprite(new T.SpriteMaterial({map:GLOW_TEX, blending:T.AdditiveBlending, depthWrite:false, transparent:true}));
   glow.scale.set(3.2,3.2,1); glow.position.y=.6; g.add(glow);
-  const smoke=[]; for(let i=0;i<5;i++){ const sp=new T.Sprite(new T.SpriteMaterial({map:SMOKE_TEX, depthWrite:false, transparent:true, opacity:.5})); sp.userData.t=i/5; g.add(sp); smoke.push(sp); }
+  const smoke=[]; for(let i=0;i<nM;i++){ const sp=new T.Sprite(new T.SpriteMaterial({map:SMOKE_TEX, depthWrite:false, transparent:true, opacity:.5})); sp.userData.t=i/nM; g.add(sp); smoke.push(sp); }
   g.flames=flames; g.sparks=sparks; g.glow=glow; g.smoke=smoke;
   return g;
 }
@@ -3600,11 +3604,33 @@ function animateFire(fx, t, dt){
     sp.position.set(Math.cos(u.a)*.25+Math.sin(t*3+u.a)*.2*u.t, .4+u.t*3.2, Math.sin(u.a)*.25+Math.cos(t*2.6+u.a)*.2*u.t); sp.material.opacity=(1-u.t)*(.5+.5*Math.sin(t*30+u.a*9)); }
   const nk = G.dn ? G.dn.night : 0, fl=.75+Math.sin(t*17)*.12+Math.sin(t*5.3)*.1; fx.glow.material.opacity = fl;
   // nachts wirft das Feuer einen warmen Lichtkreis auf den Boden
-  if(nk>.05 && !fx.pool){ const m=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:POOL_TEX||(POOL_TEX=radialTex('rgba(255,160,70,.75)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
+  if(nk>.05 && !fx.pool && !fx.noPool){ const m=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:POOL_TEX||(POOL_TEX=radialTex('rgba(255,160,70,.75)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
     m.rotation.x=-Math.PI/2; m.position.y=.08; m.scale.set(11,11,1); m.renderOrder=3; fx.add(m); fx.pool=m; }
   if(fx.pool){ fx.pool.visible=nk>.05; fx.pool.material.opacity=nk*(.8+fl*.25); }
   for(const sp of fx.smoke){ sp.userData.t=(sp.userData.t+dt*.22)%1; const k=sp.userData.t;
     sp.position.set(Math.sin(k*5+sp.id)*.35*k, 1+k*4.5, Math.cos(k*4)*.25*k); const sc=.6+k*2.4; sp.scale.set(sc,sc,1); sp.material.opacity=.45*(1-k)*Math.min(1,k*5); }
+}
+/* ===== V2.58 Steinzeit-Fackel: Kronenstab (Meshy „Crowned Staff“) mit kleiner Flamme in der Krone.
+   Brennt immer; nachts wirft sie einen warmen Lichtkreis auf den Boden (wie das Lagerfeuer, nur kleiner). ===== */
+const TORCH_H = 1.9;                       // Mensch 1,7 m – die Flamme brennt knapp über Kopfhöhe
+function makeTorch(){
+  geos();
+  const g = new T.Group();
+  if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
+  else { const p=mesh(GEO.box, mat(0x5a3818), 0, TORCH_H/2, 0); p.scale.set(.09,TORCH_H,.09); g.add(p); }
+  const wrap = mesh(GEO.box, mat(0x4a3220), 0, TORCH_H-.12, 0); wrap.scale.set(.13,.18,.13); g.add(wrap);   // Harz-/Fellbündel in der Krone
+  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.36); fx.position.y=TORCH_H-.15; g.add(fx); g.fireFx=fx;
+  return g;
+}
+function animateTorch(b, dt){
+  const m=b.mesh, fx=m.fireFx; if(!fx) return;
+  fx.visible = b.built>=1; if(!fx.visible) return;
+  animateFire(fx, G.t+b.x*1.7+b.z, dt);
+  const nk = G.dn ? G.dn.night : 0;
+  if(nk>.05 && !m.pool){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:POOL_TEX||(POOL_TEX=radialTex('rgba(255,160,70,.75)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
+    pm.rotation.x=-Math.PI/2; pm.position.y=.08; pm.scale.set(8,8,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
+  if(m.pool){ m.pool.visible = nk>.05; m.pool.material.opacity = nk*(.78+Math.sin(G.t*13+b.x)*.07+Math.sin(G.t*4.1+b.z)*.06); }
+  fx.glow.scale.setScalar(3.2+nk*2.2);   // nachts leuchtet die Flamme weiter
 }
 // kleiner Fellwimpel in der Volksfarbe (Steinzeit)
 function teamHideTex(color){ const key='H'+color; if(civTexCache[key]) return civTexCache[key];
@@ -3837,7 +3863,7 @@ function freeSpot(x,z,used){
 function addBuilding(kind, owner, x, z, done){
   const fp = footprint(kind,x,z);
   const d = BUILD[kind], col = COLORS[owner];
-  const m = kind==='tc'?makeTC(col, G.players[owner] && G.players[owner].civ, owner):kind==='house'?makeHouse(col, owner):kind==='barracks'?makeBarracks(col, owner):kind==='tower'?makeTower(col, owner):kind==='market'?makeMarket(col, owner):kind==='elder'?makeElder(col, owner):kind==='lumber'?makeLumber(col, owner):kind==='quarry'||kind==='goldmine'?makeMine(kind):kind==='goldhut'?makeGoldhut(col, owner):kind==='forester'?makeForester(col, owner):kind==='mason'?makeMason(col, owner):kind==='hunter'?makeHunter(col, owner):kind==='fisher'?makeFisher(col, owner):kind==='pen'?makePen(col, owner):kind==='shrine'?makeShrine(col, owner):makeStore(col, owner);
+  const m = kind==='tc'?makeTC(col, G.players[owner] && G.players[owner].civ, owner):kind==='house'?makeHouse(col, owner):kind==='barracks'?makeBarracks(col, owner):kind==='tower'?makeTower(col, owner):kind==='market'?makeMarket(col, owner):kind==='elder'?makeElder(col, owner):kind==='lumber'?makeLumber(col, owner):kind==='quarry'||kind==='goldmine'?makeMine(kind):kind==='goldhut'?makeGoldhut(col, owner):kind==='forester'?makeForester(col, owner):kind==='mason'?makeMason(col, owner):kind==='hunter'?makeHunter(col, owner):kind==='fisher'?makeFisher(col, owner):kind==='pen'?makePen(col, owner):kind==='shrine'?makeShrine(col, owner):kind==='torch'?makeTorch():makeStore(col, owner);
   let hy = 0; for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]]) hy += getH(fp.cx+dx*d.size/2*.8, fp.cz+dz*d.size/2*.8);
   m.position.set(fp.cx, hy/5-.05, fp.cz);
   G.scene.add(m);
@@ -4081,6 +4107,7 @@ const SPECIAL_INFO = {
   hunter:{short:'Jäger', long:'Bildet Jäger aus – nur sie jagen Tiere. Fleisch hier abgegeben bringt +15 % Nahrung.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
   fisher:{short:'Fischer', long:'Bildet Fischer aus – nur sie fischen. Am besten nah am Wasser bauen; Fisch bringt hier +25 % Nahrung.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
   pen:{short:'+30 Nahrung', long:'Die Tiere im Gehege liefern von selbst Nahrung: 30 pro Minute, ohne Bauern.', stat:b=>'bisher '+Math.floor(b.bonus||0)+' Nahrung geliefert'},
+  torch:{short:'Licht in der Nacht', long:'Brennt Tag und Nacht. Nachts wirft die Fackel einen warmen Lichtkreis auf den Boden – schön an Wegen, Toren, Palisaden und vor den Hütten.', stat:b=>(G.dn&&G.dn.night>.05)?'leuchtet gerade':'leuchtet, sobald es dunkel wird'},
   shrine:{short:'heilt Leute', long:'Heilt eigene und verbündete Leute im Umkreis von 10 m (3 Leben pro Sekunde).', stat:b=>'bisher '+Math.floor(b.bonus||0)+' Leben geheilt'},
 };
 function srcType(r){ return !r ? null : r.deer ? 'tier' : r.fish ? 'fisch' : r.kind; }
@@ -4418,7 +4445,7 @@ function updateBBar(b){
   if(b.built<1){ f=b.built; col=0xf2a630; }
   else if(hpF<.995){ f=hpF; col = hpF>.5?0x5fe36a : hpF>.25?0xf2c230 : 0xe23b3b; }   // Lebensanzeige im Krieg
   else if(b.queue.length && b.owner===0){ const qk=b.queue[0]; f=b.qT/(qk==='boat'?BOAT.time:(qk==='worker'||qk.startsWith('j-'))?WORKER_TIME:UNIT[qk].time); }
-  const small = b.kind==='wall'||b.kind==='gate'||b.kind==='road';
+  const small = b.kind==='wall'||b.kind==='gate'||b.kind==='road'||b.kind==='torch';
   // Palisaden: nur das Stück zeigen, an dem gerade gebaut wird (nicht über jedem Stück einen Balken)
   const show = f>=0 && !G.farView && (b.owner===0 || hpF<.995) && !(small && b.built<=0);
   if(!show){ if(b.bar) b.bar.visible=false; return; }
@@ -4475,6 +4502,7 @@ function updateBuilding(b,dt){
     if(o!==m.open){ m.open=o; const e=o*o*(3-2*o); m.doors[0].rotation.y=-e*1.75; m.doors[1].rotation.y=e*1.75; } }
   if(b.kind==='elder') updateResearch(b,dt);
   if(b.kind==='tc' && b.mesh.fireFx && !G.farView) animateFire(b.mesh.fireFx, G.t+b.x, dt);
+  if(b.kind==='torch' && !G.farView) animateTorch(b, dt);
 
   if(b.built<1 || !b.queue.length) return;
   const p = G.players[b.owner];
@@ -4756,7 +4784,7 @@ const TUT = [
   {t:'Bilde 3 Steinhauer aus', h:'Steinmetz antippen → +1 / +5', ok:()=>jobsN('stein')>=3, wait:()=>G.builds.some(b=>b.owner===0&&b.kind==='mason'&&b.built>=1)},
 ];
 const jobsN = j => G.units.filter(u=>u.owner===0&&!u.dead&&(u.job===j||(u.train&&u.train.job===j))).length;
-const TUT_FREE = ['lumber','mason','house','road','store'];   // von Anfang an frei: billig und sofort gebraucht
+const TUT_FREE = ['lumber','mason','house','road','store','torch'];   // von Anfang an frei: billig und sofort gebraucht
 const tutLocked = k => (G.tut|0)<TUT.length && !TUT_FREE.includes(k) && !(G.builds.some(b=>b.owner===0&&b.kind==='lumber') && G.builds.some(b=>b.owner===0&&b.kind==='mason'));
 const tutHi = k => (G.tut|0)<4 && TUT[G.tut|0] && TUT[G.tut|0].hi===k;
 function updateTut(){ if(G.tut==null || G.tut>=TUT.length) { const e=$('#tut'); if(e) e.remove(); return; }
@@ -6055,7 +6083,7 @@ function validPlace(kind,x,z,owner){
 }
 function startPlace(kind){
   const col = COLORS[0];
-  const ghost = kind==='house'?makeHouse(col,0):kind==='barracks'?makeBarracks(col,0):kind==='tower'?makeTower(col,0):kind==='market'?makeMarket(col,0):kind==='elder'?makeElder(col,0):kind==='lumber'?makeLumber(col,0) : kind==='quarry'||kind==='goldmine'?makeMine(kind) : kind==='goldhut'?makeGoldhut(col,0) : kind==='forester'?makeForester(col,0):kind==='mason'?makeMason(col,0):kind==='hunter'?makeHunter(col,0):kind==='fisher'?makeFisher(col,0):kind==='pen'?makePen(col,0):kind==='shrine'?makeShrine(col,0):makeStore(col,0);
+  const ghost = kind==='house'?makeHouse(col,0):kind==='barracks'?makeBarracks(col,0):kind==='tower'?makeTower(col,0):kind==='market'?makeMarket(col,0):kind==='elder'?makeElder(col,0):kind==='lumber'?makeLumber(col,0) : kind==='quarry'||kind==='goldmine'?makeMine(kind) : kind==='goldhut'?makeGoldhut(col,0) : kind==='forester'?makeForester(col,0):kind==='mason'?makeMason(col,0):kind==='hunter'?makeHunter(col,0):kind==='fisher'?makeFisher(col,0):kind==='pen'?makePen(col,0):kind==='shrine'?makeShrine(col,0):kind==='torch'?makeTorch():makeStore(col,0);
   ghost.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.6; o.castShadow=false; } });
   const pad = new T.Mesh(new T.PlaneGeometry(BUILD[kind].size,BUILD[kind].size), new T.MeshBasicMaterial({color:0x44ff66, transparent:true, opacity:.4, depthWrite:false}));
   pad.rotation.x=-Math.PI/2; G.scene.add(ghost); G.scene.add(pad);
