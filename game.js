@@ -55,6 +55,8 @@ const BUILD = {
   elder: {name:'Ältestenhütte', size:4, cost:{wood:120, stone:30}, time:30, hp:900},
   forester:{name:'Försterhaus', size:3, cost:{wood:60}, time:20, hp:500},                          // bildet Förster aus – die pflanzen Bäume
   mason: {name:'Steinmetz', size:3, cost:{wood:80}, time:22, hp:600, drop:['stone']},              // bildet Steinhauer aus, verarbeitet Stein: +20 %
+  quarry:{name:'Steinbruch', size:4, cost:{wood:80}, time:25, hp:900},      // V2.56: nur auf leerer Steinader – unendlich Stein, höchstens 20 Steinhauer
+  goldmine:{name:'Goldmine', size:4, cost:{wood:100}, time:30, hp:900},    // V2.56: nur auf leerer Goldader – unendlich Gold, höchstens 20 Goldsucher
   lumber:{name:'Holzfällerhütte', size:3, cost:{wood:50}, time:18, hp:500, drop:['wood']},         // V2.48: bildet Holzfäller aus
   goldhut:{name:'Goldsucherhütte', size:3, cost:{wood:70, stone:20}, time:22, hp:550, drop:['gold']},// V2.48: bildet Goldsucher aus
   hunter:{name:'Jägerhütte', size:3, cost:{wood:50}, time:18, hp:500, drop:['food']},             // Sammelstelle für Fleisch und Beeren: +15 % Nahrung beim Abliefern
@@ -81,7 +83,8 @@ const TECH = {
 };
 const AGE_NEED = 6;   // so viele Forschungen der Epoche braucht man zum Aufsteigen
 // V2.49: Forschung schaltet Gebäude frei (später genauso: z. B. Verbrennungsmotor → Panzerfabrik). Ohne Eintrag = von Anfang an da.
-const UNLOCK = { hunter:'trap', fisher:'trap', forester:'axe', goldhut:'pick', pen:'tame', tower:'fire', shrine:'cave', market:'council' };
+const MINE_CAP = 20;   // V2.56: höchstens so viele Arbeiter je Steinbruch / Goldmine
+const UNLOCK = { goldmine:'pick', hunter:'trap', fisher:'trap', forester:'axe', goldhut:'pick', pen:'tame', tower:'fire', shrine:'cave', market:'council' };
 const isUnlocked = (o,kind) => !UNLOCK[kind] || hasTech(o, UNLOCK[kind]);
 const unlocksOf = k => Object.keys(UNLOCK).filter(b=>UNLOCK[b]===k);
 const hasTech = (o,k) => { const p=G&&G.players[o]; return !!(p && p.tech && p.tech[k]); };
@@ -152,7 +155,7 @@ async function start(sv){
   }
   const others = sv ? sv.civs.slice(1).map(byName) : chosen.slice(1);
   const gfx = S.gfx|0;
-  G = { NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
+  G = { NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tut??9):(S.tut===false?9:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
         players:[], sel:[], selB:null, place:null, running:true, raf:0, msgT:0 };
   G.rand = rng(G.seed);
   [civ, ...others.slice(0,foes)].forEach((c,i)=>{ const pk=sv?null:pickOf[c[0]], dS=S.diff|0;
@@ -217,9 +220,9 @@ function saveGame(){
     const res = Object.assign({}, G.resMod||{});
     for(const r of G.res) if(!r.deer && (r.amt<r.max || !r.alive)) res[resKey(r.x,r.z)] = r.alive ? Math.round(r.amt) : 0;
     const liveB = G.builds.filter(b=>!b.dead);
-    const sv = { v:1, date:Date.now(), map:G.map, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd,
+    const sv = { v:1, date:Date.now(), map:G.map, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd, tut:G.tut,
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{})})),
-      dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0)}])),
+      dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0), gr:d.grudge>G.t?Math.round(d.grudge-G.t):undefined, bt:d.betray||undefined}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
         q:(b.queue||[]).length?b.queue.slice():undefined, rk:b.rk||undefined, rp:b.rk?r1(b.rp||0):undefined, w:b.wallId||undefined, seg:b.seg||undefined, bt:boatsOf(b)||undefined})),
       units:G.units.filter(u=>!u.dead).map(u=>({j:u.job||(u.train&&u.train.job)||undefined, i:u.inside&&!u.inside.dead?liveB.indexOf(u.inside):undefined, sl:u.inside?u.slot:undefined, k:u.kind, o:u.owner, x:r1(u.x), z:r1(u.z), hp:Math.round(u.hp), c:u.carry&&u.carry.amt?[u.carry.type,u.carry.amt]:undefined, sx:u.sex, au:u.auto?1:undefined, sk:u.seek?1:undefined, ht:u.inHut?Math.round(u.hutT):undefined, ag:u.age!=null?Math.round(u.age):undefined, dz:u.dieAt!=null?Math.round(u.dieAt):undefined, pn:u.pin?1:undefined, hd:u.hold?1:undefined, ps:u.post?[r1(u.post.x),r1(u.post.z)]:undefined, lt:u.lastType||undefined, g:u.kind==='kid'?[u.stage,Math.round(u.grow)]:undefined})),
@@ -235,7 +238,7 @@ function applySave(sv){
   for(const u of G.units){ G.scene.remove(u.mesh); G.scene.remove(u.ring); if(u.bar) G.scene.remove(u.bar); }
   G.builds.length=0; G.units.length=0; G.reg.owner.clear();
   G.players.forEach((p,i)=>{ p.pop=0; p.popCap=0; p.tc=null; Object.assign(p, sv.players[i]||{}); p.res={...p.res}; });
-  for(const [k,d] of Object.entries(sv.dip||{})) if(G.dip[k]) Object.assign(G.dip[k], d);
+  for(const [k,d] of Object.entries(sv.dip||{})) if(G.dip[k]){ Object.assign(G.dip[k], d); if(d.gr) G.dip[k].grudge=G.t+d.gr; if(d.bt) G.dip[k].betray=d.bt; }
   let maxW = 0; const made=[];
   for(const s of sv.builds){
     let b;
@@ -423,13 +426,15 @@ function drawPanel(){
     let h = `<button class="pclose sx" aria-label="Schließen">✕</button><div class="info"><b>${b.wallT?'Mauerturm':d.name}</b><small>${b.owner===0?(b.built<1?'Wird gebaut … '+Math.floor(b.built*100)+' %':'Leben '+Math.ceil(b.hp)+'/'+d.hp):NM(G.players[b.owner])}</small></div>`;
     if(b.owner===0 && homeCap(b)) h += `<div class="info"><small>${residentsTxt(b)}</small></div>`;
     { const I=SPECIAL_INFO[b.kind]; if(I && b.owner===0) h += `<div class="info fn"><small>${I.long}</small>${b.built>=1?`<small class="st">✦ ${I.stat(b)}</small>`:''}</div>`; }
+    if((b.kind==='quarry'||b.kind==='goldmine') && b.owner===0 && b.built>=1){ const j=b.kind==='quarry'?'stein':'gold', fr=G.units.filter(u=>u.owner===0&&!u.dead&&u.job===j&&u.target!==b.mineR).length;
+      h += `<button class="ab${fr?'':' off'}" data-a="mineFill"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>${JOBS[j].pl} hierher<span class="ac">${fr} frei</span></button>`; }
     { const j=JOB_OF_B[b.kind]; if(j && b.owner===0 && b.built>=1){ const J=JOBS[j], have=G.units.filter(u=>u.owner===0 && !u.dead && u.kind==='worker' && u.job===j).length, q=b.queue.length;
       const tr=G.units.filter(u=>u.owner===0 && !u.dead && u.train && u.train.b===b).length, free=freeFarmers(0).length;
-      h += `<div class="info"><small>🎓 Bauern umschulen – die Bevölkerung bleibt gleich · ${free} freie Bauern${tr?' · '+tr+' in Ausbildung':''}</small></div>`;
-      for(const n of [1,5,10]) h += `<button class="ab${free<1?' off':''}" data-a="cv-${j}-${n}"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>+${n} ${n===1?J.name:J.pl}<span class="ac">${costText(mulCost(J.cost,n))}</span></button>`;
-      if(have) h += `<button class="ab tool" data-a="unjob-${j}"><span class="ai"><img class="ic" src="ui/ic_bauer.png" alt=""></span>1 zurück zum Bauern<span class="ac">kostenlos</span></button>`;
+      // V2.56: kompakt – eine Kachel mit +1 / +5 / +10 (Bauern werden umgeschult, die Bevölkerung bleibt gleich)
+      h += `<div class="trn${free<1?' off':''}"><span class="tt"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">${J.pl} ausbilden</span><span class="tn">${free} freie Bauern${tr?' · '+tr+' lernen':''} · je ${Object.entries(J.cost).map(([r,a])=>a+' '+RES_DE[r]).join(', ')}</span><span class="tc">${[1,5,10].map(n=>`<button class="ab chip" data-a="cv-${j}-${n}">+${n}</button>`).join('')}</span></div>`;
+      if(have) h += `<button class="ab tool" data-a="unjob-${j}"><span class="ai"><img class="ic" src="ui/ic_bauer.png" alt=""></span>Zurück zum Bauern<span class="ac">1 · gratis</span></button>`;
       h += `<button class="ab tool" data-a="jsel-${j}"><span class="ai">${ICON.pop}</span>Alle ${J.pl}<span class="ac">${have}</span></button>`;
-      if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? `<button class="ab" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="ac">${costText(BOAT.cost)}</span>${qb?'<i class="q">'+qb+'</i>':''}</button><div class="info"><small>🛶 ${nb} ${nb===1?'Floß fischt':'Flöße fischen'} draußen auf dem Wasser · bringen je ${BOAT.cap} Fisch</small></div>` : `<div class="info"><small>🛶 Kein Wasser in der Nähe – für ein Floß die Hütte ans Ufer bauen</small></div>`; }
+      if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? `<button class="ab" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="fx">${nb} auf dem Wasser</span><span class="ac">${costText(BOAT.cost)}</span>${qb?'<i class="q">'+qb+'</i>':''}</button>` : `<button class="ab off" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="fx">kein Wasser nah</span></button>`; }
       if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(qk==='boat'?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } } }
     if(b.owner===0 && b.built>=1 && d.drop){ const R=b.recv||{}, keys=d.drop.filter(k=>k in RES_DE);
       const chip=(o)=>keys.map(k=>`<span class="c">${ICON[k]||''}${Math.floor(o[k]||0)}</span>`).join('');
@@ -522,6 +527,8 @@ function drawPanel(){
       h += `<button class="ab" data-a="b-goldhut"><span class="ai">${buildPic('goldhut',storeSVG())}</span>Goldsucher<span class="fx">${SPECIAL_INFO.goldhut.short}</span><span class="ac">${costText(BUILD.goldhut.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-forester"><span class="ai">${buildPic('forester',hutSVG())}</span>Försterhaus<span class="fx">${SPECIAL_INFO.forester.short}</span><span class="ac">${costText(BUILD.forester.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-mason"><span class="ai">${buildPic('mason',storeSVG())}</span>Steinmetz<span class="fx">${SPECIAL_INFO.mason.short}</span><span class="ac">${costText(BUILD.mason.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-quarry"><span class="ai"><img class="ic" src="ui/ic_steinhauer.png" alt=""></span>Steinbruch<span class="fx">auf leerer Steinader · ∞ Stein</span><span class="ac">${costText(BUILD.quarry.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-goldmine"><span class="ai"><img class="ic" src="ui/ic_goldsucher.png" alt=""></span>Goldmine<span class="fx">auf leerer Goldader · ∞ Gold</span><span class="ac">${costText(BUILD.goldmine.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-hunter"><span class="ai">${buildPic('hunter',hutSVG())}</span>Jägerhütte<span class="fx">${SPECIAL_INFO.hunter.short}</span><span class="ac">${costText(BUILD.hunter.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-fisher"><span class="ai">${buildPic('fisher',hutSVG())}</span>Fischerhütte<span class="fx">${SPECIAL_INFO.fisher.short}</span><span class="ac">${costText(BUILD.fisher.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-pen"><span class="ai">${buildPic('pen',storeSVG())}</span>Viehgehege<span class="fx">${SPECIAL_INFO.pen.short}</span><span class="ac">${costText(BUILD.pen.cost)}</span></button>`;
@@ -530,7 +537,7 @@ function drawPanel(){
       h += `<button class="ab" data-a="b-elder"><span class="ai">${buildPic('elder',hutSVG())}</span>Ältestenhütte<span class="ac">${costText(BUILD.elder.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-tower"><span class="ai">${buildPic('tower',towerSVG())}</span>Wachturm<span class="ac">${costText(BUILD.tower.cost)}</span></button>`;
       // V2.49: gesperrte Gebäude ausgegraut mit 🔒 und der nötigen Forschung
-      h = h.replace(/<button class="ab" data-a="b-([a-z]+)">([\s\S]*?)<\/button>/g, (m,k)=> isUnlocked(0,k) ? m : '<button class="ab lock" data-a="b-'+k+'">'+m.slice(m.indexOf('>')+1).replace(/<span class="fx">[^<]*<\/span>/,'').replace(/<span class="ac">[\s\S]*<\/button>$/, '<span class="ac lk"><img class="icl" src="ui/ic_gesperrt.png" alt="">'+TECH[UNLOCK[k]].n+'</span></button>'));
+      h = h.replace(/<button class="ab" data-a="b-([a-z]+)">([\s\S]*?)<\/button>/g, (m,k)=> (isUnlocked(0,k) && !tutLocked(k)) ? (tutHi(k) ? m.replace('class="ab"','class="ab tuthi"') : m) : '<button class="ab lock" data-a="b-'+k+'">'+m.slice(m.indexOf('>')+1).replace(/<span class="fx">[^<]*<\/span>/,'').replace(/<span class="ac">[\s\S]*<\/button>$/, '<span class="ac lk"><img class="icl" src="ui/ic_gesperrt.png" alt="">'+(tutLocked(k)?'erst Holz + Stein':TECH[UNLOCK[k]].n)+'</span></button>'));
     }
     el.innerHTML = h; el.className='';
   } else {
@@ -1084,6 +1091,7 @@ function updateDebris(dt){
 function destroyBuilding(b){
   if(b.seg && b.kind!=='road') G.wallVer=(G.wallVer||0)+1;
   b.dead=true; b.hp=0; const i=G.builds.indexOf(b); if(i>=0) G.builds.splice(i,1);
+  if(b.mineR){ b.mineR.alive=false; b.mineR.amt=0; const v=(G.veins||[]).find(v=>v.used===b); if(v){ v.used=null; G.scene.add(v.mesh); } }
   for(const k of b.cells) if(k>=0) G.grid[k]=0;
   const p=G.players[b.owner], d=BUILD[b.kind];
   if(b.built>=1 && d.pop) p.popCap=Math.max(0,p.popCap-popOf(b));
@@ -1182,6 +1190,10 @@ function action(a){
     if(b.queue.length>=5){ EE.toast('Warteschlange voll'); return; }
     if(!canPay(p,J.cost)){ EE.toast('Nicht genug Rohstoffe'); EE.sfx('error'); return; }
     pay(p,J.cost); b.queue.push('j-'+j); EE.vib(15); updateHUD();
+  } else if(a==='mineFill'){ const b=G.selB; if(!b||!b.mineR) return; const j=b.kind==='quarry'?'stein':'gold', r=b.mineR;
+    let room=MINE_CAP-G.units.filter(u=>!u.dead&&u.target===r).length; const us=G.units.filter(u=>u.owner===0&&!u.dead&&u.job===j&&u.target!==r).sort((x,y)=>Math.hypot(x.x-b.x,x.z-b.z)-Math.hypot(y.x-b.x,y.z-b.z));
+    if(!us.length){ EE.toast('Keine '+JOBS[j].pl+' – bilde sie aus'); return; } if(room<=0){ EE.toast(BUILD[b.kind].name+' ist voll ('+MINE_CAP+')'); return; }
+    let n=0; for(const u of us){ if(room<=0) break; if(cmdGather(u,r)!==false){ n++; room--; } } EE.toast(n+' '+(n===1?JOBS[j].name:JOBS[j].pl)+' '+(n===1?'geht':'gehen')+' zum '+BUILD[b.kind].name); updateHUD(); drawPanel();
   } else if(a.startsWith('cv-')){ const [,j,ns]=a.split('-'), b=G.selB, J=JOBS[j]; if(!b || !J) return;
     const fs=freeFarmers(0, b); if(!fs.length){ EE.toast('Keine freien Bauern – alle sind schon Spezialisten oder unterwegs'); EE.sfx('error',.6); return; }
     let n=Math.min(+ns, fs.length); while(n>0 && !canPay(p,mulCost(J.cost,n))) n--;
@@ -1235,6 +1247,7 @@ function action(a){
   } else if(a==='dip'){ openDip('rel');
   } else if(a.startsWith('b-')){
     const kind = a.slice(2);
+    if(tutLocked(kind)){ EE.sfx('error'); EE.toast('🔒 Zuerst Holzfällerhütte und Steinmetz bauen – sonst fehlt dir Holz und Stein'); return; }
     if(!isUnlocked(0,kind)){ EE.sfx('error'); EE.toast('🔒 '+BUILD[kind].name+': erst „'+TECH[UNLOCK[kind]].n+'“ in der Ältestenhütte erforschen'); return; }
     if(!canPay(p,BUILD[kind].cost)){ EE.sfx('error'); EE.toast(BUILD[kind].name+': '+missingTxt(p,BUILD[kind].cost)); return; }
     startPlace(kind);
@@ -1264,7 +1277,9 @@ function setDip(i, st, quiet){
 function propose(i, st){
   const d=G.dip[i], p=G.players[i]; EE.click();
   if(st===d.state) return;
-  if(st==='enemy'){ d.mood=Math.max(-100,d.mood-40); setDip(i,'enemy'); return; }
+  if(st==='enemy'){ if(d.state==='ally'){ d.betray=(d.betray||0)+1; d.grudge=G.t+900+600*d.betray; d.mood=Math.max(-100,d.mood-60); } else d.mood=Math.max(-100,d.mood-40); setDip(i,'enemy'); return; }
+  if((d.grudge||0)>G.t && st==='ally' && G.rand()<.4+.15*(d.betray||0)){ d.mood=Math.max(-100,d.mood-3); G.dipUI.bribe=null;
+    dipMsg(NM(p)+': „Nein. Ihr habt uns verraten – wir wollen nicht, egal was ihr bietet.“'); EE.sfx('error',.6); return; }
   if(d.hard && d.state==='enemy' && st==='ally'){ d.mood=Math.max(-100,d.mood-5); G.dipUI.bribe=null;
     EE.toast(CN(p)+' '+cv(p,'ist','sind')+' unversöhnlich – kein Bündnis, auch nicht für Gold'); EE.sfx('error',.6); if(G.dipOpen) renderDip(); return; }
   const need = dipNeed(d.state, st);
@@ -1282,7 +1297,7 @@ function bribeCost(i, st){
   const gap = Math.max(0, dipNeed(d.state, st) + 10 - d.mood);
   // reiche Völker lassen sich schwer kaufen, arme sind billig; dazu der eigene Charakter (greed)
   const rich = 1 + Math.min(2, (G.players[i].res.gold||0)/800);
-  const c = (war ? 150 + gap*6 : 40 + gap*2) * (d.greed||1) * rich * [.8,1,1.35][G.players[i].diff|0];
+  const c = (war ? 150 + gap*6 : 40 + gap*2) * (d.greed||1) * rich * [.8,1,1.35][G.players[i].diff|0] * ((d.grudge||0)>G.t ? 3+(d.betray||1) : 1);   // nach Verrat sehr teuer
   return Math.ceil(c/RES_VAL.gold/10)*10;
 }
 // V2.35: jedes Volk will für ein Bündnis etwas anderes – was ihm gerade fehlt, dazu seine Lieblingsware
@@ -1544,7 +1559,7 @@ function renderDip(){
       h += `<div class="dlab">Verbündeter</div><div class="dline">${allies.map(p=>`<button class="dciv${U.ally===p.id?' on':''}" data-al="${p.id}"><i style="background:${col(p.id)}"></i>${NM(p)}</button>`).join('')}</div>`;
       h += `<div class="dlab">Angriffsziel</div><div class="dline">${foes.length?foes.map(p=>`<button class="dciv${U.foe===p.id?' on':''}" data-fo="${p.id}"><i style="background:${col(p.id)}"></i>${NM(p)}</button>`).join(''):'<small>Du bist mit niemandem im Krieg.</small>'}</div>`;
       h += `<div class="deal">${NM(a)}: ${aS} Krieger · ${moodTxt(G.dip[a.id].mood)}${a.helpT>G.t?' · hilft dir gerade':''}${a.joint?' · greift gerade an':''}
-        <button class="btn small" id="dHelp">Hilfe anfordern</button><button class="btn main small" id="dPlan"${U.foe==null?' disabled':''}>Angriff planen</button></div>`; }
+        ${U.payHelp&&U.payHelp.i===a.id?`<button class="btn small" id="dPayHelp">🎁 ${U.payHelp.a} Gold für Hilfe</button>`:''}<button class="btn small" id="dHelp">Hilfe anfordern</button><button class="btn main small" id="dPlan"${U.foe==null?' disabled':''}>Angriff planen</button></div>`; }
   } else {
     const p=G.players[U.who];
     h += `<div class="dlab">Land</div><div class="dline">${civBtns(false)}</div>
@@ -1569,6 +1584,8 @@ function renderDip(){
   el.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{ EE.click(); U.ally=+b.dataset.al; renderDip(); });
   el.querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>{ EE.click(); U.foe=+b.dataset.fo; renderDip(); });
   const dh=$('#dHelp'); if(dh) dh.onclick=()=>askAllyHelp(U.ally);
+  const dph=$('#dPayHelp'); if(dph) dph.onclick=()=>{ const P=U.payHelp, me=G.players[0], d=G.dip[P.i]; if(me.res.gold<P.a){ dipMsg('Dir fehlen '+Math.ceil(P.a-me.res.gold)+' Gold'); EE.sfx('error'); return; }
+    me.res.gold-=P.a; G.players[P.i].res.gold+=P.a; d.mood=Math.max(d.mood,20); U.payHelp=null; updateHUD(); dipMsg(NM(G.players[P.i])+': „Für '+P.a+' Gold helfen wir euch.“'); askAllyHelp(P.i); };
   const ay=$('#dAskYes'); if(ay) ay.onclick=()=>{ const A=U.ask; if(!A) return; A.ok=true; (U.askN||(U.askN={}))[A.i]=A.n; if(A.kind==='help') askAllyHelp(A.i); else planJointAttack(A.i, A.vs); };
   const an=$('#dAskNo'); if(an) an.onclick=()=>{ const A=U.ask; U.ask=null; EE.click(); if(A) dipMsg(NM(G.players[A.i])+': „Gut, dann eben nicht.“'); renderDip(); };
   const dp=$('#dPlan'); if(dp) dp.onclick=()=>planJointAttack(U.ally, U.foe);
@@ -1576,6 +1593,15 @@ function renderDip(){
   const bn=$('#dBrNo'); if(bn) bn.onclick=()=>{ EE.click(); U.bribe=null; renderDip(); };
 }
 // Stimmung ändert sich langsam; freundliche Völker bieten von selbst ein Bündnis an
+const powerOf = o => G.units.reduce((t,u)=>t+(u.owner===o&&!u.dead?(isSoldier(u)?3:1):0),0) + G.builds.reduce((t,b)=>t+(b.owner===o&&!b.dead?2:0),0);
+function aiWantsDeal(i, st){ const p=G.players[i], d=G.dip[i];
+  if(!p || p.out || G.t<300 || (G.offCD||0)>G.t || (d.grudge||0)>G.t) return false;
+  const strong = powerOf(0) > powerOf(i)*1.2;
+  if(st==='ally'){ const alive=G.players.filter(q=>q.id && !q.out);
+    if(alive.filter(q=>q.id!==i && G.dip[q.id].state!=='ally').length < 2) return false;   // es müssen mindestens 2 Gegner übrig bleiben
+    if(alive.filter(q=>G.dip[q.id].state==='ally').length >= Math.max(1, Math.round(alive.length*.3))) return false; }
+  const ch = .1 + (strong ? .25 : 0) + Math.max(0,d.mood)/300 + (st==='neutral' ? .1 : 0);
+  return G.rand() < ch; }
 function updateDip(dt){
   if(!G.dip) return;
   for(const k in G.dip){ const d=G.dip[k];
@@ -1585,8 +1611,9 @@ function updateDip(dt){
     if(d.ask<=0){ d.ask = 150+G.rand()*200;
       const p=G.players[k], me=G.players[0], st=d.state==='enemy'?'neutral':'ally';
       if(G.offer || d.state==='ally' || (d.hard && d.state==='enemy')) continue;
-      // V2.35: wer Freundschaft anbietet, legt immer etwas drauf – arme Völker wenig, reiche viel
-      if(d.mood>(d.state==='enemy'?5:30) || G.rand()<.35) showOffer(+k, st); }
+      // V2.56: selten und nach Lage – am Anfang kaum, starke Spieler sind gefragt, nie so viele Bündnisse, dass das Spiel endet
+      if(!aiWantsDeal(+k, st)) continue;
+      G.offCD = G.t + 300 + G.rand()*300; showOffer(+k, st); }
   }
 }
 /* ---------- Kriegsplan mit Verbündeten ----------
@@ -1698,7 +1725,7 @@ function askAllyHelp(i){
   const t=(G.alarmAt && G.t-G.alarmAt.t<40) ? G.alarmAt : me;   // dorthin, wo du gerade angegriffen wirst – sonst zum Stadtzentrum
   const U=G.dipUI;
   if(!(U.ask && U.ask.i===i && U.ask.kind==='help' && U.ask.ok)){ const A=allyAnswer(i,'help',foesNear(t.x,t.z));
-    if(A.no){ dipMsg(NM(p)+': „'+A.no+'“'); EE.sfx('error',.5); return; }
+    if(A.no){ dipMsg(NM(p)+': „'+A.no+'“'); EE.sfx('error',.5); if(/selbst!|vertrauen/.test(A.no)) { U.payHelp={i, a:150+Math.max(0,-d.mood)*5}; renderDip(); } return; }
     U.ask={i, kind:'help', n:A.n, q:A.q}; EE.click(); renderDip(); return; }
   U.ask=null; const ss=allyFree(i), give=Math.min(ss.length, A2n(i));
   for(const s of ss.slice(0,give)){ s.help=true; cmdMove(s, t.x+(G.rand()-.5)*10, t.z+(G.rand()-.5)*10); }
@@ -1756,11 +1783,22 @@ function sendMyArmy(target){
 function allyRequests(p, soldiers, tc, threat){
   const d=G.dip[p.id]; if(G.offer) return;
   // V2.43: einmal fragen, dann warten (eigener Zeitgeber – vorher wurde er sofort zurückgesetzt und die Frage kam endlos)
-  if(threat && G.t>=(p.askHelpT||0)){ p.askHelpT=G.t+120;
-    showAsk(p.id, `${CN(p)} ${cv(p,'wird','werden')} angegriffen! Schickst du Krieger?`, '⚔ Krieger schicken',
-      ()=>{ const n=sendMyArmy(threat); p.askHelpT=G.t+(n?240:120); d.mood=Math.min(100,d.mood+(n?15:2)); EE.toast(n? n+' Krieger ziehen '+cn(p,1)+' zu Hilfe' : 'Du hast keine Krieger – bilde welche in der Kriegerhütte aus'); },
-      ()=>{ p.askHelpT=G.t+180; d.mood=Math.max(-100,d.mood-10); EE.toast(CN(p)+' '+cv(p,'ist','sind')+' enttäuscht'); });
+  if(!threat) p.sosN=0;
+  if(threat && G.t>=(p.askHelpT||0)){ p.askHelpT=G.t+120; p.sosN=(p.sosN||0)+1;
+    // V2.56: beim zweiten Hilferuf bietet der Verbündete seine wichtigsten Rohstoffe als Dank
+    let pay=null; if(p.sosN>=2){ const r=['food','wood','gold'].sort((a,b)=>(p.res[b]||0)*RES_VAL[b]-(p.res[a]||0)*RES_VAL[a])[0], a=Math.min(500, Math.floor((p.res[r]||0)*.35/25)*25); if(a>=50) pay={r,a}; }
+    const sad=()=>{ d.letDown=(d.letDown||0)+1; d.mood=Math.max(-100,d.mood-8);
+      tripMsg(NM(p)+': „Schade. Wir haben gerade richtige Probleme. Ich hoffe, ihr könnt uns nächstes Mal helfen.“');
+      if(d.letDown>=3 && d.mood<10){ d.letDown=0; setDip(p.id,'neutral',true); tripMsg(NM(p)+': „Auf euch ist kein Verlass – wir kündigen das Bündnis.“'); EE.sfx('error',.7); } };
+    showAsk(p.id, pay ? `${CN(p)}: „Bitte helft uns! Wir geben euch ${pay.a} ${RES_DE[pay.r]}, wenn ihr kommt.“` : `${CN(p)} ${cv(p,'wird','werden')} angegriffen! Schickst du Krieger?`, '⚔ Krieger schicken',
+      ()=>{ const n=sendMyArmy(threat); p.askHelpT=G.t+(n?240:120);
+        if(n){ d.mood=Math.min(100,d.mood+15); d.letDown=Math.max(0,(d.letDown||0)-1); if(pay) p.helpPay={...pay, x:threat.x, z:threat.z, until:G.t+240}; EE.toast(n+' Krieger ziehen '+cn(p,1)+' zu Hilfe'+(pay?' – Lohn: '+pay.a+' '+RES_DE[pay.r]:'')); }
+        else { EE.toast('Du hast keine Krieger – bilde welche in der Kriegerhütte aus'); sad(); } },
+      ()=>{ p.askHelpT=G.t+180; sad(); });
     return; }
+  if(p.helpPay){ const H=p.helpPay; if(G.t>H.until) p.helpPay=null;
+    else if(G.units.some(u=>u.owner===0 && isSoldier(u) && !u.dead && Math.hypot(u.x-H.x,u.z-H.z)<25)){ p.helpPay=null; const a=Math.min(H.a, Math.floor(p.res[H.r]||0));
+      if(a>0){ const S=sendGoods({from:p.id, to:0, give:{r:H.r,a}, kind:'gift', msg:'Dank für eure Hilfe'}); if(S.err){ p.res[H.r]-=a; G.players[0].res[H.r]+=a; updateHUD(); tripMsg(NM(p)+': „Danke für eure Hilfe! Hier sind '+a+' '+RES_DE[H.r]+'.“'); } else tripMsg(NM(p)+': „Danke, dass ihr gekommen seid! Unsere Bauern bringen euch '+a+' '+RES_DE[H.r]+'.“'); } } }
   p.jointT=(p.jointT ?? 300+G.rand()*300)-1.5;
   if(p.jointT<=0 && !p.joint && soldiers.length>=5){ p.jointT=400+G.rand()*300;
     const foes=G.players.filter(o=>o.id!==0 && o.id!==p.id && G.dip[o.id].state==='enemy' && o.tc && !o.tc.dead); if(!foes.length) return;
@@ -3088,6 +3126,7 @@ function makeShrine(color, owner){ const g=new T.Group();
   if(MODELS.rock){ for(let i=0;i<7;i++){ const a=i/7*6.283+.3, st=modelMesh('rock', .9); st.scale.y*=2.4; st.position.set(Math.cos(a)*1.9,0,Math.sin(a)*1.9); st.rotation.y=a*2; g.add(st); } }
   else { for(let i=0;i<7;i++){ const a=i/7*6.283; g.add(mesh(new T.BoxGeometry(.45,1.6,.35), mat(0x8a8478), Math.cos(a)*1.9,.8,Math.sin(a)*1.9)); } }
   return g; }
+function makeMine(kind){ const g=new T.Group(); if(MODELS[kind]){ const m=modelMesh(kind, kind==='quarry'?4.6:4.4); if(kind==='goldmine') m.rotation.y=Math.PI; g.add(m); } else { const r=makeRock(Math.random, kind==='quarry'?'stone':'gold'); r.scale.multiplyScalar(1.6); g.add(r); } return g; }
 function makeLumber(color, owner){ const g=new T.Group();
   if(MODELS.h_stroh){ const h=modelMesh('h_stroh', 3.4); h.position.x=-.4; g.add(h); }
   const lm=mat(0x7a5232), cm=mat(0xc9a77a);   // Holzstapel neben der Hütte
@@ -3120,7 +3159,7 @@ function makeStore(color, owner){
 /* ============================================================
    3D-MODELLE (eigene, verkleinerte GLB-Dateien)
    ============================================================ */
-const MODEL_FILES = { floss:'models/floss.glb', forester:'models/foerster.glb', mason:'models/steinmetz.glb', hunter:'models/jaegerhuette.glb', fisher:'models/fischerhuette.glb', pen:'models/viehgehege.glb', throne2:'models/steinthron.glb', h_bambus:'models/haus_bambus.glb', h_stroh:'models/haus_stroh.glb', h_tropen:'models/haus_tropen.glb', aurochs:'models/stier.glb', ox:'models/ochse.glb', tent2:'models/zelt2.glb', hutskull:'models/hornschaedel_huette.glb', market:'models/fellunterstand.glb', fishrack:'models/fischgestell.glb', bushes:'models/buesche.glb', blooms:'models/blumen.glb', lioness:'models/loewin.glb', lion2:'models/loewe2.glb', cheetah:'models/gepard.glb', turtle:'models/schildkroete.glb', dog1:'models/hund_schwarz.glb', dog2:'models/hund_berner.glb', dog3:'models/hund_braunweiss.glb', cat:'models/katze.glb', shark1:'models/bullenhai.glb', shark2:'models/weisser_hai.glb', sheep:'models/schaf.glb', wolf:'models/wolf.glb', lion:'models/loewe.glb', elephant:'models/elefant.glb', croc:'models/krokodil.glb', tc:'models/rundhuette.glb', house:'models/rundhuette.glb', store:'models/steinhaus.glb', barracks:'models/zahnhaus.glb', fence:'models/zaun.glb', rock:'models/monolith.glb', ore:'models/erz.glb', mono:'models/monolith.glb', cavem:'models/hoehlenmann.glb', bigtc:'models/grosse_huette.glb', tent:'models/zelt.glb', store2:'models/vorratshuette.glb', store3:'models/kornspeicher.glb', barr1:'models/festung.glb', barr2:'models/aussenposten.glb', barr3:'models/zahnhaus2.glb', w_spear:'models/speer.glb', w_axe:'models/steinaxt.glb', w_bow:'models/langbogen.glb', banner:'models/banner.glb', bank:'models/bank.glb', thron:'models/thron.glb', werkzeuge:'models/werkzeuge.glb', leiter:'models/leiter.glb', trog:'models/trog.glb', fellgestell:'models/fellgestell.glb', barrikade:'models/barrikade.glb', antelope:'models/antilope.glb', rabbit:'models/hase.glb', horse:'models/pferd.glb', cavef:'models/hoehlenfrau.glb', warrior:'models/krieger.glb', palisade:'models/zaun_knochen.glb', fire:'models/lagerfeuer.glb', tower:'models/wachturm.glb', dolphin:'models/delfin.glb', fish:'models/fisch.glb', bird:'models/vogel.glb' };
+const MODEL_FILES = { quarry:'models/steinbruch.glb', goldmine:'models/goldmine.glb', floss:'models/floss.glb', forester:'models/foerster.glb', mason:'models/steinmetz.glb', hunter:'models/jaegerhuette.glb', fisher:'models/fischerhuette.glb', pen:'models/viehgehege.glb', throne2:'models/steinthron.glb', h_bambus:'models/haus_bambus.glb', h_stroh:'models/haus_stroh.glb', h_tropen:'models/haus_tropen.glb', aurochs:'models/stier.glb', ox:'models/ochse.glb', tent2:'models/zelt2.glb', hutskull:'models/hornschaedel_huette.glb', market:'models/fellunterstand.glb', fishrack:'models/fischgestell.glb', bushes:'models/buesche.glb', blooms:'models/blumen.glb', lioness:'models/loewin.glb', lion2:'models/loewe2.glb', cheetah:'models/gepard.glb', turtle:'models/schildkroete.glb', dog1:'models/hund_schwarz.glb', dog2:'models/hund_berner.glb', dog3:'models/hund_braunweiss.glb', cat:'models/katze.glb', shark1:'models/bullenhai.glb', shark2:'models/weisser_hai.glb', sheep:'models/schaf.glb', wolf:'models/wolf.glb', lion:'models/loewe.glb', elephant:'models/elefant.glb', croc:'models/krokodil.glb', tc:'models/rundhuette.glb', house:'models/rundhuette.glb', store:'models/steinhaus.glb', barracks:'models/zahnhaus.glb', fence:'models/zaun.glb', rock:'models/monolith.glb', ore:'models/erz.glb', mono:'models/monolith.glb', cavem:'models/hoehlenmann.glb', bigtc:'models/grosse_huette.glb', tent:'models/zelt.glb', store2:'models/vorratshuette.glb', store3:'models/kornspeicher.glb', barr1:'models/festung.glb', barr2:'models/aussenposten.glb', barr3:'models/zahnhaus2.glb', w_spear:'models/speer.glb', w_axe:'models/steinaxt.glb', w_bow:'models/langbogen.glb', banner:'models/banner.glb', bank:'models/bank.glb', thron:'models/thron.glb', werkzeuge:'models/werkzeuge.glb', leiter:'models/leiter.glb', trog:'models/trog.glb', fellgestell:'models/fellgestell.glb', barrikade:'models/barrikade.glb', antelope:'models/antilope.glb', rabbit:'models/hase.glb', horse:'models/pferd.glb', cavef:'models/hoehlenfrau.glb', warrior:'models/krieger.glb', palisade:'models/zaun_knochen.glb', fire:'models/lagerfeuer.glb', tower:'models/wachturm.glb', dolphin:'models/delfin.glb', fish:'models/fisch.glb', bird:'models/vogel.glb' };
 const MODELS = {};
 let modelsReady = null;
 function parseGLB(buf){
@@ -3798,7 +3837,7 @@ function freeSpot(x,z,used){
 function addBuilding(kind, owner, x, z, done){
   const fp = footprint(kind,x,z);
   const d = BUILD[kind], col = COLORS[owner];
-  const m = kind==='tc'?makeTC(col, G.players[owner] && G.players[owner].civ, owner):kind==='house'?makeHouse(col, owner):kind==='barracks'?makeBarracks(col, owner):kind==='tower'?makeTower(col, owner):kind==='market'?makeMarket(col, owner):kind==='elder'?makeElder(col, owner):kind==='lumber'?makeLumber(col, owner):kind==='goldhut'?makeGoldhut(col, owner):kind==='forester'?makeForester(col, owner):kind==='mason'?makeMason(col, owner):kind==='hunter'?makeHunter(col, owner):kind==='fisher'?makeFisher(col, owner):kind==='pen'?makePen(col, owner):kind==='shrine'?makeShrine(col, owner):makeStore(col, owner);
+  const m = kind==='tc'?makeTC(col, G.players[owner] && G.players[owner].civ, owner):kind==='house'?makeHouse(col, owner):kind==='barracks'?makeBarracks(col, owner):kind==='tower'?makeTower(col, owner):kind==='market'?makeMarket(col, owner):kind==='elder'?makeElder(col, owner):kind==='lumber'?makeLumber(col, owner):kind==='quarry'||kind==='goldmine'?makeMine(kind):kind==='goldhut'?makeGoldhut(col, owner):kind==='forester'?makeForester(col, owner):kind==='mason'?makeMason(col, owner):kind==='hunter'?makeHunter(col, owner):kind==='fisher'?makeFisher(col, owner):kind==='pen'?makePen(col, owner):kind==='shrine'?makeShrine(col, owner):makeStore(col, owner);
   let hy = 0; for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]]) hy += getH(fp.cx+dx*d.size/2*.8, fp.cz+dz*d.size/2*.8);
   m.position.set(fp.cx, hy/5-.05, fp.cz);
   G.scene.add(m);
@@ -3944,6 +3983,7 @@ function moveTo(u,x,z){
 }
 function cmdMove(u,x,z,used){ [x,z]=freeSpot(x,z,used); u.state='move'; u.target=null; u.site=null; u.goal={x,z,tries:0}; moveTo(u,x,z); }
 function cmdGather(u,r){
+  if(r && r.mine){ if(r.mine.owner!==u.owner) return false; if(mineFull(r,u)){ if(u.owner===0 && !(G.denyT && G.t-G.denyT<2)){ G.denyT=G.t; EE.toast((r.mine.kind==='quarry'?'Steinbruch':'Goldmine')+' ist voll – höchstens '+MINE_CAP+' Arbeiter. Bau eine zweite!'); } return false; } }
   if(u.kind==='worker' && !canGather(u,r)){ denyGather(u,r); return false; }
   if(u.kind==='ox'){ cmdMove(u, r.x+1.6, r.z+1.2); return; }   // Ochse stellt sich als Sammelstelle neben den Rohstoff
   u.target=r; u.site=null; u.lastType=r.kind; u.lastSrc=srcType(r);
@@ -3953,6 +3993,7 @@ function cmdGather(u,r){
 }
 function cmdBuild(u,b){ if(u.kind==='ox') return; if(u.kind==='worker' && u.job && u.owner===0){ if(!(G.denyT && G.t-G.denyT<2)){ G.denyT=G.t; EE.toast(JOBS[u.job].pl+' bauen nicht – das machen die Bauern'); } return; } u.state='build'; u.site=b; u.target=null; moveTo(u,b.x,b.z); }
 function dropoffFor(u){
+  if(u.toStore) return storeOf(u.owner,u.x,u.z,u.carry.type);
   let best=null, bd=1e9;
   for(const o of G.units){ if(o.kind!=='ox' || o.owner!==u.owner || o.dead || o.state!=='wait' || oxLoad(o)>=OX_CAP) continue; const d=Math.hypot(o.x-u.x,o.z-u.z)-6; if(d<bd){ bd=d; best=o; } }   // Ochse in der Nähe zählt wie ein Lager
   for(const b of G.builds){ if(b.owner!==u.owner||b.built<1) continue; const d=BUILD[b.kind]; if(!d.drop||d.drop.indexOf(u.carry.type)<0) continue;
@@ -3977,7 +4018,7 @@ const JOBS = {
 // V2.55: Ausbildung – vorhandene Bauern werden umgeschult (keine neuen Leute, kein neues Haus nötig)
 const TRAIN_TIME = 8;
 const mulCost = (c,n) => { const o={}; for(const k in c) o[k]=c[k]*n; return o; };
-function freeFarmers(o, near){ const ws=G.units.filter(u=>u.owner===o && u.kind==='worker' && !u.job && !u.dead && !u.inside && !u.train && u.state!=='trade' && !u.escort && u.ageSt!=='greis');
+function freeFarmers(o, near){ const ws=G.units.filter(u=>u.owner===o && u.kind==='worker' && !u.job && !u.dead && !u.inside && !u.train && !u.fetch && !u.toStore && u.state!=='trade' && !u.escort && u.ageSt!=='greis');
   ws.sort((a,b)=>(a.state==='idle'?0:1)-(b.state==='idle'?0:1) || (near?Math.hypot(a.x-near.x,a.z-near.z)-Math.hypot(b.x-near.x,b.z-near.z):0)); return ws; }
 function startTrain(u,b,j){ if(u.carry && u.carry.amt>0){ G.players[u.owner].res[u.carry.type]+=u.carry.amt; u.carry.amt=0; }
   u.train={b, job:j, t:0}; u.state='train'; u.target=null; u.site=null; u.manual=false; u.pin=false; u.hold=false; moveTo(u,b.x,b.z); }
@@ -4002,7 +4043,7 @@ function denyGather(u, r){ if(u.owner!==0 || (G.denyT && G.t-G.denyT<2)) return;
   EE.toast(need ? jobName(u)+' kann das nicht – '+JOBS[need].pl+' bildest du in der '+BUILD[JOBS[need].b].name+' aus' : JOBS[u.job].pl+' sammeln keine Beeren – dafür sind die Bauern da'); EE.sfx('error',.6); }
 // Rohstoff in der Nähe, den diese Person sammeln darf
 function nearestFor(u, maxD){ let best=null, bd=maxD||70;
-  for(const r of G.res){ if(!r.alive||r.amt<=0) continue; if(r.deer && r.dead===false && u.job!=='jagd') continue; if(!canGatherQuiet(u,r)) continue;
+  for(const r of G.res){ if(!r.alive||r.amt<=0) continue; if(r.deer && r.dead===false && u.job!=='jagd') continue; if(!canGatherQuiet(u,r)) continue; if(r.mine && (r.mine.owner!==u.owner || mineFull(r,u))) continue;
     const d=Math.hypot(r.x-u.x,r.z-u.z); if(d<bd){ bd=d; best=r; } } return best; }
 function canGatherQuiet(u,r){ const need=jobFor(r); return (u.job||null)===need; }
 // Spezialist an die Arbeit schicken (nach Ausbildung oder „Arbeit suchen“)
@@ -4031,6 +4072,8 @@ function updatePlanter(u, dt){
 }
 const SPECIAL_BONUS = { mason:{res:'stone', f:1.2}, hunter:{res:'food', src:'tier', f:1.15}, fisher:{res:'food', src:'fisch', f:1.25} };
 const SPECIAL_INFO = {
+  quarry:{short:'Steinbruch', long:'Hier geht der Stein nie aus. Höchstens '+MINE_CAP+' Steinhauer arbeiten gleichzeitig – für mehr einen zweiten Steinbruch bauen. Den Stein bringen sie zum Steinmetz (+20 %) oder ins Lager.', stat:b=>(b.mineR?G.units.filter(u=>!u.dead&&u.target===b.mineR).length:0)+' von '+MINE_CAP+' Steinhauern arbeiten hier'},
+  goldmine:{short:'Goldmine', long:'Hier geht das Gold nie aus. Höchstens '+MINE_CAP+' Goldsucher arbeiten gleichzeitig. Das Gold bringen sie zur Goldsucherhütte oder ins Lager.', stat:b=>(b.mineR?G.units.filter(u=>!u.dead&&u.target===b.mineR).length:0)+' von '+MINE_CAP+' Goldsuchern arbeiten hier'},
   lumber:{short:'Holzfäller', long:'Bildet Holzfäller aus – nur sie fällen Bäume. Sie bringen das Holz hierher oder ins Lager.', stat:b=>'bisher '+Math.floor((b.recv&&b.recv.wood)||0)+' Holz abgegeben'},
   goldhut:{short:'Goldsucher', long:'Bildet Goldsucher aus – nur sie bauen Gold ab. Abgabe hier oder im Lager.', stat:b=>'bisher '+Math.floor((b.recv&&b.recv.gold)||0)+' Gold abgegeben'},
   forester:{short:'Förster', long:'Bildet Förster aus – jeder pflanzt rund um das Försterhaus junge Bäume (alle paar Sekunden einen). So geht dir das Holz nicht aus.', stat:b=>'bisher '+(b.planted|0)+' Bäume gepflanzt'},
@@ -4050,7 +4093,7 @@ function nextSame(u, maxD){
 }
 function nearestRes(kind,x,z,maxD,owner){
   let best=null, bd=maxD||1e9;
-  for(const r of G.res){ if(!r.alive||r.kind!==kind||r.amt<=0) continue; if(r.deer && !r.dead && kind!=='food') continue;
+  for(const r of G.res){ if(!r.alive||r.kind!==kind||r.amt<=0) continue; if(r.deer && !r.dead && kind!=='food') continue; if(r.mine && (owner==null || r.mine.owner!==owner || mineFull(r))) continue;
     const d=Math.hypot(r.x-x,r.z-z); if(d<bd){bd=d;best=r;} }
   return best;
 }
@@ -4120,6 +4163,9 @@ function updateWorker(u,dt){
   if(u.manual) updateManual(u,dt);
   else if(!u.pfWait) switch(u.state){
     case 'plant': updatePlanter(u, dt); break;
+    case 'fetch': { const P=u.fetch; if(!P || !G.piles || G.piles.indexOf(P)<0){ u.fetch=null; u.state='idle'; break; }
+      if(reach(u,P.x,P.z,1.6)){ const a=Math.min(u.fetchA||25, P.a); P.a-=a; u.carry.type=P.r; u.carry.amt=a; u.toStore=P; u.fetch=null; u.path=null; u.target=null; u.state='drop'; break; }
+      if(followPath(u,dt)) moveTo(u,P.x,P.z); break; }
     case 'train': { const T=u.train; if(!T || !T.b || T.b.dead){ u.train=null; u.state='idle'; break; }
       if(reach(u,T.b.x,T.b.z,T.b.size*.5+2)){ u.path=null; u.working=true; u.face=Math.atan2(T.b.x-u.x,T.b.z-u.z); T.t+=dt; if(T.t>=TRAIN_TIME) finishTrain(u); break; }
       if(followPath(u,dt)) moveTo(u,T.b.x,T.b.z); break; }
@@ -4208,6 +4254,7 @@ function updateWorker(u,dt){
       } else if(b.kind!=='ox' && reach(u,b.x,b.z,b.size*.5+1.1)){
         { const k=SPECIAL_BONUS[b.kind], f = k && u.carry.type===k.res && (!k.src || u.lastSrc===k.src) ? k.f : 1;   // Steinmetz, Jägerhütte, Fischerhütte
           if(f>1){ const extra=u.carry.amt*(f-1); u.carry.amt+=extra; b.bonus=(b.bonus||0)+extra; } }
+        if(u.toStore){ u.toStore.done+=u.carry.amt; u.toStore=null; }
         p.res[u.carry.type] += u.carry.amt; b.recv=b.recv||{}; b.recv[u.carry.type]=(b.recv[u.carry.type]||0)+u.carry.amt; u.carry.amt=0; u.path=null; if(G.selB===b) drawPanelSoon();
         if(u.owner===0) updateHUD();
         const r = (u.target && u.target.alive && u.target.amt>0) ? u.target : nextSame(u, 16);
@@ -4306,13 +4353,26 @@ function autoJob(u){
 }
 function removeRes(r){
   r.alive=false; G.scene.remove(r.mesh);
+  if((r.type==='stone'||r.type==='gold') && !r.mine) addVein(r.x,r.z,r.type);
   if(r.type==='tree' && !G.noFell) treeFelled(r);
   if(r.mesh.inst) batchHide(r.mesh.inst);
   if(!r.deer && !r.fish){ const k=cellIdx(r.x,r.z); if(k>=0) G.grid[k]=0; }
 }
+// V2.56: Leerer Felsen hinterlässt eine Ader im Boden – dort baut man Steinbruch bzw. Goldmine (unendlich, höchstens 20 Arbeiter)
+function addVein(x,z,type){ if((G.veins||[]).some(v=>Math.hypot(v.x-x,v.z-z)<3)) return; const g=new T.Group();
+  const disc=new T.Mesh(new T.CircleGeometry(1.7,18), new T.MeshStandardMaterial({color:type==='gold'?0x6b5a3a:0x5d5a55, roughness:1})); disc.rotation.x=-Math.PI/2; disc.position.y=.04; g.add(disc);
+  const pm=new T.MeshStandardMaterial({color:type==='gold'?0xc9a646:0x9a9890, roughness:type==='gold'?.45:.95, metalness:type==='gold'?.4:0});
+  for(let i=0;i<7;i++){ const k=new T.Mesh(new T.DodecahedronGeometry(.13+Math.random()*.12,0), pm); const a=Math.random()*6.28, rr=Math.random()*1.3; k.position.set(Math.cos(a)*rr,.06,Math.sin(a)*rr); k.rotation.set(Math.random()*3,Math.random()*3,0); g.add(k); }
+  g.position.set(x,getH(x,z),z); G.scene.add(g); (G.veins||(G.veins=[])).push({x,z,type,mesh:g}); }
+const veinAt = (x,z,type,rad=4) => (G.veins||[]).find(v=>v.type===type && !v.used && Math.hypot(v.x-x,v.z-z)<rad);
+function mineRes(b){ const type=b.kind==='quarry'?'stone':'gold';
+  const r={type, kind:type, amt:1e9, max:1e9, x:b.x, z:b.z, mesh:new T.Group(), alive:true, r:b.size*.5, mine:b, cap:MINE_CAP};
+  G.res.push(r); b.mineR=r; const v=veinAt(b.x,b.z,type,5); if(v){ v.used=b; G.scene.remove(v.mesh); } return r; }
+const mineFull = (r,u) => r && r.cap && G.units.filter(o=>o!==u && !o.dead && o.target===r && (o.state==='gather'||o.state==='drop')).length >= r.cap;
 function finishBuilding(b){
   const d = BUILD[b.kind];
   b.built=1; b.hp=d.hp; b.mesh.scale.y=1;
+  if((b.kind==='quarry'||b.kind==='goldmine') && !b.mineR) mineRes(b);
   if(b.kind==='road'){ for(const k of b.roadCells) G.road[k]=1; b.mesh.traverse(o=>{ if(o.isMesh) o.material.opacity=1; }); }
   else b.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material.transparent && o.material.opacity<.6){ o.material.opacity=1; o.material.transparent=false; } });
   if(d.pop) G.players[b.owner].popCap += popOf(b);
@@ -4624,6 +4684,7 @@ function waterPath(x0,z0,x1,z1){ const cs=4, M=90, minx=Math.min(x0,x1)-M, minz=
   const pts=[]; for(let k=s1;;k=par[k]){ pts.push({x:minx+(k%w+.5)*cs, z:minz+(((k/w)|0)+.5)*cs}); if(par[k]===k) break; }
   pts.reverse(); const out=[]; for(let i=0;i<pts.length;i+=2) out.push(pts[i]); out.push({x:x1,z:z1}); return out; }
 // freies Floß, das von seinem Platz zum eigenen Markt und von dort zum anderen Markt fahren kann
+function landCargo(o, M, bt, r, a, note){ const x=M?M.x+(bt.x-M.x)*.35:bt.x, z=M?M.z+(bt.z-M.z)*.35:bt.z; let px=x, pz=z; if(getH(px,pz)<WATER_Y+.1 && M){ px=M.x+(bt.x-M.x)*.18; pz=M.z+(bt.z-M.z)*.18; } dropPile(o, px, pz, r, a, note); }
 function raftFor(o, A, B){
   const DA=boatDock(A), DB=boatDock(B);
   if(!DA) return {err: o===0 ? 'Dein Marktplatz liegt nicht am Wasser – fürs Floß den Markt ans Ufer bauen' : 'Der Markt liegt nicht am Wasser'};
@@ -4633,7 +4694,7 @@ function raftFor(o, A, B){
   if(!bs.length) return {err:'Alle Flöße sind gerade unterwegs'};
   const key=DA.x+','+DA.z+'>'+DB.x+','+DB.z; G.wpC=G.wpC||{}; let p2=G.wpC[key]; if(p2===undefined) p2=G.wpC[key]=waterPath(DA.x,DA.z,DB.x,DB.z);
   if(!p2) return {err:'Kein Wasserweg zwischen den beiden Märkten'};
-  for(const bt of bs.slice(0,3)){ const p1=waterPath(bt.x,bt.z,DA.x,DA.z); if(p1) return {bt, p1, p2, DA, DB}; }
+  for(const bt of bs.slice(0,3)){ const p1=waterPath(bt.x,bt.z,DA.x,DA.z); if(p1) return {bt, p1, p2, DA, DB, A, B}; }
   return {err:'Kein Floß kommt zu deinem Markt'}; }
 function raftGoods(o, R){ const {from, to, give, back, kind}=o, P=G.players[from];
   if(give.a>RAFT_CAP) return {err:'Ein Floß trägt höchstens '+RAFT_CAP+' – wähle weniger'};
@@ -4653,18 +4714,62 @@ function boatPath(bt,dt){ const P=bt.path; if(!P||bt.pi>=P.length) return true; 
 function raftTrip(bt,dt){ const L=bt.tr, F=L.F, P=G.players[L.from], Q=G.players[L.to], R=RES_DE[L.give.r];
   if(!boatPath(bt,dt)) return;
   if(L.ph==='toA'){ L.ph='out'; bt.path=F.p2; bt.pi=0; bt.load=0; bt.cargo=L.give.a; return; }
-  if(L.ph==='out'){ Q.res[L.give.r]+=L.give.a; bt.cargo=0;
+  if(L.ph==='out'){ landCargo(L.to, F.B||null, bt, L.give.r, L.give.a, 'von '+cnD(P)); bt.cargo=0;
     if(L.kind==='trade' && L.from===0) EE.toast('🛶 Dein Floß ist bei '+cnD(Q)+' angekommen – es kommt mit '+RES_DE[L.back.r]+' zurück');
     else if(L.from===0){ const d=G.dip[L.to]; if(d) d.mood=Math.min(100, d.mood+Math.round(L.give.a*RES_VAL[L.give.r]/6)); tripMsg(NM(Q)+': „Vielen Dank für '+L.give.a+' '+R+'!“'); EE.sfx('fanfare',.45); }
     else if(L.to===0){ tripMsg('🛶 Ein Floß von '+cnD(P)+' hat '+L.give.a+' '+R+' gebracht'+(L.msg?' – '+L.msg:'')); EE.sfx('confirm'); }
     if(L.to===0||L.from===0) updateHUD();
     bt.path=F.p2.slice().reverse(); bt.pi=0; if(L.back && L.back.a>0){ L.ph='back'; bt.cargo=L.back.a; } else L.ph='home'; return; }
-  if(L.ph==='back'){ P.res[L.back.r]+=L.back.a; bt.cargo=0; if(L.from===0){ tripMsg('✓ Handel abgeschlossen: '+L.back.a+' '+RES_DE[L.back.r]+' sind im Lager'); EE.sfx('confirm'); updateHUD(); } L.ph='home'; }
+  if(L.ph==='back'){ landCargo(L.from, F.A||null, bt, L.back.r, L.back.a, 'aus dem Handel'); bt.cargo=0; if(L.from===0){ tripMsg('🛶 Dein Floß ist zurück – Bauern tragen '+L.back.a+' '+RES_DE[L.back.r]+' ins Lager'); EE.sfx('confirm'); } L.ph='home'; }
   if(L.ph==='home'){ const D=bt.hut.dock; const p=waterPath(bt.x,bt.z,D.x,D.z); bt.tr=null; bt.st= p ? 'ret' : 'idle'; bt.path=p; bt.pi=0; } }
 // feindliche Wachtürme schießen auf Boote in Reichweite
 function boatDefense(bt,dt){ bt.shT=(bt.shT||G.rand())-dt; if(bt.shT>0) return; bt.shT=1.8;
   for(const b of G.builds){ if(b.dead||b.built<1||!(b.kind==='tower'||b.wallT)||!hostile(bt.owner,b.owner)) continue;
     if(Math.hypot(b.x-bt.x,b.z-bt.z)<20){ shootArrow(b, bt, 7, getH(b.x,b.z)+5); sfxAt('bow',b.x,b.z,.6); break; } } }
+
+/* ---------- V2.56: Ware vom Floß kommt am Markt (am Wasser) an; Bauern des Empfängers tragen sie automatisch ins Lager (sonst ins Hauptgebäude) ---------- */
+function makePileMesh(r){ const g=new T.Group(), C={wood:0x7a5230, stone:0x8d8d88, gold:0xd8b24a, food:0xa8743a}[r]||0x9a7a50;
+  const m=new T.MeshStandardMaterial({color:C, roughness:r==='gold'?.4:.9, metalness:r==='gold'?.5:0});
+  for(let i=0;i<5;i++){ const k=r==='wood' ? new T.Mesh(new T.CylinderGeometry(.09,.09,.9,7), m) : new T.Mesh(new T.SphereGeometry(r==='food'?.2:.15,8,6), m);
+    if(r==='wood'){ k.rotation.z=Math.PI/2; k.position.set(0, .1+(i>2?.17:0), (i%3-1)*.19); } else { k.position.set((i%3-1)*.24, .14+(i>2?.2:0), (i>2?.1:0)); if(r==='food') k.scale.y=.75; }
+    k.castShadow=true; g.add(k); }
+  return g; }
+function dropPile(o, x, z, r, a, note){ const m=makePileMesh(r); m.position.set(x,getH(x,z),z); G.scene.add(m);
+  const P={owner:o, x, z, r, a, res:0, mesh:m, note, t:G.t, done:0}; (G.piles||(G.piles=[])).push(P); return P; }
+const storeOf = (o,x,z,r) => { let best=null, bd=1e9; for(const b of G.builds){ if(b.owner!==o||b.built<1||b.dead) continue; if(b.kind!=='store'&&b.kind!=='tc'&&b.kind!=='bigtc') continue; const d=Math.hypot(b.x-x,b.z-z)+(b.kind==='store'?0:40); if(d<bd){ bd=d; best=b; } } return best; };
+function updatePiles(){ if(!G.piles || !G.piles.length) return;
+  for(let i=G.piles.length-1;i>=0;i--){ const P=G.piles[i];
+    if(P.a<=0 && !G.units.some(u=>u.fetch===P && !u.dead)){ G.scene.remove(P.mesh); G.piles.splice(i,1);
+      if(P.owner===0 && P.done>0){ EE.toast('📦 '+Math.round(P.done)+' '+RES_DE[P.r]+(P.note?' '+P.note:'')+' sind jetzt im Lager'); updateHUD(); } continue; }
+    for(const u of G.units) if(u.fetch===P && (u.dead || u.state!=='fetch')) u.fetch=null;
+    P.res=G.units.reduce((t,u)=>t+(u.fetch===P?(u.fetchA||25):0),0); let need=P.a-P.res; if(need<=0) continue;
+    const fs=freeFarmers(P.owner, P).filter(u=>u.state==='idle'||Math.hypot(u.x-P.x,u.z-P.z)<90);
+    for(const u of fs){ if(need<=0) break; const amt=Math.min(25,need); need-=amt; P.res+=amt;
+      if(u.carry && u.carry.amt>0){ G.players[u.owner].res[u.carry.type]+=u.carry.amt; u.carry.amt=0; }
+      u.fetch=P; u.fetchA=amt; u.state='fetch'; u.target=null; u.site=null; moveTo(u,P.x,P.z); } } }
+
+/* ---------- V2.56: Einstieg wie ein Tutorial – zuerst Holzfäller und Steinmetz, dann wird alles frei ---------- */
+const TUT = [
+  {t:'Baue eine Holzfällerhütte', h:'Bauern antippen → Bauen → Holzfäller', ok:()=>G.builds.some(b=>b.owner===0&&b.kind==='lumber'), hi:'lumber'},
+  {t:'Bilde 3 Holzfäller aus', h:'Holzfällerhütte antippen → +1 / +5', ok:()=>jobsN('holz')>=3, wait:()=>G.builds.some(b=>b.owner===0&&b.kind==='lumber'&&b.built>=1)},
+  {t:'Baue einen Steinmetz', h:'Bauern antippen → Bauen → Steinmetz', ok:()=>G.builds.some(b=>b.owner===0&&b.kind==='mason'), hi:'mason'},
+  {t:'Bilde 3 Steinhauer aus', h:'Steinmetz antippen → +1 / +5', ok:()=>jobsN('stein')>=3, wait:()=>G.builds.some(b=>b.owner===0&&b.kind==='mason'&&b.built>=1)},
+];
+const jobsN = j => G.units.filter(u=>u.owner===0&&!u.dead&&(u.job===j||(u.train&&u.train.job===j))).length;
+const tutLocked = k => (G.tut|0)<TUT.length && k!=='lumber' && k!=='mason' && k!=='road' && !(G.builds.some(b=>b.owner===0&&b.kind==='lumber') && G.builds.some(b=>b.owner===0&&b.kind==='mason'));
+const tutHi = k => (G.tut|0)<4 && TUT[G.tut|0] && TUT[G.tut|0].hi===k;
+function updateTut(){ if(G.tut==null || G.tut>=TUT.length) { const e=$('#tut'); if(e) e.remove(); return; }
+  if(!G.tutFree && !tutLocked('house')){ G.tutFree=1; if(G.tut<TUT.length){ EE.toast('🔓 Holzfäller und Steinmetz stehen – jetzt sind alle Gebäude frei!'); drawPanelSoon(); } }
+  while(G.tut<TUT.length && TUT[G.tut].ok()){ G.tut++; EE.sfx('confirm',.5);
+    if(G.tut>=TUT.length){ EE.toast('🎉 Gut gemacht – deine Wirtschaft läuft. Jetzt baue dein Volk weiter aus!'); EE.sfx('fanfare',.5); drawPanelSoon(); const e=$('#tut'); if(e) e.remove(); return; }
+    drawPanelSoon(); }
+  let e=$('#tut'); if(!e){ e=document.createElement('div'); e.id='tut'; document.body.appendChild(e); }
+  const S=TUT[G.tut], txt=`<b>📜 Schritt ${G.tut+1}/${TUT.length}</b><span>${S.t}</span><small>${S.wait&&!S.wait()?'Warte, bis das Gebäude fertig ist …':S.h}</small><button id="tutX" aria-label="Tutorial überspringen">Überspringen</button>`;
+  if(e.dataset.k!==txt){ e.dataset.k=txt; e.innerHTML=txt; $('#tutX').onclick=()=>{ EE.click(); G.tut=TUT.length; updateTut(); drawPanelSoon(); }; }
+  // nicht über offene Fenster legen
+  const R=e.getBoundingClientRect(); let hide=false;
+  for(const q of ['#panel','#dip','#pause','#bigmap','#sos','#offer','#dSet']){ const o=$(q); if(!o || o.classList.contains('hidden') || getComputedStyle(o).display==='none') continue; const r=(o.querySelector('.dcard,.card,.pcard')||o).getBoundingClientRect(); if(r.width>2 && r.left<R.right && r.right>R.left && r.top<R.bottom+4 && r.bottom>R.top){ hide=true; break; } }
+  e.style.visibility = hide ? 'hidden' : ''; }
 function updateBoats(dt){
   if(!G.boats || !G.boats.length) return;
   for(const bt of G.boats.slice()){
@@ -4696,6 +4801,9 @@ function update(dt){
       if((!u.path || !u.path.length || pathStuck(u,w.x,w.z)) && Math.hypot(w.x-u.x,w.z-u.z)>1.5){ const p2=findPath(u.x,u.z,w.x,w.z,true); if(p2 && p2.length){ u.path=p2; u.pi=0; } } } }
   updateRegrow(dt);
   updateBoats(dt);
+  G.tutT=(G.tutT||0)-dt; if(G.tutT<0){ G.tutT=.25; updateTut(); }
+  G.mineT=(G.mineT||0)-dt; if(G.mineT<0){ G.mineT=2; for(const b of G.builds) if((b.kind==='quarry'||b.kind==='goldmine') && b.built>=1 && !b.dead && !b.mineR) mineRes(b); }
+  G.pileT=(G.pileT||0)-dt; if(G.pileT<0){ G.pileT=1.5; updatePiles(); }
   G.trT=(G.trT||0)-dt; if(G.trT<0){ G.trT=1; for(const u of G.units) if(u.train && !u.dead && u.state!=='train'){ if(!u.train.b||u.train.b.dead) u.train=null; else if(u.state==='idle'){ u.state='train'; moveTo(u,u.train.b.x,u.train.b.z); } } }
   // Musik: bei Kämpfen „Valley of the War Horns“, 20 s nach dem letzten Treffer wieder ruhige Lieder
   { const war = G.fightT!=null && G.t-G.fightT<20; if(war!==!!G.warMusic && !G.inMenu){ G.warMusic=war; EE.music(war?'war':'calm'); } }
@@ -5136,6 +5244,7 @@ function pcCommandAt(sx,sy){
   const mine=G.sel.filter(u=>u.owner===0); if(!mine.length) return;
   const hit=pickAt(sx,sy);
   if(hit && hit.u && hit.u.owner===0){ formationMove(mine, hit.u.x, hit.u.z); marker(hit.u.x,hit.u.z,0x7cff7c); return; }
+  if(hit && hit.b && hit.b.owner===0 && hit.b.mineR && hit.b.mineR.alive && mine.some(u=>u.kind==='worker')){ mine.filter(u=>u.kind==='worker').forEach(u=>cmdGather(u,hit.b.mineR)); marker(hit.b.x,hit.b.z,0xffffff); return; }
   if(hit && hit.b && hit.b.owner===0 && hit.b.built>=1 && hit.b.hp>=BUILD[hit.b.kind].hp && !BUILD[hit.b.kind].drop && hit.b.kind!=='tower'){ const g=groundAt(sx,sy); if(g){ formationMove(mine,g.x,g.z); marker(g.x,g.z,0x7cff7c); } return; }
   const keep=G.sel.slice(); lastTap={t:0,u:null}; tapAt(sx,sy); if(G.sel.length!==keep.length) select(keep,null);
 }
@@ -5316,6 +5425,7 @@ function tapAt(sx,sy){
       ss.slice(0,free).forEach(u=>cmdGarrison(u,hit.b)); marker(hit.b.x,hit.b.z,0xffffff); EE.vib(10);
       EE.toast(Math.min(free,ss.length)+' Krieger '+(Math.min(free,ss.length)>1?'gehen':'geht')+' in den Wachturm'+(ss.length>free?' (voll)':'')); return; }
     if(hit && hit.b && hit.b.owner===0 && (hit.b.built<1 || hit.b.hp<BUILD[hit.b.kind].hp)){ const bs=mine.filter(u=>u.kind==='worker'); if(!bs.length){ EE.toast('Nur Bauern können bauen'); return; } bs.forEach(u=>cmdBuild(u,hit.b)); iconMarker(hit.b,'hammer'); if(bs.length>1) EE.toast(bs.length+' Bauern '+(hit.b.built<1?'bauen':'reparieren')+' zusammen – das geht schneller'); marker(hit.b.x,hit.b.z,0xffd24a); EE.vib(10); drawPanel(); return; }
+    if(hit && hit.b && hit.b.owner===0 && hit.b.mineR && hit.b.mineR.alive){ const ws=mine.filter(u=>u.kind==='worker'); let n=0; ws.forEach(u=>{ if(cmdGather(u,hit.b.mineR)!==false) n++; }); if(n){ marker(hit.b.x,hit.b.z,0xffffff); EE.vib(10); } return; }
     if(hit && hit.b && hit.b.owner===0 && BUILD[hit.b.kind].drop){ mine.forEach(u=>{ if(u.carry.amt>0 && u.state!=='trade'){u.state='drop';u.path=null;} }); marker(hit.b.x,hit.b.z,0xffffff); return; }
     if(hit && hit.b && hit.b.owner!==0){ if(hostile(0,hit.b.owner)){ mine.forEach(u=>(u.auto=u.seek=u.hold=false,u.post=null,u.pin&&setPin(u,false),0)||cmdAttack(u,hit.b)); marker(hit.b.x,hit.b.z,0xff4444); EE.vib(12); }
       else EE.toast('Ihr habt keinen Krieg mit '+cn(G.players[hit.b.owner],1)); return; }
@@ -5752,6 +5862,8 @@ function claimRegion(b){ const id=regionAt(b.x,b.z); if(id>=0){ G.reg.owner.set(
 function releaseRegion(b){ const id=b.region; if(id==null||id<0) return; if(!G.builds.some(o=>o!==b && o.kind==='tc' && o.built>=1 && o.region===id && o.owner===b.owner)) G.reg.owner.delete(id); }
 function terrCheck(owner, kind, x, z){
   if(kind==='road') return null;
+  if(kind==='quarry' && !veinAt(x,z,'stone')) return 'Steinbruch nur auf einer leeren Steinader (wo ein Felsen abgebaut wurde)';
+  if(kind==='goldmine' && !veinAt(x,z,'gold')) return 'Goldmine nur auf einer leeren Goldader (wo Gold abgebaut wurde)';
   const id=regionAt(x,z), o=regOwner(id);
   if(kind==='tc'){
     if(id<0) return 'Hier kann man kein Gebiet gründen';
@@ -5942,7 +6054,7 @@ function validPlace(kind,x,z,owner){
 }
 function startPlace(kind){
   const col = COLORS[0];
-  const ghost = kind==='house'?makeHouse(col,0):kind==='barracks'?makeBarracks(col,0):kind==='tower'?makeTower(col,0):kind==='market'?makeMarket(col,0):kind==='elder'?makeElder(col,0):kind==='lumber'?makeLumber(col,0) : kind==='goldhut'?makeGoldhut(col,0) : kind==='forester'?makeForester(col,0):kind==='mason'?makeMason(col,0):kind==='hunter'?makeHunter(col,0):kind==='fisher'?makeFisher(col,0):kind==='pen'?makePen(col,0):kind==='shrine'?makeShrine(col,0):makeStore(col,0);
+  const ghost = kind==='house'?makeHouse(col,0):kind==='barracks'?makeBarracks(col,0):kind==='tower'?makeTower(col,0):kind==='market'?makeMarket(col,0):kind==='elder'?makeElder(col,0):kind==='lumber'?makeLumber(col,0) : kind==='quarry'||kind==='goldmine'?makeMine(kind) : kind==='goldhut'?makeGoldhut(col,0) : kind==='forester'?makeForester(col,0):kind==='mason'?makeMason(col,0):kind==='hunter'?makeHunter(col,0):kind==='fisher'?makeFisher(col,0):kind==='pen'?makePen(col,0):kind==='shrine'?makeShrine(col,0):makeStore(col,0);
   ghost.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.6; o.castShadow=false; } });
   const pad = new T.Mesh(new T.PlaneGeometry(BUILD[kind].size,BUILD[kind].size), new T.MeshBasicMaterial({color:0x44ff66, transparent:true, opacity:.4, depthWrite:false}));
   pad.rotation.x=-Math.PI/2; G.scene.add(ghost); G.scene.add(pad);
@@ -6004,5 +6116,5 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
