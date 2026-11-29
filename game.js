@@ -222,7 +222,7 @@ function saveGame(){
       dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0)}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
         q:(b.queue||[]).length?b.queue.slice():undefined, rk:b.rk||undefined, rp:b.rk?r1(b.rp||0):undefined, w:b.wallId||undefined, seg:b.seg||undefined, bt:boatsOf(b)||undefined})),
-      units:G.units.filter(u=>!u.dead).map(u=>({j:u.job||undefined, i:u.inside&&!u.inside.dead?liveB.indexOf(u.inside):undefined, sl:u.inside?u.slot:undefined, k:u.kind, o:u.owner, x:r1(u.x), z:r1(u.z), hp:Math.round(u.hp), c:u.carry&&u.carry.amt?[u.carry.type,u.carry.amt]:undefined, sx:u.sex, au:u.auto?1:undefined, sk:u.seek?1:undefined, ht:u.inHut?Math.round(u.hutT):undefined, ag:u.age!=null?Math.round(u.age):undefined, dz:u.dieAt!=null?Math.round(u.dieAt):undefined, pn:u.pin?1:undefined, hd:u.hold?1:undefined, ps:u.post?[r1(u.post.x),r1(u.post.z)]:undefined, lt:u.lastType||undefined, g:u.kind==='kid'?[u.stage,Math.round(u.grow)]:undefined})),
+      units:G.units.filter(u=>!u.dead).map(u=>({j:u.job||(u.train&&u.train.job)||undefined, i:u.inside&&!u.inside.dead?liveB.indexOf(u.inside):undefined, sl:u.inside?u.slot:undefined, k:u.kind, o:u.owner, x:r1(u.x), z:r1(u.z), hp:Math.round(u.hp), c:u.carry&&u.carry.amt?[u.carry.type,u.carry.amt]:undefined, sx:u.sex, au:u.auto?1:undefined, sk:u.seek?1:undefined, ht:u.inHut?Math.round(u.hutT):undefined, ag:u.age!=null?Math.round(u.age):undefined, dz:u.dieAt!=null?Math.round(u.dieAt):undefined, pn:u.pin?1:undefined, hd:u.hold?1:undefined, ps:u.post?[r1(u.post.x),r1(u.post.z)]:undefined, lt:u.lastType||undefined, g:u.kind==='kid'?[u.stage,Math.round(u.grow)]:undefined})),
       cam:{x:r1(G.camS.x), z:r1(G.camS.z), d:r1(G.camS.dist), y:r1(G.camS.yaw)} };
     localStorage.setItem(SAVE_KEY, JSON.stringify(sv));
   }catch(e){ console.warn('Speichern fehlgeschlagen', e); }
@@ -312,7 +312,7 @@ function buildUI(){
     <button class="hb sosb hidden" id="bSOS" aria-label="Notruf an Verbündete"><img class="ic" src="ui/ic_sos.png" alt=""></button>
     <button class="hb" id="bTech" aria-label="Forschung"><img class="ic" src="ui/ic_forschung.png" alt=""></button>
     <button class="hb" id="bDip" aria-label="Diplomatie"><img class="ic" src="ui/ic_diplomatie.png" alt=""></button>
-    <button class="hb" id="bPause" aria-label="Menü"><img class="ic" src="ui/ic_menue.png" alt=""></button>
+    <button class="hb" id="bPause" aria-label="Einstellungen"><svg class="ic" viewBox="0 0 48 48" style="width:72%;height:72%"><defs><radialGradient id="gG" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#f3dcae"/><stop offset=".6" stop-color="#c9a26a"/><stop offset="1" stop-color="#7a5a32"/></radialGradient></defs><path fill="url(#gG)" stroke="#3a2a16" stroke-width="1.6" d="M27.6 4h-7.2l-1.2 5.3a15.5 15.5 0 0 0-4 2.3l-5.2-1.6-3.6 6.2 4 3.7a15.6 15.6 0 0 0 0 4.6l-4 3.7 3.6 6.2 5.2-1.6a15.5 15.5 0 0 0 4 2.3l1.2 5.3h7.2l1.2-5.3a15.5 15.5 0 0 0 4-2.3l5.2 1.6 3.6-6.2-4-3.7a15.6 15.6 0 0 0 0-4.6l4-3.7-3.6-6.2-5.2 1.6a15.5 15.5 0 0 0-4-2.3zM24 17a7 7 0 1 1 0 14 7 7 0 0 1 0-14z"/></svg></button>
   </div>
   <canvas id="mini" width="150" height="150"></canvas>
   <div id="kinds"></div>
@@ -424,7 +424,10 @@ function drawPanel(){
     if(b.owner===0 && homeCap(b)) h += `<div class="info"><small>${residentsTxt(b)}</small></div>`;
     { const I=SPECIAL_INFO[b.kind]; if(I && b.owner===0) h += `<div class="info fn"><small>${I.long}</small>${b.built>=1?`<small class="st">✦ ${I.stat(b)}</small>`:''}</div>`; }
     { const j=JOB_OF_B[b.kind]; if(j && b.owner===0 && b.built>=1){ const J=JOBS[j], have=G.units.filter(u=>u.owner===0 && !u.dead && u.kind==='worker' && u.job===j).length, q=b.queue.length;
-      h += `<button class="ab" data-a="j-${j}"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>${J.name}<span class="ac">${costText(J.cost)}</span>${q?'<i class="q">'+q+'</i>':''}</button>`;
+      const tr=G.units.filter(u=>u.owner===0 && !u.dead && u.train && u.train.b===b).length, free=freeFarmers(0).length;
+      h += `<div class="info"><small>🎓 Bauern umschulen – die Bevölkerung bleibt gleich · ${free} freie Bauern${tr?' · '+tr+' in Ausbildung':''}</small></div>`;
+      for(const n of [1,5,10]) h += `<button class="ab${free<1?' off':''}" data-a="cv-${j}-${n}"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>+${n} ${n===1?J.name:J.pl}<span class="ac">${costText(mulCost(J.cost,n))}</span></button>`;
+      if(have) h += `<button class="ab tool" data-a="unjob-${j}"><span class="ai"><img class="ic" src="ui/ic_bauer.png" alt=""></span>1 zurück zum Bauern<span class="ac">kostenlos</span></button>`;
       h += `<button class="ab tool" data-a="jsel-${j}"><span class="ai">${ICON.pop}</span>Alle ${J.pl}<span class="ac">${have}</span></button>`;
       if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? `<button class="ab" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="ac">${costText(BOAT.cost)}</span>${qb?'<i class="q">'+qb+'</i>':''}</button><div class="info"><small>🛶 ${nb} ${nb===1?'Floß fischt':'Flöße fischen'} draußen auf dem Wasser · bringen je ${BOAT.cap} Fisch</small></div>` : `<div class="info"><small>🛶 Kein Wasser in der Nähe – für ein Floß die Hütte ans Ufer bauen</small></div>`; }
       if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(qk==='boat'?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } } }
@@ -827,13 +830,14 @@ function shootArrow(u,t,dmg,yStart){
 }
 function updateArrows(dt){
   for(let i=arrows.length-1;i>=0;i--){ const a=arrows[i]; a.k += dt*22/a.len;
-    const tx=a.t.x, tz=a.t.z, ty=getH(tx,tz)+(a.t.size?1.2:1.0), k=Math.min(1,a.k);
+    const tx=a.t.x, tz=a.t.z, ty=a.t.boat?WATER_Y+.6:getH(tx,tz)+(a.t.size?1.2:1.0), k=Math.min(1,a.k);
     a.g.position.set(lerp(a.x0,tx,k), lerp(a.y0,ty,k)+Math.sin(k*Math.PI)*a.len*.12, lerp(a.z0,tz,k));
     a.g.lookAt(tx, ty, tz);
     if(a.k>=1){ G.scene.remove(a.g); arrows.splice(i,1); if(alive(a.t)) damage(a.t, a.dmg, a.src); }
   }
 }
 function damage(t, dmg, src){
+  if(t.boat){ boatHit(t, dmg, src); return; }
   if(t.deer){ animalHit(t, dmg, src); return; }
   if(t.inside && t.inside.kind==='tower' && alive(t.inside)){ t=t.inside; dmg*=.35; }
   if(t.owner===0 || (src && src.owner===0)) G.fightT=G.t;   // Kampf mit uns: Kriegsmusik
@@ -1178,6 +1182,16 @@ function action(a){
     if(b.queue.length>=5){ EE.toast('Warteschlange voll'); return; }
     if(!canPay(p,J.cost)){ EE.toast('Nicht genug Rohstoffe'); EE.sfx('error'); return; }
     pay(p,J.cost); b.queue.push('j-'+j); EE.vib(15); updateHUD();
+  } else if(a.startsWith('cv-')){ const [,j,ns]=a.split('-'), b=G.selB, J=JOBS[j]; if(!b || !J) return;
+    const fs=freeFarmers(0, b); if(!fs.length){ EE.toast('Keine freien Bauern – alle sind schon Spezialisten oder unterwegs'); EE.sfx('error',.6); return; }
+    let n=Math.min(+ns, fs.length); while(n>0 && !canPay(p,mulCost(J.cost,n))) n--;
+    if(n<1){ EE.toast('Nicht genug Rohstoffe für die Ausbildung'); EE.sfx('error'); return; }
+    pay(p,mulCost(J.cost,n)); for(const u of fs.slice(0,n)) startTrain(u,b,j);
+    EE.toast('🎓 '+n+' '+(n===1?'Bauer geht':'Bauern gehen')+' zur Ausbildung als '+(n===1?J.name:J.pl)+(n<+ns?' (mehr freie Bauern hast du nicht)':'')); EE.vib(15); updateHUD(); drawPanel();
+  } else if(a.startsWith('unjob-')){ const j=a.slice(6), b=G.selB, us=G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && u.kind==='worker' && u.job===j && !u.train);
+    if(!us.length) return; us.sort((x,y)=>Math.hypot(x.x-b.x,x.z-b.z)-Math.hypot(y.x-b.x,y.z-b.z)); const u=us[0];
+    u.job=null; u.auto=true; if(u.mesh.weapon){ if(u.mesh.weapon.parent) u.mesh.weapon.parent.remove(u.mesh.weapon); u.mesh.weapon=null; u.mesh.bowInHand=undefined; if(u.mesh.club) u.mesh.club.visible=true; }
+    u.state='idle'; u.target=null; autoJob(u); EE.toast('1 '+JOBS[j].name+' ist wieder Bauer'); updateHUD(); drawPanel();
   } else if(a==='boat'){ const b=G.selB; if(!b || b.kind!=='fisher') return; if(!boatDock(b)){ EE.toast('Kein Wasser in der Nähe'); return; }
     if(b.queue.length>=5){ EE.toast('Warteschlange voll'); return; }
     if(!canPay(p,BOAT.cost)){ EE.toast('Nicht genug Holz'); EE.sfx('error'); return; }
@@ -1320,7 +1334,7 @@ function tradeRoute(from, to, soft){
   const P=G.players[from], Q=G.players[to];
   if(!A) return {err: from===0 ? 'Du brauchst zuerst einen Marktplatz – nur von Markt zu Markt kann gehandelt werden' : NM(P)+' '+cv(P,'hat','haben')+' noch keinen Marktplatz'};
   if(!B) return {err: to===0 ? 'Du brauchst zuerst einen Marktplatz – nur von Markt zu Markt kann gehandelt werden' : NM(Q)+' '+cv(Q,'hat','haben')+' noch keinen Marktplatz'};
-  if(landId(A.x,A.z)!==landId(B.x,B.z)) return {err:'Kein Landweg – das Meer liegt dazwischen. Seehandel gibt es ab der Antike.'};
+  if(landId(A.x,A.z)!==landId(B.x,B.z)) return {err:'Kein Landweg – übers Wasser geht nur das Floß (höchstens '+RAFT_CAP+')', A, B, sea:true};
   return {A,B}; }
 function carriersFor(o, n, A){
   const ws=G.units.filter(u=>u.owner===o && u.kind==='worker' && !u.dead && !u.inside && u.state!=='trade' && !u.manual && !u.homeless && u.ageSt!=='greis');
@@ -1339,7 +1353,9 @@ function routeDanger(o, A, B){ const L=Math.hypot(B.x-A.x,B.z-A.z), n=Math.max(2
   return k; }
 // Ware losschicken: give = {r,a} geht hin, back = {r,a} kommt zurück (Handel). Liefert {n} oder {err}
 function sendGoods(o){
-  const {from, to, give, back, kind} = o, cap=tport().cap, R=tradeRoute(from, to, kind==='offer'); if(R.err) return R;
+  const {from, to, give, back, kind} = o, cap=tport().cap, R=tradeRoute(from, to, kind==='offer');
+  if((o.via==='raft' || R.sea) && R.A && R.B) return raftGoods(o, R);
+  if(R.err) return R;
   const P=G.players[from], Q=G.players[to];
   if(give.r==='gold' && tport().goldInstant){ P.res.gold-=give.a; Q.res.gold+=give.a; return {n:0, instant:true}; }
   const n=carriersNeeded(give.a), ws=carriersFor(from, n, R.A);
@@ -1413,8 +1429,9 @@ function dipMsg(t){ const U=G.dipUI; if(U) U.msg={t, ok:!/nicht|nur |kein|lehn|z
 function sendTribute(i, res, amt){
   const me=G.players[0], p=G.players[i]; EE.click();
   if(me.res[res]<amt){ dipMsg('Nicht genug '+RES_DE[res]); EE.sfx('error'); return; }
-  const S=sendGoods({from:0, to:i, give:{r:res,a:amt}, kind:'gift', escort:G.dipUI.esc|0});
+  const S=sendGoods({from:0, to:i, give:{r:res,a:amt}, kind:'gift', escort:G.dipUI.esc|0, via:G.dipUI.via});
   if(S.err){ dipMsg(S.err); EE.sfx('error'); return; }
+  if(S.raft){ dipMsg('🛶 Ein Floß bringt '+amt+' '+RES_DE[res]+' übers Wasser zum Markt bei '+cnD(p)); EE.sfx('confirm'); updateHUD(); renderDip(); return; }
   dipMsg('📦 '+S.n+' '+(S.n===1?tport().one:tport().who)+' '+(S.n===1?'bringt':'bringen')+' '+amt+' '+RES_DE[res]+' zum Markt bei '+cnD(p)+(S.T&&S.T.escorts.length?' · 🛡️ '+S.T.escorts.length+' Krieger begleiten sie':'')); EE.sfx('confirm');
   updateHUD(); renderDip();
 }
@@ -1463,9 +1480,10 @@ function doTrade(i, give, get, amt){
   const q = tradeQuote(i,give,get,amt);
   if(me.res[give]<amt){ dipMsg('Nicht genug '+RES_DE[give]); EE.sfx('error'); return; }
   if(p.res[get]<q){ dipMsg(CN(p)+' '+cv(p,'hat','haben')+' nur '+Math.floor(p.res[get])+' '+RES_DE[get]); EE.sfx('error'); return; }
-  const S=sendGoods({from:0, to:i, give:{r:give,a:amt}, back:{r:get,a:q}, kind:'trade', escort:G.dipUI.esc|0});
+  const S=sendGoods({from:0, to:i, give:{r:give,a:amt}, back:{r:get,a:q}, kind:'trade', escort:G.dipUI.esc|0, via:G.dipUI.via});
   if(S.err){ dipMsg(S.err); EE.sfx('error'); return; }
   d.mood=Math.min(100,d.mood+2);
+  if(S.raft){ dipMsg('🛶 Ein Floß bringt '+amt+' '+RES_DE[give]+' übers Wasser zu '+cnD(p)+' – zurück kommen '+q+' '+RES_DE[get]); EE.sfx('confirm'); updateHUD(); renderDip(); return; }
   dipMsg('📦 '+S.n+' '+(S.n===1?tport().one:tport().who)+' '+(S.n===1?'trägt':'tragen')+' '+amt+' '+RES_DE[give]+' zum Markt bei '+cnD(p)+' – zurück kommen '+q+' '+RES_DE[get]+(S.T&&S.T.escorts.length?' · 🛡️ '+S.T.escorts.length+' Krieger begleiten sie':'')); EE.sfx('confirm');
   updateHUD(); renderDip();
 }
@@ -1485,14 +1503,19 @@ function renderDip(){
   const civBtns = (onlyPeace)=> G.players.slice(1).map(p=>`<button class="dciv${U.who===p.id?' on':''}${onlyPeace&&G.dip[p.id].state==='enemy'?' off':''}" data-w="${p.id}"><i style="background:${col(p.id)}"></i>${NM(p)}</button>`).join('');
   const resBtns = (k)=> RES.map(r=>`<button class="dres${U[k]===r?' on':''}" data-${k}="${r}">${ICON[r]}<span>${RES_DE[r]}</span></button>`).join('');
   const have = Math.floor(me.res[U.give]||0), needPay = U.tab==='trade' || U.tab==='trib';
-  const amtBtns = [25,50,100,250,500].map(a=>`<button class="damt${U.amt===a?' on':''}${needPay&&a>have?' off':''}" data-amt="${a}">${a}</button>`).join('')
-    + `<button class="damt${U.amt===-1?' on':''}${needPay&&have<1?' off':''}" data-amt="-1">Alles (${have})</button>`;
+  const RT0 = (U.tab==='trade'||U.tab==='trib') ? tradeRoute(0, U.who) : {}, rafts=(G.boats||[]).filter(b=>b.owner===0).length;
+  if(RT0.sea) U.via='raft'; if(U.via==='raft' && !rafts && !RT0.sea) U.via='feet';
+  const RAFTU = U.via==='raft'; if(RAFTU && (U.amt>RAFT_CAP || U.amt===-1)) U.amt=RAFT_CAP;
+  const amtBtns = (RAFTU?[10,20,30]:[25,50,100,250,500]).map(a=>`<button class="damt${U.amt===a?' on':''}${needPay&&a>have?' off':''}" data-amt="${a}">${a}</button>`).join('')
+    + (RAFTU ? '' : `<button class="damt${U.amt===-1?' on':''}${needPay&&have<1?' off':''}" data-amt="-1">Alles (${have})</button>`);
   const A = U.amt===-1 ? have : U.amt;   // tatsächliche Menge
-  const RT = (U.tab==='trade'||U.tab==='trib') ? tradeRoute(0, U.who) : {}, nT=carriersNeeded(A), freeW = RT.A ? carriersFor(0,999,RT.A).length : 0;
+  const RT = RT0, nT=RAFTU?0:carriersNeeded(A), freeW = RT.A ? carriersFor(0,999,RT.A).length : 0;
+  const RF = RAFTU && RT.A ? raftFor(0, RT.A, RT.B) : null;
+  const viaRow = (U.tab==='trade'||U.tab==='trib') && RT.A && (rafts || RT.sea) ? `<div class="desc"><span>Transport</span>${RT.sea?'':`<button class="damt${!RAFTU?' on':''}" data-via="feet">🧺 Bauern</button>`}<button class="damt${RAFTU?' on':''}${rafts?'':' off'}" data-via="raft">🛶 Floß · max ${RAFT_CAP}</button></div>` : '';
   const trips = tripsOf(0).length;
   const fs = RT.A ? freeSoldiers(0).length : 0, dang = RT.A ? routeDanger(0, RT.A, RT.B) : 0; if(U.esc==null) U.esc=0;
   const escRow = RT.A ? `<div class="desc"><span><img class="icl" src="ui/ic_begleitschutz.png" alt="">Begleitschutz</span>${[0,2,5,99].map(v=>`<button class="damt${U.esc===v?' on':''}${v>0&&v!==99&&v>fs?' off':''}" data-esc="${v}">${v===0?'keiner':v===99?'alle ('+fs+')':v}</button>`).join('')}${dang?'<b class="dang">⚠️ Gefährlicher Weg – Feinde nahe der Strecke</b>':''}</div>` : '';
-  const route = RT.err ? `<div class="dwarn">🏪 ${RT.err}</div>` : (U.tab==='trade'||U.tab==='trib') ? `<div class="dcar${nT>freeW?' miss':''}"><img class="icl" src="ui/ic_traeger.png" alt=""> ${nT} ${nT===1?'Bauer trägt':'Bauern tragen'} die Ware von Markt zu Markt${nT>freeW?' – du hast nur '+freeW+' freie':''}${trips?' · '+trips+' Lieferung'+(trips>1?'en':'')+' unterwegs':''}</div>${escRow}` : '';
+  const route = RAFTU && RT.A ? viaRow+(RF.err?`<div class="dwarn">🛶 ${RF.err}</div>`:`<div class="dcar"><img class="icl" src="ui/ic_einbaum.png" alt=""> Ein Floß bringt die Ware übers Wasser (höchstens ${RAFT_CAP}) – feindliche Wachtürme an der Küste schießen darauf</div>`) : RT.err ? `<div class="dwarn">🏪 ${RT.err}</div>` : (U.tab==='trade'||U.tab==='trib') ? viaRow+ `<div class="dcar${nT>freeW?' miss':''}"><img class="icl" src="ui/ic_traeger.png" alt=""> ${nT} ${nT===1?'Bauer trägt':'Bauern tragen'} die Ware von Markt zu Markt${nT>freeW?' – du hast nur '+freeW+' freie':''}${trips?' · '+trips+' Lieferung'+(trips>1?'en':'')+' unterwegs':''}</div>${escRow}` : '';
   let h='';
   if(U.tab==='rel'){
     const B=U.bribe;
@@ -1528,7 +1551,7 @@ function renderDip(){
       <div class="dlab">Rohstoff</div><div class="dline">${resBtns('give')}</div>
       <div class="dlab">Menge</div><div class="dline">${amtBtns}</div>
       ${route}<div class="deal">Du hast ${Math.floor(me.res[U.give])} ${RES_DE[U.give]} · ${NM(p)}: ${moodTxt(G.dip[U.who].mood)}, ${GEN_DE(genOf(U.who))}
-      <button class="btn small" id="dAsk">Bitten</button><button class="btn small" id="dDemand">Fordern</button><button class="btn main small" id="dSend"${A<1||A>have||RT.err||nT>freeW?' disabled':''}>Schenken</button></div>`;
+      <button class="btn small" id="dAsk">Bitten</button><button class="btn small" id="dDemand">Fordern</button><button class="btn main small" id="dSend"${A<1||A>have||(RAFTU?(!RT.A||RF.err):(RT.err||nT>freeW))?' disabled':''}>Schenken</button></div>`;
   }
   const M=U.msg; if(M && performance.now()-M.at<6000) h = `<div class="dmsg ${M.ok?'ok':'bad'}">${M.ok?'✓':'✕'} ${M.t}</div>` + h;
   el.innerHTML=h; el.parentElement.classList.toggle('many', G.players.length>10);
@@ -1537,6 +1560,7 @@ function renderDip(){
   el.querySelectorAll('[data-give]').forEach(b=>b.onclick=()=>{ EE.click(); U.give=b.dataset.give; renderDip(); });
   el.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>{ EE.click(); U.get=b.dataset.get; renderDip(); });
   el.querySelectorAll('[data-amt]').forEach(b=>b.onclick=()=>{ EE.click(); U.amt=+b.dataset.amt; renderDip(); });
+  el.querySelectorAll('[data-via]').forEach(b=>b.onclick=()=>{ EE.click(); U.via=b.dataset.via; renderDip(); });
   el.querySelectorAll('[data-esc]').forEach(b=>b.onclick=()=>{ EE.click(); U.esc=+b.dataset.esc; renderDip(); });
   const t=$('#dTrade'); if(t) t.onclick=()=>doTrade(U.who,U.give,U.get,A);
   const s=$('#dSend'); if(s) s.onclick=()=>sendTribute(U.who,U.give,A);
@@ -3943,13 +3967,24 @@ function dropoffFor(u){
    Holz, Stein, Gold, Jagd, Fischen und Bäumepflanzen machen nur Spezialisten aus ihren Gebäuden.
    ============================================================ */
 const JOBS = {
-  holz: {name:'Holzfäller',  pl:'Holzfäller',  b:'lumber',   res:'wood',  cost:{food:50}},
-  stein:{name:'Steinhauer',  pl:'Steinhauer',  b:'mason',    res:'stone', cost:{food:50}},
-  gold: {name:'Goldsucher',  pl:'Goldsucher',  b:'goldhut',  res:'gold',  cost:{food:60}},
-  jagd: {name:'Jäger',       pl:'Jäger',       b:'hunter',   res:'food', src:'tier',  cost:{food:60}},
-  fisch:{name:'Fischer',     pl:'Fischer',     b:'fisher',   res:'food', src:'fisch', cost:{food:50}},
-  forst:{name:'Förster',     pl:'Förster',     b:'forester', res:null,  cost:{food:50}},
+  holz: {name:'Holzfäller',  pl:'Holzfäller',  b:'lumber',   res:'wood',  cost:{wood:10}},
+  stein:{name:'Steinhauer',  pl:'Steinhauer',  b:'mason',    res:'stone', cost:{wood:15}},
+  gold: {name:'Goldsucher',  pl:'Goldsucher',  b:'goldhut',  res:'gold',  cost:{wood:15}},
+  jagd: {name:'Jäger',       pl:'Jäger',       b:'hunter',   res:'food', src:'tier',  cost:{wood:20}},
+  fisch:{name:'Fischer',     pl:'Fischer',     b:'fisher',   res:'food', src:'fisch', cost:{wood:10}},
+  forst:{name:'Förster',     pl:'Förster',     b:'forester', res:null,  cost:{food:20}},
 };
+// V2.55: Ausbildung – vorhandene Bauern werden umgeschult (keine neuen Leute, kein neues Haus nötig)
+const TRAIN_TIME = 8;
+const mulCost = (c,n) => { const o={}; for(const k in c) o[k]=c[k]*n; return o; };
+function freeFarmers(o, near){ const ws=G.units.filter(u=>u.owner===o && u.kind==='worker' && !u.job && !u.dead && !u.inside && !u.train && u.state!=='trade' && !u.escort && u.ageSt!=='greis');
+  ws.sort((a,b)=>(a.state==='idle'?0:1)-(b.state==='idle'?0:1) || (near?Math.hypot(a.x-near.x,a.z-near.z)-Math.hypot(b.x-near.x,b.z-near.z):0)); return ws; }
+function startTrain(u,b,j){ if(u.carry && u.carry.amt>0){ G.players[u.owner].res[u.carry.type]+=u.carry.amt; u.carry.amt=0; }
+  u.train={b, job:j, t:0}; u.state='train'; u.target=null; u.site=null; u.manual=false; u.pin=false; u.hold=false; moveTo(u,b.x,b.z); }
+function finishTrain(u){ const T=u.train, j=T.job; u.train=null; u.job=j; u.home=T.b; u.auto=true; u.state='idle'; u.working=false;
+  if(j==='jagd') attachWeapon(u.mesh,'bow');
+  if(u.owner===0){ EE.sfx('trained',.6); const n=G.units.filter(v=>v.owner===0&&!v.dead&&v.train&&v.train.b===T.b).length; if(!n) EE.toast('🎓 '+JOBS[j].name+' ausgebildet – '+(j==='forst'?'pflanzt Bäume':'geht an die Arbeit')); if(G.selB===T.b) drawPanelSoon(); }
+  jobWork(u); }
 const JOB_IC = {holz:'holzfaeller', stein:'steinhauer', gold:'goldsucher', jagd:'jaeger', fisch:'fischer', forst:'foerster'};
 const JOB_OF_B = {}; for(const k in JOBS) JOB_OF_B[JOBS[k].b]=k;
 const jobName = u => u.kind==='worker' ? (u.job ? JOBS[u.job].name : 'Bauer') : (UNIT[u.kind]?UNIT[u.kind].name:'');
@@ -4085,6 +4120,9 @@ function updateWorker(u,dt){
   if(u.manual) updateManual(u,dt);
   else if(!u.pfWait) switch(u.state){
     case 'plant': updatePlanter(u, dt); break;
+    case 'train': { const T=u.train; if(!T || !T.b || T.b.dead){ u.train=null; u.state='idle'; break; }
+      if(reach(u,T.b.x,T.b.z,T.b.size*.5+2)){ u.path=null; u.working=true; u.face=Math.atan2(T.b.x-u.x,T.b.z-u.z); T.t+=dt; if(T.t>=TRAIN_TIME) finishTrain(u); break; }
+      if(followPath(u,dt)) moveTo(u,T.b.x,T.b.z); break; }
     case 'trade': { const T=u.trip, P=u.tp; if(!T||!P){ u.state='idle'; break; }
       const tg = (P.ph==='go'||P.ph==='back'||P.ph==='home') ? T.A : T.B;
       if(!tg || tg.dead){ tradeDone(u); break; }
@@ -4562,19 +4600,79 @@ function makeBoatMesh(owner){ const g=new T.Group();
   g.add(man); g.userData={pad, net, man, rig, raft, catch:catchM}; return g; }
 function spawnBoat(hut){ const D=boatDock(hut); if(!D) return null;
   const m=makeBoatMesh(hut.owner); m.position.set(D.x, WATER_Y, D.z); G.scene.add(m);
-  const bt={owner:hut.owner, hut, x:D.x, z:D.z, mesh:m, st:'idle', load:0, t:null, wait:0, ph:G.rand()*6};
+  const bt={owner:hut.owner, hut, x:D.x, z:D.z, mesh:m, st:'idle', load:0, t:null, wait:0, ph:G.rand()*6, boat:true, hp:BOAT_HP, maxHp:BOAT_HP};
   (G.boats||(G.boats=[])).push(bt); return bt; }
-function removeBoat(bt){ G.scene.remove(bt.mesh); G.boats.splice(G.boats.indexOf(bt),1); }
+function removeBoat(bt){ bt.dead=true; G.scene.remove(bt.mesh); const i=G.boats.indexOf(bt); if(i>=0) G.boats.splice(i,1); }
 function boatsOf(b){ return (G.boats||[]).filter(o=>o.hut===b).length; }
 function boatMove(bt,tx,tz,dt){ const dx=tx-bt.x, dz=tz-bt.z, d=Math.hypot(dx,dz); if(d<.6) return true;
   const st=Math.min(d, BOAT.speed*dt), nx=bt.x+dx/d*st, nz=bt.z+dz/d*st; bt.x=nx; bt.z=nz;
   const want=Math.atan2(dx,dz), m=bt.mesh; let df=want-m.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); m.rotation.y+=df*Math.min(1,dt*3); bt.row=true; return false; }
+
+/* ---------- V2.55: Floß als kleiner Transport übers Wasser (Steinzeit: höchstens 30). Feindliche Wachtürme an der Küste schießen auf Boote. ---------- */
+const RAFT_CAP = 30, BOAT_HP = 60;
+// Wasserweg (Breitensuche auf 4-m-Raster); null = kein Weg
+function waterPath(x0,z0,x1,z1){ const cs=4, M=90, minx=Math.min(x0,x1)-M, minz=Math.min(z0,z1)-M, w=Math.ceil((Math.abs(x1-x0)+2*M)/cs), h=Math.ceil((Math.abs(z1-z0)+2*M)/cs);
+  if(w*h>300000) return null;
+  const wet=new Uint8Array(w*h); for(let j=0;j<h;j++) for(let i=0;i<w;i++) wet[j*w+i]=getH(minx+(i+.5)*cs, minz+(j+.5)*cs)<WATER_Y-.05?1:0;
+  const near=(x,z)=>{ const out=[], i0=((x-minx)/cs)|0, j0=((z-minz)/cs)|0, R=8; for(let dj=-R;dj<=R;dj++) for(let di=-R;di<=R;di++){ const a=i0+di,b=j0+dj; if(a<0||b<0||a>=w||b>=h||!wet[b*w+a]||di*di+dj*dj>R*R) continue; out.push(b*w+a); } return out; };
+  const S0=near(x0,z0), S1=new Set(near(x1,z1)); if(!S0.length||!S1.size) return null;
+  const par=new Int32Array(w*h).fill(-1); const q=[]; for(const k of S0){ par[k]=k; q.push(k); } let qi=0, s1=-1;
+  while(qi<q.length){ const k=q[qi++]; if(S1.has(k)){ s1=k; break; } const i=k%w, j=(k/w)|0;
+    for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++){ if(!di&&!dj) continue; const a=i+di,b=j+dj; if(a<0||b<0||a>=w||b>=h) continue; const k2=b*w+a; if(!wet[k2]||par[k2]>=0) continue; if(di&&dj&&(!wet[j*w+a]||!wet[b*w+i])) continue; par[k2]=k; q.push(k2); } }
+  if(s1<0) return null;
+  const pts=[]; for(let k=s1;;k=par[k]){ pts.push({x:minx+(k%w+.5)*cs, z:minz+(((k/w)|0)+.5)*cs}); if(par[k]===k) break; }
+  pts.reverse(); const out=[]; for(let i=0;i<pts.length;i+=2) out.push(pts[i]); out.push({x:x1,z:z1}); return out; }
+// freies Floß, das von seinem Platz zum eigenen Markt und von dort zum anderen Markt fahren kann
+function raftFor(o, A, B){
+  const DA=boatDock(A), DB=boatDock(B);
+  if(!DA) return {err: o===0 ? 'Dein Marktplatz liegt nicht am Wasser – fürs Floß den Markt ans Ufer bauen' : 'Der Markt liegt nicht am Wasser'};
+  if(!DB) return {err:'Der andere Marktplatz liegt nicht am Wasser'};
+  const bs=(G.boats||[]).filter(b=>b.owner===o && b.st!=='tr').sort((a,b)=>Math.hypot(a.x-DA.x,a.z-DA.z)-Math.hypot(b.x-DA.x,b.z-DA.z));
+  if(!(G.boats||[]).some(b=>b.owner===o)) return {err:'Du hast kein Floß – baue eins in der Fischerhütte'};
+  if(!bs.length) return {err:'Alle Flöße sind gerade unterwegs'};
+  const key=DA.x+','+DA.z+'>'+DB.x+','+DB.z; G.wpC=G.wpC||{}; let p2=G.wpC[key]; if(p2===undefined) p2=G.wpC[key]=waterPath(DA.x,DA.z,DB.x,DB.z);
+  if(!p2) return {err:'Kein Wasserweg zwischen den beiden Märkten'};
+  for(const bt of bs.slice(0,3)){ const p1=waterPath(bt.x,bt.z,DA.x,DA.z); if(p1) return {bt, p1, p2, DA, DB}; }
+  return {err:'Kein Floß kommt zu deinem Markt'}; }
+function raftGoods(o, R){ const {from, to, give, back, kind}=o, P=G.players[from];
+  if(give.a>RAFT_CAP) return {err:'Ein Floß trägt höchstens '+RAFT_CAP+' – wähle weniger'};
+  const F=raftFor(from, R.A, R.B); if(F.err) return F;
+  if(P.res[give.r] < give.a) return {err:'Nicht genug '+RES_DE[give.r]};
+  P.res[give.r]-=give.a; if(back) G.players[to].res[back.r]-=back.a;
+  const bt=F.bt; if(bt.load>0){ P.res.food+=bt.load; bt.load=0; }
+  bt.st='tr'; bt.t=null; bt.tr={from, to, give, back, kind, ph:'toA', F, msg:o.msg||null}; bt.path=F.p1; bt.pi=0;
+  if(from===0||to===0) updateHUD(); return {n:1, raft:true, T:bt.tr}; }
+function boatHit(bt, dmg, src){ if(bt.dead) return; bt.hp-=dmg; if(bt.owner===0) G.fightT=G.t;
+  if(bt.owner===0 && !bt.warned){ bt.warned=1; EE.toast('⚠️ Dein Floß wird beschossen!'); }
+  if(bt.hp<=0){ bt.dead=true; const L=bt.tr;
+    if(bt.owner===0) EE.toast(L && L.ph!=='home' ? '💥 Floß versenkt – '+(L.ph==='back'&&L.back?L.back.a+' '+RES_DE[L.back.r]:L.give.a+' '+RES_DE[L.give.r])+' verloren' : '💥 Dein Floß wurde versenkt');
+    else if(L && L.to===0 && L.ph!=='back' && L.ph!=='home') EE.toast('💥 Das Floß mit deiner Lieferung wurde versenkt');
+    sfxAt('hit',bt.x,bt.z); removeBoat(bt); } }
+function boatPath(bt,dt){ const P=bt.path; if(!P||bt.pi>=P.length) return true; const t=P[bt.pi]; if(boatMove(bt,t.x,t.z,dt)) bt.pi++; return bt.pi>=P.length; }
+function raftTrip(bt,dt){ const L=bt.tr, F=L.F, P=G.players[L.from], Q=G.players[L.to], R=RES_DE[L.give.r];
+  if(!boatPath(bt,dt)) return;
+  if(L.ph==='toA'){ L.ph='out'; bt.path=F.p2; bt.pi=0; bt.load=0; bt.cargo=L.give.a; return; }
+  if(L.ph==='out'){ Q.res[L.give.r]+=L.give.a; bt.cargo=0;
+    if(L.kind==='trade' && L.from===0) EE.toast('🛶 Dein Floß ist bei '+cnD(Q)+' angekommen – es kommt mit '+RES_DE[L.back.r]+' zurück');
+    else if(L.from===0){ const d=G.dip[L.to]; if(d) d.mood=Math.min(100, d.mood+Math.round(L.give.a*RES_VAL[L.give.r]/6)); tripMsg(NM(Q)+': „Vielen Dank für '+L.give.a+' '+R+'!“'); EE.sfx('fanfare',.45); }
+    else if(L.to===0){ tripMsg('🛶 Ein Floß von '+cnD(P)+' hat '+L.give.a+' '+R+' gebracht'+(L.msg?' – '+L.msg:'')); EE.sfx('confirm'); }
+    if(L.to===0||L.from===0) updateHUD();
+    bt.path=F.p2.slice().reverse(); bt.pi=0; if(L.back && L.back.a>0){ L.ph='back'; bt.cargo=L.back.a; } else L.ph='home'; return; }
+  if(L.ph==='back'){ P.res[L.back.r]+=L.back.a; bt.cargo=0; if(L.from===0){ tripMsg('✓ Handel abgeschlossen: '+L.back.a+' '+RES_DE[L.back.r]+' sind im Lager'); EE.sfx('confirm'); updateHUD(); } L.ph='home'; }
+  if(L.ph==='home'){ const D=bt.hut.dock; const p=waterPath(bt.x,bt.z,D.x,D.z); bt.tr=null; bt.st= p ? 'ret' : 'idle'; bt.path=p; bt.pi=0; } }
+// feindliche Wachtürme schießen auf Boote in Reichweite
+function boatDefense(bt,dt){ bt.shT=(bt.shT||G.rand())-dt; if(bt.shT>0) return; bt.shT=1.8;
+  for(const b of G.builds){ if(b.dead||b.built<1||!(b.kind==='tower'||b.wallT)||!hostile(bt.owner,b.owner)) continue;
+    if(Math.hypot(b.x-bt.x,b.z-bt.z)<20){ shootArrow(b, bt, 7, getH(b.x,b.z)+5); sfxAt('bow',b.x,b.z,.6); break; } } }
 function updateBoats(dt){
   if(!G.boats || !G.boats.length) return;
   for(const bt of G.boats.slice()){
     const h=bt.hut; if(!h || h.dead){ removeBoat(bt); continue; }
     const D=h.dock; bt.row=false; const m=bt.mesh, U=m.userData;
-    if(bt.st==='idle'){ bt.wait-=dt; if(bt.wait<=0){ bt.wait=3; const r=boatTarget(bt); if(r){ bt.t=r; bt.st='go'; } } }
+    boatDefense(bt,dt); if(bt.dead) continue;
+    if(bt.st==='tr'){ raftTrip(bt,dt); if(bt.dead) continue; }
+    else if(bt.st==='ret'){ if(boatPath(bt,dt)){ bt.st='idle'; bt.wait=.5; } }
+    else if(bt.st==='idle'){ bt.wait-=dt; if(bt.wait<=0){ bt.wait=3; const r=boatTarget(bt); if(r){ bt.t=r; bt.st='go'; } } }
     else if(bt.st==='go'){ const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st=bt.load>0?'back':'idle'; }
       else if(boatMove(bt, bt.sp.x, bt.sp.z, dt)){ bt.st='fish'; } }
     else if(bt.st==='fish'){ const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st=bt.load>0?'back':'idle'; }
@@ -4586,7 +4684,7 @@ function updateBoats(dt){
     const near=Math.abs(bt.x-G.camS.x)<160 && Math.abs(bt.z-G.camS.z)<160;
     if(near){ bt.ph+=dt*(bt.row?3.2:.8);
       m.position.set(bt.x, WATER_Y+.04+Math.sin(G.t*1.7+bt.ph*.3)*.03, bt.z); m.rotation.z=Math.sin(G.t*1.3+bt.ph)*.04;
-      if(U.rig) poseRig(U.rig,'paddle', bt.row?bt.ph:0); U.pad.rotation.x = bt.row ? Math.sin(bt.ph)*.7 : 0; U.pad.position.x = bt.row ? Math.cos(bt.ph*.5)*.08 : 0; U.net.visible = bt.st==='fish'; U.catch.visible = bt.load>3; U.catch.scale.set(.6+bt.load/BOAT.cap*.6,.35,1+bt.load/BOAT.cap); }
+      if(U.rig) poseRig(U.rig,'paddle', bt.row?bt.ph:0); U.pad.rotation.x = bt.row ? Math.sin(bt.ph)*.7 : 0; U.pad.position.x = bt.row ? Math.cos(bt.ph*.5)*.08 : 0; U.net.visible = bt.st==='fish'; U.catch.visible = bt.load>3 || bt.cargo>0; U.catch.scale.set(.6+bt.load/BOAT.cap*.6,.35,1+bt.load/BOAT.cap); }
     else m.position.set(bt.x, WATER_Y, bt.z);
   }
 }
@@ -4597,6 +4695,7 @@ function update(dt){
       if((!u.path || !u.path.length || pathStuck(u,w.x,w.z)) && Math.hypot(w.x-u.x,w.z-u.z)>1.5){ const p2=findPath(u.x,u.z,w.x,w.z,true); if(p2 && p2.length){ u.path=p2; u.pi=0; } } } }
   updateRegrow(dt);
   updateBoats(dt);
+  G.trT=(G.trT||0)-dt; if(G.trT<0){ G.trT=1; for(const u of G.units) if(u.train && !u.dead && u.state!=='train'){ if(!u.train.b||u.train.b.dead) u.train=null; else if(u.state==='idle'){ u.state='train'; moveTo(u,u.train.b.x,u.train.b.z); } } }
   // Musik: bei Kämpfen „Valley of the War Horns“, 20 s nach dem letzten Treffer wieder ruhige Lieder
   { const war = G.fightT!=null && G.t-G.fightT<20; if(war!==!!G.warMusic && !G.inMenu){ G.warMusic=war; EE.music(war?'war':'calm'); } }
   if(G.mkt) for(const k in G.mkt) G.mkt[k]+=(1-G.mkt[k])*dt*.004;
@@ -5904,5 +6003,5 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();

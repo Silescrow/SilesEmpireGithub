@@ -1,6 +1,6 @@
 # SILES EMPIRE – zum Spielen
 
-Hier liegt nur die spielbare Version von Siles Empire (früher Earth Empire) (aktuell V2.54).
+Hier liegt nur die spielbare Version von Siles Empire (früher Earth Empire) (aktuell V2.55).
 
 **Online spielen:** https://silescrow.github.io/SilesEmpireGithub/
 
