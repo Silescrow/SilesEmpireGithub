@@ -114,7 +114,7 @@ function updateResearch(b,dt){
 // Computer-Gegner forschen nebenbei (ohne Hütte), je nach Schwierigkeit
 function aiResearch(p,dt){
   p.techT=(p.techT??(140+G.rand()*80))-dt*(.6+.4*(p.diff|0)); if(p.techT>0) return; p.techT=150+G.rand()*90;
-  const open=Object.keys(TECH).filter(k=>!(p.tech&&p.tech[k])), un=open.filter(k=>unlocksOf(k).length); const pick=un.length?un:open; if(pick.length) finishTech(p.id, pick[(G.rand()*pick.length)|0]);
+  const open=Object.keys(TECH).filter(k=>!(p.tech&&p.tech[k])), prio=['pick','trap','axe','fire','council','tame','cave'].filter(k=>open.includes(k)); if(prio.length) finishTech(p.id, prio[0]); else if(open.length) finishTech(p.id, open[(G.rand()*open.length)|0]);   // Gold zuerst – Krieger kosten Gold
 }
 const WORKER_COST = {food:60};
 const WORKER_TIME = 18;
@@ -309,14 +309,14 @@ function buildUI(){
     <div class="rs" id="r-gold">${ICON.gold}<span class="rv"><b>0</b><small>Gold</small></span></div>
     <div class="rs" id="r-pop">${ICON.pop}<span class="rv"><b>0/0</b><small>Bevölkerung</small></span></div>
     <div class="age"><div><span>${NM(G.civ)}</span> · Steinzeit</div><div class="wxi" id="wx"></div></div>
-    <button class="hb sosb hidden" id="bSOS" aria-label="Notruf an Verbündete">🆘</button>
-    <button class="hb" id="bTech" aria-label="Forschung"><svg viewBox="0 0 24 24"><path d="M6 3h10l3 3v15H6z" fill="#e8d3a0" stroke="#5a3a10" stroke-width="1.2"/><path d="M9 8h7M9 11h7M9 14h5" stroke="#5a3a10" stroke-width="1.3"/><circle cx="17" cy="17" r="3.2" fill="#e8b64a" stroke="#5a3a10"/></svg></button>
-    <button class="hb" id="bDip" aria-label="Diplomatie">${dipSVG()}</button>
-    <button class="hb" id="bPause" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <button class="hb sosb hidden" id="bSOS" aria-label="Notruf an Verbündete"><img class="ic" src="ui/ic_sos.png" alt=""></button>
+    <button class="hb" id="bTech" aria-label="Forschung"><img class="ic" src="ui/ic_forschung.png" alt=""></button>
+    <button class="hb" id="bDip" aria-label="Diplomatie"><img class="ic" src="ui/ic_diplomatie.png" alt=""></button>
+    <button class="hb" id="bPause" aria-label="Menü"><img class="ic" src="ui/ic_menue.png" alt=""></button>
   </div>
   <canvas id="mini" width="150" height="150"></canvas>
   <div id="kinds"></div>
-  <button class="hb" id="bHome" aria-label="Zur Basis"><svg viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M6 10v10h12V10" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linejoin="round"/></svg></button>
+  <button class="hb" id="bHome" aria-label="Zur Basis"><img class="ic" src="ui/ic_heim.png" alt=""></button>
   <div id="tpHud"><b id="tpName"></b><div class="tpbar"><i id="tpHp"></i></div><div class="tpbar c"><i id="tpCarry"></i></div><small id="tpCarryT"></small></div>
   <div id="tpPrompt"></div>
   <button id="bTake">🎮 Übernehmen</button>
@@ -324,7 +324,7 @@ function buildUI(){
   <button id="bAct" aria-label="Aktion"><span id="bActI">✋</span><small id="bActL">Arbeiten</small></button>
   <button id="bRun" aria-label="Rennen">🏃</button>
   <button id="bFollowOff" aria-label="Kamera zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Zurück</button>
-  <button class="hb" id="bNorth" aria-label="Kameradrehung zurücksetzen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" stroke="currentColor" stroke-width="1.6" fill="none" opacity=".7"/><g id="needle"><path d="M12 4.2l3 7.8h-6z" fill="#e2453b"/><path d="M12 19.8l3-7.8h-6z" fill="currentColor"/></g></svg></button>
+  <button class="hb" id="bNorth" aria-label="Kameradrehung zurücksetzen"><img class="ic" src="ui/ic_norden.png" alt=""></button>
   <div id="panel"></div>
   <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
   <div id="fps" class="hidden"></div>
@@ -412,7 +412,7 @@ function drawPanel(){
     const armed=G.multiDel && G.t-G.multiDel<3;
     let h=isRoad ? `<div class="info"><b>Weg · ${bs.length} Stücke</b><small>ca. ${Math.round(bs.reduce((a,o)=>a+(o.seg.len||1),0))} m</small></div>` : `<div class="info"><b>${bs.length} Mauerteile</b><small>${nW} Palisade${nT?' · '+nT+' Türme':''}${nG?' · '+nG+' Tor'+(nG>1?'e':''):''}</small></div>`;
     if(pl.length) h+=`<button class="ab" data-a="wtowers"><span class="ai">${towerSVG()}</span>${pl.length} Türme einbauen<span class="ac">${costText(tot)}</span></button>`;
-    { const un=bs.filter(o=>o.built<1).length; if(un) h+=`<button class="ab" data-a="finishNet"><span class="ai"><svg viewBox="0 0 24 24"><path d="M3.5 18.5l8.2-8.2 2.1 2.1-8.2 8.2a1.5 1.5 0 0 1-2.1-2.1z" fill="#b5783a" stroke="#3a2208" stroke-width="1"/><path d="M10.2 6.2l4.6-3.4 6.4 6.4-3.4 4.6-2.2-2.2-1.2 1.2-3.4-3.4 1.2-1.2z" fill="#d9dde3" stroke="#2a2f38" stroke-width="1.1"/></svg></span>Fertig bauen<span class="ac">${un} unfertig</span></button>`; }
+    { const un=bs.filter(o=>o.built<1).length; if(un) h+=`<button class="ab" data-a="finishNet"><span class="ai"><img class="ic" src="ui/ic_fertigbauen.png" alt=""></span>Fertig bauen<span class="ac">${un} unfertig</span></button>`; }
     h+=`<button class="ab del${armed?' armed':''}" data-a="demolishAll"><span class="ai"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" stroke="#ff7a6a" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></span>${armed?'Wirklich alle?':'Alle abreißen'}<span class="ac">${armed?'nochmal tippen':(Object.values(back).some(v=>v>0)?'+'+costText(back).replace(/"c (ok|miss)"/g,'"c ok"'):'ganze Strecke')}</span></button>`;
     el.innerHTML=h; el.className='';
     el.querySelectorAll('.ab').forEach(b=>b.onclick=()=>action(b.dataset.a));
@@ -424,7 +424,7 @@ function drawPanel(){
     if(b.owner===0 && homeCap(b)) h += `<div class="info"><small>${residentsTxt(b)}</small></div>`;
     { const I=SPECIAL_INFO[b.kind]; if(I && b.owner===0) h += `<div class="info fn"><small>${I.long}</small>${b.built>=1?`<small class="st">✦ ${I.stat(b)}</small>`:''}</div>`; }
     { const j=JOB_OF_B[b.kind]; if(j && b.owner===0 && b.built>=1){ const J=JOBS[j], have=G.units.filter(u=>u.owner===0 && !u.dead && u.kind==='worker' && u.job===j).length, q=b.queue.length;
-      h += `<button class="ab" data-a="j-${j}"><span class="ai">${unitPic({owner:0,kind:'worker',sex:j==='jagd'?'f':'m'})}</span>${J.name}<span class="ac">${costText(J.cost)}</span>${q?'<i class="q">'+q+'</i>':''}</button>`;
+      h += `<button class="ab" data-a="j-${j}"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>${J.name}<span class="ac">${costText(J.cost)}</span>${q?'<i class="q">'+q+'</i>':''}</button>`;
       h += `<button class="ab tool" data-a="jsel-${j}"><span class="ai">${ICON.pop}</span>Alle ${J.pl}<span class="ac">${have}</span></button>`;
       if(q) h += `<div class="bar"><div style="width:${(b.qT/WORKER_TIME*100)|0}%"></div></div>`; } }
     if(b.owner===0 && b.built>=1 && d.drop){ const R=b.recv||{}, keys=d.drop.filter(k=>k in RES_DE);
@@ -470,7 +470,7 @@ function drawPanel(){
         h += `<button class="ab" data-a="buy-${r}"><span class="ai">${ICON[r]||''}</span>100 ${RES_DE[r]} kaufen<span class="ac">${bp} Gold</span></button>`; } }
     // Einzelne Bauteile abreißen (Palisadenstück, Turm, Tor, Gebäude) – zweimal tippen zur Sicherheit
     if(b.owner===0){ const armed=b.delArm && G.t-b.delArm<3;
-      { const net=isWallPart(b)?wallNet(b).flat().filter(o=>!o.dead):[b], un=net.filter(o=>o.built<1).length; if(un) h += `<button class="ab" data-a="finishNet"><span class="ai"><svg viewBox="0 0 24 24"><path d="M3.5 18.5l8.2-8.2 2.1 2.1-8.2 8.2a1.5 1.5 0 0 1-2.1-2.1z" fill="#b5783a" stroke="#3a2208" stroke-width="1"/><path d="M10.2 6.2l4.6-3.4 6.4 6.4-3.4 4.6-2.2-2.2-1.2 1.2-3.4-3.4 1.2-1.2z" fill="#d9dde3" stroke="#2a2f38" stroke-width="1.1"/></svg></span>Fertig bauen<span class="ac">${un>1?un+' Stücke':'Bauern schicken'}</span></button>`; }
+      { const net=isWallPart(b)?wallNet(b).flat().filter(o=>!o.dead):[b], un=net.filter(o=>o.built<1).length; if(un) h += `<button class="ab" data-a="finishNet"><span class="ai"><img class="ic" src="ui/ic_fertigbauen.png" alt=""></span>Fertig bauen<span class="ac">${un>1?un+' Stücke':'Bauern schicken'}</span></button>`; }
       h += `<button class="ab del${armed?' armed':''}" data-a="demolish"><span class="ai"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" stroke="#ff7a6a" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></span>${armed?'Wirklich?':'Abreißen'}<span class="ac">${armed?'nochmal tippen':(Object.values(refundOf(b)).some(v=>v>0)?'+'+costText(refundOf(b)).replace(/"c (ok|miss)"/g,'"c ok"'):'nur dieses Stück')}</span></button>`; }
     el.innerHTML = h; el.className='';
   } else if(G.sel.length){
@@ -488,7 +488,7 @@ function drawPanel(){
     if(!G.buildMenu && !G.formMenu) h += `<button class="pclose sx" aria-label="Auswahl aufheben">✕</button>`;
     h += `</div>${ws.length===1?`<small>${jobName(ws[0])} · ${ws[0].ageSt==='greis'?'spielt mit den Kindern':job}${carry}${ws[0].kind==='worker'&&ws[0].age!=null?' · '+ageYears(ws[0])+' Jahre'+(ws[0].ageSt==='greis'?' (zu alt zum Arbeiten)':ws[0].ageSt==='alt'?' (alt)':''):''}</small>`:''}</div>`;
     if(ws.length===1 && !G.buildMenu && !ws[0].dead){
-      h += `<button class="ab tool" data-a="follow"><span class="ai"><svg viewBox="0 0 24 24"><path d="M3 8.5h3l1.6-2.5h8.8L18 8.5h3v10H3z" fill="none" stroke="#e8b64a" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4" fill="none" stroke="#e8b64a" stroke-width="2"/></svg></span>Folgen</button>`;
+      h += `<button class="ab tool" data-a="follow"><span class="ai"><img class="ic" src="ui/ic_folgen.png" alt=""></span>Folgen</button>`;
     }
     // „Hier bleiben“ entfernt: wie in Empire Earth 2 bleiben Einheiten ohnehin dort, wo man sie hinschickt
     if(ws[0].owner===0 && ws.some(u=>isSoldier(u)) && !G.buildMenu){ const f=FORMS.find(x=>x[0]===(G.form||'block'));
@@ -497,13 +497,13 @@ function drawPanel(){
       else h += `<button class="ab tool" data-a="form"><span class="ai"><svg viewBox="0 0 24 24">${FORM_SVG[f[0]]}</svg></span>Formation: ${f[1]}</button>`;
     }
     if(ws[0].owner===0 && !G.buildMenu && ws.some(u=>u.kind!=='ox' && u.ageSt!=='greis')){ const on=ws.every(u=>u.state==='explore');
-      h += `<button class="ab tool${on?' on':''}" data-a="explore"><span class="ai"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#e8b64a" stroke-width="2"/><path d="M12 5l2.4 7H9.6z" fill="#ff6a5a"/><path d="M12 19l-2.4-7h4.8z" fill="#cfd6dc"/></svg></span>${on?'Erkundet …':'Erkunden'}</button>`; }
+      h += `<button class="ab tool${on?' on':''}" data-a="explore"><span class="ai"><img class="ic" src="ui/ic_erkunden.png" alt=""></span>${on?'Erkundet …':'Erkunden'}</button>`; }
     if(ws[0].owner===0 && ws.some(u=>isSoldier(u)) && !G.buildMenu){
       h += `<button class="ab tool" data-a="seek"><span class="ai"><svg viewBox="0 0 24 24"><path d="M4 4l11 11M20 4L9 15" stroke="#e8b64a" stroke-width="2.2" stroke-linecap="round"/><path d="M13 17l4 4M11 17l-4 4M15 15l2-2M9 15l-2-2" stroke="#ff7a6a" stroke-width="2.2" stroke-linecap="round"/></svg></span>Gegner suchen</button>`;
     }
     if(ws[0].owner===0 && ws.some(u=>u.kind==='worker') && !G.buildMenu){
       h += `<button class="ab tool" data-a="autowork"><span class="ai"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="#e8b64a" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="5" fill="none" stroke="#e8b64a" stroke-width="2"/><path d="M10 12l1.6 1.6L14.5 10.5" stroke="#7cff7c" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>Arbeit suchen</button>`;
-      if(ws.some(u=>u.kind==='worker' && !u.job)) h += `<button class="ab tool" data-a="bmenu"><span class="ai">${hammerSVG()}</span>Bauen</button>`;   // nur Bauern bauen
+      if(ws.some(u=>u.kind==='worker' && !u.job)) h += `<button class="ab tool" data-a="bmenu"><span class="ai"><img class="ic" src="ui/ic_bauen.png" alt=""></span>Bauen</button>`;   // nur Bauern bauen
     }
     if(ws[0].owner===0 && ws.some(u=>u.kind==='worker') && G.buildMenu){
       h += `<button class="pclose" data-a="bback" aria-label="Baumenü schließen">✕</button>`;
@@ -526,7 +526,7 @@ function drawPanel(){
       h += `<button class="ab" data-a="b-elder"><span class="ai">${buildPic('elder',hutSVG())}</span>Ältestenhütte<span class="ac">${costText(BUILD.elder.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-tower"><span class="ai">${buildPic('tower',towerSVG())}</span>Wachturm<span class="ac">${costText(BUILD.tower.cost)}</span></button>`;
       // V2.49: gesperrte Gebäude ausgegraut mit 🔒 und der nötigen Forschung
-      h = h.replace(/<button class="ab" data-a="b-([a-z]+)">([\s\S]*?)<\/button>/g, (m,k)=> isUnlocked(0,k) ? m : '<button class="ab lock" data-a="b-'+k+'">'+m.slice(m.indexOf('>')+1).replace(/<span class="fx">[^<]*<\/span>/,'').replace(/<span class="ac">[\s\S]*<\/button>$/, '<span class="ac lk">🔒 '+TECH[UNLOCK[k]].n+'</span></button>'));
+      h = h.replace(/<button class="ab" data-a="b-([a-z]+)">([\s\S]*?)<\/button>/g, (m,k)=> isUnlocked(0,k) ? m : '<button class="ab lock" data-a="b-'+k+'">'+m.slice(m.indexOf('>')+1).replace(/<span class="fx">[^<]*<\/span>/,'').replace(/<span class="ac">[\s\S]*<\/button>$/, '<span class="ac lk"><img class="icl" src="ui/ic_gesperrt.png" alt="">'+TECH[UNLOCK[k]].n+'</span></button>'));
     }
     el.innerHTML = h; el.className='';
   } else {
@@ -753,9 +753,9 @@ function updatePopulation(dt){
    ============================================================ */
 const UNIT = {
   worker:{name:'Bauer', hp:40, atk:2, range:.9, cd:1.3, speed:3.1, bld:.2},
-  club:  {name:'Axtkrieger', hp:95, atk:9, range:1.1, cd:1.15, speed:3.0, bld:.6, cost:{food:50,wood:20}, time:12, weapon:'w_axe', wlen:.5},
-  spear: {name:'Speerträger', hp:85, atk:7, range:1.7, cd:1.0, speed:3.2, bld:.4, cost:{food:45,wood:30}, time:12, weapon:'w_spear', wlen:1.35},
-  bow:   {name:'Bogenschütze', hp:55, atk:6, range:9, cd:1.7, speed:3.0, bld:.25, cost:{food:40,wood:45}, time:14, weapon:'w_bow', wlen:1.0, ranged:true},
+  club:  {name:'Axtkrieger', hp:95, atk:9, range:1.1, cd:1.15, speed:3.0, bld:.6, cost:{food:50,wood:20,gold:10}, time:12, weapon:'w_axe', wlen:.5},
+  spear: {name:'Speerträger', hp:85, atk:7, range:1.7, cd:1.0, speed:3.2, bld:.4, cost:{food:45,wood:30,gold:15}, time:12, weapon:'w_spear', wlen:1.35},
+  bow:   {name:'Bogenschütze', hp:55, atk:6, range:9, cd:1.7, speed:3.0, bld:.25, cost:{food:40,wood:45,gold:20}, time:14, weapon:'w_bow', wlen:1.0, ranged:true},
 };
 UNIT_DE.club='Axtkrieger'; UNIT_DE.spear='Speerträger'; UNIT_DE.bow='Bogenschützen';
 const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox';
@@ -1486,8 +1486,8 @@ function renderDip(){
   const RT = (U.tab==='trade'||U.tab==='trib') ? tradeRoute(0, U.who) : {}, nT=carriersNeeded(A), freeW = RT.A ? carriersFor(0,999,RT.A).length : 0;
   const trips = tripsOf(0).length;
   const fs = RT.A ? freeSoldiers(0).length : 0, dang = RT.A ? routeDanger(0, RT.A, RT.B) : 0; if(U.esc==null) U.esc=0;
-  const escRow = RT.A ? `<div class="desc"><span>🛡️ Begleitschutz</span>${[0,2,5,99].map(v=>`<button class="damt${U.esc===v?' on':''}${v>0&&v!==99&&v>fs?' off':''}" data-esc="${v}">${v===0?'keiner':v===99?'alle ('+fs+')':v}</button>`).join('')}${dang?'<b class="dang">⚠️ Gefährlicher Weg – Feinde nahe der Strecke</b>':''}</div>` : '';
-  const route = RT.err ? `<div class="dwarn">🏪 ${RT.err}</div>` : (U.tab==='trade'||U.tab==='trib') ? `<div class="dcar${nT>freeW?' miss':''}">🧺 ${nT} ${nT===1?'Bauer trägt':'Bauern tragen'} die Ware von Markt zu Markt${nT>freeW?' – du hast nur '+freeW+' freie':''}${trips?' · '+trips+' Lieferung'+(trips>1?'en':'')+' unterwegs':''}</div>${escRow}` : '';
+  const escRow = RT.A ? `<div class="desc"><span><img class="icl" src="ui/ic_begleitschutz.png" alt="">Begleitschutz</span>${[0,2,5,99].map(v=>`<button class="damt${U.esc===v?' on':''}${v>0&&v!==99&&v>fs?' off':''}" data-esc="${v}">${v===0?'keiner':v===99?'alle ('+fs+')':v}</button>`).join('')}${dang?'<b class="dang">⚠️ Gefährlicher Weg – Feinde nahe der Strecke</b>':''}</div>` : '';
+  const route = RT.err ? `<div class="dwarn">🏪 ${RT.err}</div>` : (U.tab==='trade'||U.tab==='trib') ? `<div class="dcar${nT>freeW?' miss':''}"><img class="icl" src="ui/ic_traeger.png" alt=""> ${nT} ${nT===1?'Bauer trägt':'Bauern tragen'} die Ware von Markt zu Markt${nT>freeW?' – du hast nur '+freeW+' freie':''}${trips?' · '+trips+' Lieferung'+(trips>1?'en':'')+' unterwegs':''}</div>${escRow}` : '';
   let h='';
   if(U.tab==='rel'){
     const B=U.bribe;
@@ -3939,6 +3939,7 @@ const JOBS = {
   fisch:{name:'Fischer',     pl:'Fischer',     b:'fisher',   res:'food', src:'fisch', cost:{food:50}},
   forst:{name:'Förster',     pl:'Förster',     b:'forester', res:null,  cost:{food:50}},
 };
+const JOB_IC = {holz:'holzfaeller', stein:'steinhauer', gold:'goldsucher', jagd:'jaeger', fisch:'fischer', forst:'foerster'};
 const JOB_OF_B = {}; for(const k in JOBS) JOB_OF_B[JOBS[k].b]=k;
 const jobName = u => u.kind==='worker' ? (u.job ? JOBS[u.job].name : 'Bauer') : (UNIT[u.kind]?UNIT[u.kind].name:'');
 // Was darf diese Person sammeln? Bauern: nur Nahrung von Büschen/Feldern. Spezialisten: nur ihren Rohstoff.
