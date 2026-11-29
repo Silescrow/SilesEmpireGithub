@@ -2876,6 +2876,11 @@ function poseRig(g, mode, ph){
     arm('shL',-1.5,.05); set('elL',0);
     arm('shR',-1.45,.25+draw*.2); set('elR',-.4-draw*1.5);
     set('hipL',-.15); set('kneeL',.1); set('hipR',.2); set('kneeR',.05);
+  } else if(mode==='paddle'){
+    // V2.52: kniend im Einbaum paddeln – Oberkörper dreht mit, Arme ziehen das Paddel durchs Wasser
+    set('hipL',-.35); set('kneeL',2.1); set('ankL',.6); set('hipR',-.35); set('kneeR',2.1); set('ankR',.6);
+    set('spine',.18+c*.08,0,0); set('chest',0,s*.35,0); set('head',0,-s*.2,0);
+    arm('shL',-.95+s*.45,.25); set('elL',-.7); arm('shR',-.95-s*.45,-.25); set('elR',-.7);
   } else if(mode==='work'){
     const t=(Math.sin(ph)+1)/2;
     set('spine',.25*t,0,0); set('chest',.15*t,0,0);
@@ -4547,7 +4552,11 @@ function makeBoatMesh(owner){ const g=new T.Group();
   man.add(pad);
   const net=new T.Mesh(new T.SphereGeometry(.2,10,6), new T.MeshStandardMaterial({color:0xcbb88a, roughness:1, wireframe:true})); net.position.set(0,.3,.95); net.scale.y=.5; g.add(net);
   const catchM=new T.Mesh(new T.SphereGeometry(.16,8,6), new T.MeshStandardMaterial({color:0x8fa0a8, roughness:.35, metalness:.2})); catchM.scale.set(1,.35,1.6); catchM.position.set(0,.24,.7); g.add(catchM);
-  g.add(man); g.userData={pad, net, man, catch:catchM}; return g; }
+  let rig=null;
+  if(MODELS.cavem || MODELS.cavef){ G.nextSex = G.rand()<.6?'m':'f'; const w=makeWorker(COLORS[owner]); if(w && w.rig){ rig=w; man.visible=false; w.position.set(0,.02,-.25); w.userData.kneel=1; g.add(w);
+      poseRig(w,'paddle',0); w.updateMatrixWorld(true); const bb=new T.Box3().setFromObject(w); w.position.y += .16-bb.min.y;   // Knie auf den Boden des Bootes
+      w.position.y += 0; const hh=bb.max.y-bb.min.y; g.add(pad); pad.position.set(0, .16+hh*.5, -.05); for(const c of pad.children.slice()) if(c.material===skin) pad.remove(c); } }
+  g.add(man); g.userData={pad, net, man, rig, catch:catchM}; return g; }
 function spawnBoat(hut){ const D=boatDock(hut); if(!D) return null;
   const m=makeBoatMesh(hut.owner); m.position.set(D.x, WATER_Y, D.z); G.scene.add(m);
   const bt={owner:hut.owner, hut, x:D.x, z:D.z, mesh:m, st:'idle', load:0, t:null, wait:0, ph:G.rand()*6};
@@ -4574,7 +4583,7 @@ function updateBoats(dt){
     const near=Math.abs(bt.x-G.camS.x)<160 && Math.abs(bt.z-G.camS.z)<160;
     if(near){ bt.ph+=dt*(bt.row?3.2:.8);
       m.position.set(bt.x, WATER_Y+.04+Math.sin(G.t*1.7+bt.ph*.3)*.03, bt.z); m.rotation.z=Math.sin(G.t*1.3+bt.ph)*.04;
-      U.pad.rotation.x = bt.row ? Math.sin(bt.ph)*.7 : 0; U.pad.position.x = bt.row ? Math.cos(bt.ph*.5)*.08 : 0; U.net.visible = bt.st==='fish'; U.catch.visible = bt.load>3; U.catch.scale.set(.6+bt.load/BOAT.cap*.6,.35,1+bt.load/BOAT.cap); }
+      if(U.rig) poseRig(U.rig,'paddle', bt.row?bt.ph:0); U.pad.rotation.x = bt.row ? Math.sin(bt.ph)*.7 : 0; U.pad.position.x = bt.row ? Math.cos(bt.ph*.5)*.08 : 0; U.net.visible = bt.st==='fish'; U.catch.visible = bt.load>3; U.catch.scale.set(.6+bt.load/BOAT.cap*.6,.35,1+bt.load/BOAT.cap); }
     else m.position.set(bt.x, WATER_Y, bt.z);
   }
 }
