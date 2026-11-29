@@ -79,7 +79,7 @@ const TECH = {
   basket: {t:'eco', n:'Tragekörbe',        d:'Bauern tragen 15 statt 10', cost:{wood:120, food:60}, time:50},
   fire:   {t:'emp', n:'Feuer hüten',       d:'Jede Hütte +1 Platz · 🔓 Wachturm', cost:{wood:100}, time:40},
   cave:   {t:'emp', n:'Höhlenmalerei',     d:'Forschung +30 % schneller · 🔓 Heiligtum', cost:{food:80, stone:40}, time:35},
-  council:{t:'emp', n:'Stammesrat',        d:'Bauern 20 % billiger · 🔓 Marktplatz', cost:{food:150, gold:50}, time:50},
+  council:{t:'emp', n:'Stammesrat',        d:'Bauern 20 % billiger · 🔓 Marktplatz', cost:{food:150, wood:80}, time:50},   // V2.60: ohne Gold – sonst Sackgasse (erst der Markt bringt Gold)
   tame:   {t:'emp', n:'Tierzähmung',       d:'Ochsen 30 % billiger · 🔓 Viehgehege', cost:{food:100, wood:60}, time:45},
 };
 const AGE_NEED = 6;   // so viele Forschungen der Epoche braucht man zum Aufsteigen
