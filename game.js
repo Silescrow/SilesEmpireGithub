@@ -3617,8 +3617,6 @@ function makeTorch(){
   geos();
   const g = new T.Group();
   if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
-  else { const p=mesh(GEO.box, mat(0x5a3818), 0, TORCH_H/2, 0); p.scale.set(.09,TORCH_H,.09); g.add(p); }
-  const wrap = mesh(GEO.box, mat(0x4a3220), 0, TORCH_H-.12, 0); wrap.scale.set(.13,.18,.13); g.add(wrap);   // Harz-/Fellbündel in der Krone
   const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.36); fx.position.y=TORCH_H-.15; g.add(fx); g.fireFx=fx;
   return g;
 }
