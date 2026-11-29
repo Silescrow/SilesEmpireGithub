@@ -1247,7 +1247,7 @@ function action(a){
   } else if(a==='dip'){ openDip('rel');
   } else if(a.startsWith('b-')){
     const kind = a.slice(2);
-    if(tutLocked(kind)){ EE.sfx('error'); EE.toast('🔒 Zuerst Holzfällerhütte und Steinmetz bauen – sonst fehlt dir Holz und Stein'); return; }
+    if(tutLocked(kind)){ EE.sfx('error'); EE.toast('🔒 Zuerst Holzfällerhütte und Steinmetz bauen – Hütten, Wege und Lager gehen schon'); return; }
     if(!isUnlocked(0,kind)){ EE.sfx('error'); EE.toast('🔒 '+BUILD[kind].name+': erst „'+TECH[UNLOCK[kind]].n+'“ in der Ältestenhütte erforschen'); return; }
     if(!canPay(p,BUILD[kind].cost)){ EE.sfx('error'); EE.toast(BUILD[kind].name+': '+missingTxt(p,BUILD[kind].cost)); return; }
     startPlace(kind);
@@ -4756,10 +4756,11 @@ const TUT = [
   {t:'Bilde 3 Steinhauer aus', h:'Steinmetz antippen → +1 / +5', ok:()=>jobsN('stein')>=3, wait:()=>G.builds.some(b=>b.owner===0&&b.kind==='mason'&&b.built>=1)},
 ];
 const jobsN = j => G.units.filter(u=>u.owner===0&&!u.dead&&(u.job===j||(u.train&&u.train.job===j))).length;
-const tutLocked = k => (G.tut|0)<TUT.length && k!=='lumber' && k!=='mason' && k!=='road' && !(G.builds.some(b=>b.owner===0&&b.kind==='lumber') && G.builds.some(b=>b.owner===0&&b.kind==='mason'));
+const TUT_FREE = ['lumber','mason','house','road','store'];   // von Anfang an frei: billig und sofort gebraucht
+const tutLocked = k => (G.tut|0)<TUT.length && !TUT_FREE.includes(k) && !(G.builds.some(b=>b.owner===0&&b.kind==='lumber') && G.builds.some(b=>b.owner===0&&b.kind==='mason'));
 const tutHi = k => (G.tut|0)<4 && TUT[G.tut|0] && TUT[G.tut|0].hi===k;
 function updateTut(){ if(G.tut==null || G.tut>=TUT.length) { const e=$('#tut'); if(e) e.remove(); return; }
-  if(!G.tutFree && !tutLocked('house')){ G.tutFree=1; if(G.tut<TUT.length){ EE.toast('🔓 Holzfäller und Steinmetz stehen – jetzt sind alle Gebäude frei!'); drawPanelSoon(); } }
+  if(!G.tutFree && !tutLocked('barracks')){ G.tutFree=1; if(G.tut<TUT.length){ EE.toast('🔓 Holzfäller und Steinmetz stehen – jetzt sind alle Gebäude frei!'); drawPanelSoon(); } }
   while(G.tut<TUT.length && TUT[G.tut].ok()){ G.tut++; EE.sfx('confirm',.5);
     if(G.tut>=TUT.length){ EE.toast('🎉 Gut gemacht – deine Wirtschaft läuft. Jetzt baue dein Volk weiter aus!'); EE.sfx('fanfare',.5); drawPanelSoon(); const e=$('#tut'); if(e) e.remove(); return; }
     drawPanelSoon(); }
