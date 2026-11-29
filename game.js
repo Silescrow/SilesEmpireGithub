@@ -426,7 +426,7 @@ function drawPanel(){
     { const j=JOB_OF_B[b.kind]; if(j && b.owner===0 && b.built>=1){ const J=JOBS[j], have=G.units.filter(u=>u.owner===0 && !u.dead && u.kind==='worker' && u.job===j).length, q=b.queue.length;
       h += `<button class="ab" data-a="j-${j}"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>${J.name}<span class="ac">${costText(J.cost)}</span>${q?'<i class="q">'+q+'</i>':''}</button>`;
       h += `<button class="ab tool" data-a="jsel-${j}"><span class="ai">${ICON.pop}</span>Alle ${J.pl}<span class="ac">${have}</span></button>`;
-      if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? `<button class="ab" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Einbaum<span class="ac">${costText(BOAT.cost)}</span>${qb?'<i class="q">'+qb+'</i>':''}</button><div class="info"><small>🛶 ${nb} ${nb===1?'Einbaum fischt':'Einbäume fischen'} draußen auf dem Wasser · bringen je ${BOAT.cap} Fisch</small></div>` : `<div class="info"><small>🛶 Kein Wasser in der Nähe – für einen Einbaum die Hütte ans Ufer bauen</small></div>`; }
+      if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? `<button class="ab" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="ac">${costText(BOAT.cost)}</span>${qb?'<i class="q">'+qb+'</i>':''}</button><div class="info"><small>🛶 ${nb} ${nb===1?'Floß fischt':'Flöße fischen'} draußen auf dem Wasser · bringen je ${BOAT.cap} Fisch</small></div>` : `<div class="info"><small>🛶 Kein Wasser in der Nähe – für ein Floß die Hütte ans Ufer bauen</small></div>`; }
       if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(qk==='boat'?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } } }
     if(b.owner===0 && b.built>=1 && d.drop){ const R=b.recv||{}, keys=d.drop.filter(k=>k in RES_DE);
       const chip=(o)=>keys.map(k=>`<span class="c">${ICON[k]||''}${Math.floor(o[k]||0)}</span>`).join('');
@@ -2877,7 +2877,7 @@ function poseRig(g, mode, ph){
     arm('shR',-1.45,.25+draw*.2); set('elR',-.4-draw*1.5);
     set('hipL',-.15); set('kneeL',.1); set('hipR',.2); set('kneeR',.05);
   } else if(mode==='paddle'){
-    // V2.52: kniend im Einbaum paddeln – Oberkörper dreht mit, Arme ziehen das Paddel durchs Wasser
+    // V2.52: kniend auf dem Floß paddeln – Oberkörper dreht mit, Arme ziehen das Paddel durchs Wasser
     set('hipL',-.35); set('kneeL',2.1); set('ankL',.6); set('hipR',-.35); set('kneeR',2.1); set('ankR',.6);
     set('spine',.18+c*.08,0,0); set('chest',0,s*.35,0); set('head',0,-s*.2,0);
     arm('shL',-.95+s*.45,.25); set('elL',-.7); arm('shR',-.95-s*.45,-.25); set('elR',-.7);
@@ -3096,7 +3096,7 @@ function makeStore(color, owner){
 /* ============================================================
    3D-MODELLE (eigene, verkleinerte GLB-Dateien)
    ============================================================ */
-const MODEL_FILES = { forester:'models/foerster.glb', mason:'models/steinmetz.glb', hunter:'models/jaegerhuette.glb', fisher:'models/fischerhuette.glb', pen:'models/viehgehege.glb', throne2:'models/steinthron.glb', h_bambus:'models/haus_bambus.glb', h_stroh:'models/haus_stroh.glb', h_tropen:'models/haus_tropen.glb', aurochs:'models/stier.glb', ox:'models/ochse.glb', tent2:'models/zelt2.glb', hutskull:'models/hornschaedel_huette.glb', market:'models/fellunterstand.glb', fishrack:'models/fischgestell.glb', bushes:'models/buesche.glb', blooms:'models/blumen.glb', lioness:'models/loewin.glb', lion2:'models/loewe2.glb', cheetah:'models/gepard.glb', turtle:'models/schildkroete.glb', dog1:'models/hund_schwarz.glb', dog2:'models/hund_berner.glb', dog3:'models/hund_braunweiss.glb', cat:'models/katze.glb', shark1:'models/bullenhai.glb', shark2:'models/weisser_hai.glb', sheep:'models/schaf.glb', wolf:'models/wolf.glb', lion:'models/loewe.glb', elephant:'models/elefant.glb', croc:'models/krokodil.glb', tc:'models/rundhuette.glb', house:'models/rundhuette.glb', store:'models/steinhaus.glb', barracks:'models/zahnhaus.glb', fence:'models/zaun.glb', rock:'models/monolith.glb', ore:'models/erz.glb', mono:'models/monolith.glb', cavem:'models/hoehlenmann.glb', bigtc:'models/grosse_huette.glb', tent:'models/zelt.glb', store2:'models/vorratshuette.glb', store3:'models/kornspeicher.glb', barr1:'models/festung.glb', barr2:'models/aussenposten.glb', barr3:'models/zahnhaus2.glb', w_spear:'models/speer.glb', w_axe:'models/steinaxt.glb', w_bow:'models/langbogen.glb', banner:'models/banner.glb', bank:'models/bank.glb', thron:'models/thron.glb', werkzeuge:'models/werkzeuge.glb', leiter:'models/leiter.glb', trog:'models/trog.glb', fellgestell:'models/fellgestell.glb', barrikade:'models/barrikade.glb', antelope:'models/antilope.glb', rabbit:'models/hase.glb', horse:'models/pferd.glb', cavef:'models/hoehlenfrau.glb', warrior:'models/krieger.glb', palisade:'models/zaun_knochen.glb', fire:'models/lagerfeuer.glb', tower:'models/wachturm.glb', dolphin:'models/delfin.glb', fish:'models/fisch.glb', bird:'models/vogel.glb' };
+const MODEL_FILES = { floss:'models/floss.glb', forester:'models/foerster.glb', mason:'models/steinmetz.glb', hunter:'models/jaegerhuette.glb', fisher:'models/fischerhuette.glb', pen:'models/viehgehege.glb', throne2:'models/steinthron.glb', h_bambus:'models/haus_bambus.glb', h_stroh:'models/haus_stroh.glb', h_tropen:'models/haus_tropen.glb', aurochs:'models/stier.glb', ox:'models/ochse.glb', tent2:'models/zelt2.glb', hutskull:'models/hornschaedel_huette.glb', market:'models/fellunterstand.glb', fishrack:'models/fischgestell.glb', bushes:'models/buesche.glb', blooms:'models/blumen.glb', lioness:'models/loewin.glb', lion2:'models/loewe2.glb', cheetah:'models/gepard.glb', turtle:'models/schildkroete.glb', dog1:'models/hund_schwarz.glb', dog2:'models/hund_berner.glb', dog3:'models/hund_braunweiss.glb', cat:'models/katze.glb', shark1:'models/bullenhai.glb', shark2:'models/weisser_hai.glb', sheep:'models/schaf.glb', wolf:'models/wolf.glb', lion:'models/loewe.glb', elephant:'models/elefant.glb', croc:'models/krokodil.glb', tc:'models/rundhuette.glb', house:'models/rundhuette.glb', store:'models/steinhaus.glb', barracks:'models/zahnhaus.glb', fence:'models/zaun.glb', rock:'models/monolith.glb', ore:'models/erz.glb', mono:'models/monolith.glb', cavem:'models/hoehlenmann.glb', bigtc:'models/grosse_huette.glb', tent:'models/zelt.glb', store2:'models/vorratshuette.glb', store3:'models/kornspeicher.glb', barr1:'models/festung.glb', barr2:'models/aussenposten.glb', barr3:'models/zahnhaus2.glb', w_spear:'models/speer.glb', w_axe:'models/steinaxt.glb', w_bow:'models/langbogen.glb', banner:'models/banner.glb', bank:'models/bank.glb', thron:'models/thron.glb', werkzeuge:'models/werkzeuge.glb', leiter:'models/leiter.glb', trog:'models/trog.glb', fellgestell:'models/fellgestell.glb', barrikade:'models/barrikade.glb', antelope:'models/antilope.glb', rabbit:'models/hase.glb', horse:'models/pferd.glb', cavef:'models/hoehlenfrau.glb', warrior:'models/krieger.glb', palisade:'models/zaun_knochen.glb', fire:'models/lagerfeuer.glb', tower:'models/wachturm.glb', dolphin:'models/delfin.glb', fish:'models/fisch.glb', bird:'models/vogel.glb' };
 const MODELS = {};
 let modelsReady = null;
 function parseGLB(buf){
@@ -4380,7 +4380,7 @@ function updateBuilding(b,dt){
 
   if(b.built<1 || !b.queue.length) return;
   const p = G.players[b.owner];
-  if(b.queue[0]==='boat'){ b.qT+=dt; if(b.qT>=BOAT.time){ b.qT=0; b.queue.shift(); const bt=spawnBoat(b); if(b.owner===0){ EE.sfx('trained',.8); EE.toast(bt?'🛶 Einbaum fertig – fährt zum Fischen':'Kein Wasser an der Fischerhütte'); if(bt && !bt.hut.firstBoat){ bt.hut.firstBoat=1; } } } if(G.selB===b) drawPanelSoon(); return; }
+  if(b.queue[0]==='boat'){ b.qT+=dt; if(b.qT>=BOAT.time){ b.qT=0; b.queue.shift(); const bt=spawnBoat(b); if(b.owner===0){ EE.sfx('trained',.8); EE.toast(bt?'🛶 Floß fertig – fährt zum Fischen':'Kein Wasser an der Fischerhütte'); if(bt && !bt.hut.firstBoat){ bt.hut.firstBoat=1; } } } if(G.selB===b) drawPanelSoon(); return; }
   if(p.pop>=p.popCap){ if(b.owner===0 && !b.warned){ EE.toast('Zu wenig Platz – baue eine Hütte'); b.warned=true; } return; }
   b.warned=false;
   b.qT += dt*trainMul(b);
@@ -4518,9 +4518,9 @@ function updateAIWar(p, mine, tc){
 /* ============================================================
    UPDATE & RENDER
    ============================================================ */
-/* ---------- V2.52: Einbaum (Steinzeit) – ausgehöhlter Baumstamm, nur zum Fischen.
+/* ---------- V2.54: Floß (Steinzeit) – zusammengebundene Baumstämme, nur zum Fischen (später Ruderboot, Fischerboot …).
    Wird an der Fischerhütte gebaut, fährt übers Wasser zu Fischschwärmen, fischt und bringt den Fang zur Hütte (+25 %). ---------- */
-const BOAT = { cost:{wood:40}, time:15, cap:40, speed:3.2, range:70, name:'Einbaum' };
+const BOAT = { cost:{wood:40}, time:15, cap:40, speed:2.6, range:70, name:'Floß' };
 const isWater = (x,z,dep=.22) => getH(x,z) < WATER_Y-dep;
 function boatDock(b){ if(b.dock!==undefined) return b.dock; let best=null, bd=1e9;
   for(let r=4;r<=26;r+=1.5) for(let a=0;a<6.28;a+=.26){ const x=b.x+Math.cos(a)*r, z=b.z+Math.sin(a)*r; if(isWater(x,z,.35) && r<bd){ bd=r; best={x,z}; } } return b.dock=best; }
@@ -4536,9 +4536,12 @@ function boatTarget(bt){ const D=bt.hut.dock; let best=null, bd=1e9;
 function makeBoatMesh(owner){ const g=new T.Group();
   const wood=new T.MeshStandardMaterial({color:0x5a3b22, roughness:.9, side:T.DoubleSide}), dark=new T.MeshStandardMaterial({color:0x2e1d0f, roughness:1});
   // ausgehöhlter Stamm: unten rund, oben offen, Enden spitz zulaufend
+  const raft = MODELS.floss ? modelMesh('floss', 2.9) : null; let deck=.2;
+  if(raft){ raft.rotation.y=Math.PI/2; g.add(raft); raft.updateMatrixWorld(true); const rb=new T.Box3().setFromObject(raft); raft.position.y = -rb.min.y - .12; deck = rb.max.y-rb.min.y-.12-.05; }
   const hull=new T.Mesh(new T.SphereGeometry(1,22,10,0,Math.PI*2,Math.PI/2,Math.PI/2), wood); hull.scale.set(.4,.46,1.6); hull.position.y=.32; hull.castShadow=true; g.add(hull);
   const rim=new T.Mesh(new T.TorusGeometry(1,.06,6,28), wood); rim.rotation.x=Math.PI/2; rim.scale.set(.4,1.6,1); rim.position.y=.32; g.add(rim);
   const inner=new T.Mesh(new T.CircleGeometry(1,22), dark); inner.rotation.x=-Math.PI/2; inner.scale.set(.32,1.45,1); inner.position.y=.2; g.add(inner);
+  if(raft){ hull.visible=rim.visible=inner.visible=false; }
   const skin=new T.MeshStandardMaterial({color:0x9c6b4a, roughness:.75}), fur=new T.MeshStandardMaterial({color:0xb08a5a, roughness:1}), hairM=new T.MeshStandardMaterial({color:0x22160c, roughness:1});
   const man=new T.Group(); man.position.set(0,.2,-.3); man.scale.setScalar(.85);
   const legs=new T.Mesh(new T.BoxGeometry(.3,.14,.45), fur); legs.position.set(0,.07,.12); man.add(legs);
@@ -4550,13 +4553,13 @@ function makeBoatMesh(owner){ const g=new T.Group();
   const blade=new T.Mesh(new T.BoxGeometry(.035,.36,.14), new T.MeshStandardMaterial({color:0x8a6a44, roughness:.85})); blade.position.set(.62,-.3,0); blade.rotation.z=1.15; pad.add(blade);
   for(const sx of [-1,1]){ const arm=new T.Mesh(new T.CylinderGeometry(.04,.035,.42,6), skin); arm.position.set(sx*.14,-.05,-.08); arm.rotation.set(-.9,0,sx*.35); pad.add(arm); }
   man.add(pad);
-  const net=new T.Mesh(new T.SphereGeometry(.2,10,6), new T.MeshStandardMaterial({color:0xcbb88a, roughness:1, wireframe:true})); net.position.set(0,.3,.95); net.scale.y=.5; g.add(net);
-  const catchM=new T.Mesh(new T.SphereGeometry(.16,8,6), new T.MeshStandardMaterial({color:0x8fa0a8, roughness:.35, metalness:.2})); catchM.scale.set(1,.35,1.6); catchM.position.set(0,.24,.7); g.add(catchM);
+  const net=new T.Mesh(new T.SphereGeometry(.2,10,6), new T.MeshStandardMaterial({color:0xcbb88a, roughness:1, wireframe:true})); net.position.set(.5,raft?deck+.1:.3,.95); net.scale.y=.5; g.add(net);
+  const catchM=new T.Mesh(new T.SphereGeometry(.16,8,6), new T.MeshStandardMaterial({color:0x8fa0a8, roughness:.35, metalness:.2})); catchM.scale.set(1,.35,1.6); catchM.position.set(0,raft?deck+.05:.24,.7); g.add(catchM);
   let rig=null;
   if(MODELS.cavem || MODELS.cavef){ G.nextSex = G.rand()<.6?'m':'f'; const w=makeWorker(COLORS[owner]); if(w && w.rig){ rig=w; man.visible=false; w.position.set(0,.02,-.25); w.userData.kneel=1; g.add(w);
-      poseRig(w,'paddle',0); w.updateMatrixWorld(true); const bb=new T.Box3().setFromObject(w); w.position.y += .16-bb.min.y;   // Knie auf den Boden des Bootes
-      w.position.y += 0; const hh=bb.max.y-bb.min.y; g.add(pad); pad.position.set(0, .16+hh*.5, -.05); for(const c of pad.children.slice()) if(c.material===skin) pad.remove(c); } }
-  g.add(man); g.userData={pad, net, man, rig, catch:catchM}; return g; }
+      poseRig(w,'paddle',0); w.updateMatrixWorld(true); const bb=new T.Box3().setFromObject(w); w.position.y += (raft?deck:.16)-bb.min.y;   // Knie auf den Boden des Bootes
+      w.position.y += 0; const hh=bb.max.y-bb.min.y; g.add(pad); pad.position.set(0, (raft?deck:.16)+hh*.5, -.05); for(const c of pad.children.slice()) if(c.material===skin) pad.remove(c); } }
+  g.add(man); g.userData={pad, net, man, rig, raft, catch:catchM}; return g; }
 function spawnBoat(hut){ const D=boatDock(hut); if(!D) return null;
   const m=makeBoatMesh(hut.owner); m.position.set(D.x, WATER_Y, D.z); G.scene.add(m);
   const bt={owner:hut.owner, hut, x:D.x, z:D.z, mesh:m, st:'idle', load:0, t:null, wait:0, ph:G.rand()*6};
@@ -4576,7 +4579,7 @@ function updateBoats(dt){
       else if(boatMove(bt, bt.sp.x, bt.sp.z, dt)){ bt.st='fish'; } }
     else if(bt.st==='fish'){ const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st=bt.load>0?'back':'idle'; }
       else { const a=Math.min(r.amt, dt*1.5*gatherMul(bt.owner,'food')); r.amt-=a; bt.load+=a; if(r.amt<=0) removeRes(r); if(bt.load>=BOAT.cap) bt.st='back';
-        U.net.position.y=.3-.35*Math.max(0,Math.sin(G.t*1.6+bt.ph)); } }
+        U.net.position.y=(U.raft?.15:.3)-.35*Math.max(0,Math.sin(G.t*1.6+bt.ph)); } }
     else if(bt.st==='back'){ if(boatMove(bt, D.x, D.z, dt)){ const p=G.players[bt.owner], f=SPECIAL_BONUS.fisher.f, got=bt.load*f;
         p.res.food+=got; h.bonus=(h.bonus||0)+bt.load*(f-1); h.recv=h.recv||{}; h.recv.food=(h.recv.food||0)+got; h.boatFood=(h.boatFood||0)+got; bt.load=0; bt.st='idle'; bt.wait=.5;
         if(bt.owner===0){ updateHUD(); if(G.selB===h) drawPanelSoon(); } } }
