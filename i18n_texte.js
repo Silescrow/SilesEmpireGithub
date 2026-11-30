@@ -5015,6 +5015,42 @@ window.EE_TEXTE = {
 "Rest zufällig oder nur meine Auswahl": [
 "Rest random or only my selection",
 "Gerisi rastgele ya da sadece seçimim"
+],
+"da": [
+"here",
+"mevcut"
+],
+"warten": [
+"waiting",
+"bekliyor"
+],
+"in Warteschlange": [
+"in queue",
+"sırada"
+],
+"Abbrechen": [
+"Cancel",
+"İptal"
+],
+"⚠ Kein Platz mehr – baue mehr Hütten, dann geht es weiter": [
+"⚠ No more room – build more huts, then it continues",
+"⚠ Yer kalmadı – daha çok kulübe inşa et, sonra devam eder"
+],
+"Wartet auf freie Bauern – bilde im Stadtzentrum mehr Bauern aus": [
+"Waiting for free workers – train more workers in the town centre",
+"Boş köylü bekleniyor – şehir merkezinde daha çok köylü yetiştir"
+],
+"Wartet, bis genug Rohstoffe da sind": [
+"Waiting until there are enough resources",
+"Yeterli kaynak olana kadar bekliyor"
+],
+"einen weniger": [
+"one less",
+"bir eksik"
+],
+"einen mehr": [
+"one more",
+"bir fazla"
 ]
 };
 /* Satzmuster: Deutsch (RegExp) → Englisch, Türkisch; $1 wird selbst übersetzt */
