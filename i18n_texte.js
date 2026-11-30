@@ -4999,6 +4999,22 @@ window.EE_TEXTE = {
 "Jōmon": [
 "Jōmon",
 "Jōmon"
+],
+"nur deine Auswahl spielt mit": [
+"only your selection plays",
+"sadece senin seçimin oynar"
+],
+"Nur deine Auswahl spielt mit": [
+"Only your selection plays",
+"Sadece senin seçimin oynar"
+],
+"Rest wird zufällig aufgefüllt": [
+"the rest is filled randomly",
+"gerisi rastgele doldurulur"
+],
+"Rest zufällig oder nur meine Auswahl": [
+"Rest random or only my selection",
+"Gerisi rastgele ya da sadece seçimim"
 ]
 };
 /* Satzmuster: Deutsch (RegExp) → Englisch, Türkisch; $1 wird selbst übersetzt */
