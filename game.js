@@ -385,18 +385,21 @@ function updateHUD(){
 // Wird ein Spezialist zurück zum Bauern umgeschult, zählt er sofort wieder bei „Bauern“.
 const KIND_ORDER = ['worker','worker.holz','worker.stein','worker.gold','worker.jagd','worker.fisch','worker.forst','club','spear','bow'];
 const kindKey = u => u.kind==='worker' && u.job ? 'worker.'+u.job : u.kind;
-const kindName = k => k==='army' ? 'Krieger' : k.startsWith('worker.') ? JOBS[k.slice(7)].pl : (UNIT_DE[k]||k);
+const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='worker' ? 'freie Bauern' : k.startsWith('worker.') ? JOBS[k.slice(7)].pl : (UNIT_DE[k]||k);
 function updateKinds(){
+  // V2.64 (wie Siedler/Anno): oben nur „freie Bauern“ und „Krieger“. Spezialisten wählt man über ihre Hütte aus.
   const el=$('#kinds'); if(!el) return;
-  const n={}; let sol=0;
-  for(const u of G.units){ if(u.owner!==0 || u.dead || u.inside || u.kind==='kid') continue; const k=kindKey(u); n[k]=(n[k]||0)+1; if(isSoldier(u)) sol++; }
-  const ks=Object.keys(n).sort((a,b)=>(KIND_ORDER.indexOf(a)+99)%99-(KIND_ORDER.indexOf(b)+99)%99);
-  let h=ks.map(k=>`<button class="kb" data-k="${k}" aria-label="Alle ${kindName(k)}">${k.startsWith('worker.')?`<img class="th" src="ui/ic_${JOB_IC[k.slice(7)]}.png" alt="">`:unitPic({owner:0,kind:k,hp:1,maxHp:1})}<b>${n[k]}</b></button>`).join('');
-  if(ks.filter(k=>!k.startsWith('worker')).length>1) h+=`<button class="kb all" data-k="army" aria-label="Alle Krieger">${swordSVG()}<b>${sol}</b></button>`;
+  let free=0, sol=0; const types=new Set();
+  for(const u of G.units){ if(u.owner!==0 || u.dead || u.inside || u.kind==='kid') continue;
+    if(u.kind==='worker' && !u.job) free++; else if(isSoldier(u)){ sol++; types.add(u.kind); } }
+  let h='';
+  if(free) h+=`<button class="kb" data-k="worker" aria-label="Alle freien Bauern">${unitPic({owner:0,kind:'worker',hp:1,maxHp:1})}<b>${free}</b></button>`;
+  if(sol) h+=`<button class="kb all" data-k="army" aria-label="Alle Krieger">${types.size===1?unitPic({owner:0,kind:[...types][0],hp:1,maxHp:1}):swordSVG()}<b>${sol}</b></button>`;
   if(el._h!==h){ el._h=h; el.innerHTML=h; }
 }
 function selectKind(k){
-  const us=G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && u.kind!=='kid' && (k==='army'?isSoldier(u):kindKey(u)===k));
+  G.kOpen=null;
+  const us=G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && u.kind!=='kid' && (k==='army'?isSoldier(u):k==='allpeople'?u.kind==='worker':kindKey(u)===k));
   if(!us.length) return;
   EE.click(); select(us,null);
   EE.toast(us.length+' '+kindName(k)+' ausgewählt');
@@ -1165,6 +1168,7 @@ function action(a){
     G.selB=null; destroyBuilding(b); EE.vib(25); if(txt) EE.toast('Abgerissen – zurück: '+txt); drawPanel(); updateHUD(); return; }
   if(a==='wtowers'){ buildWallTowers(G.selB); return; }
   if(a==='roadlights'){ buildRoadLights(G.selB); return; }
+  if(a.startsWith('seljob-')){ selectKind('worker.'+a.slice(7)); return; }
   if(a==='wtower1'){ buildWallTowers(G.selB, true); return; }
   if(a==='follow'){ startFollow(G.sel[0]); return; }
   if(a.startsWith('sell-') || a.startsWith('buy-')){ const [op,r]=a.split('-'), pl=G.players[0], M=mkt();
@@ -3185,7 +3189,15 @@ function parseGLB(buf){
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.BufferAttribute(accArr(at.POSITION),3));
   if(at.NORMAL!=null) geo.setAttribute('normal', new T.BufferAttribute(accArr(at.NORMAL),3));
-  if(at.COLOR_0!=null) geo.setAttribute('color', new T.BufferAttribute(accArr(at.COLOR_0),3));
+  if(at.COLOR_0!=null){ const col=accArr(at.COLOR_0);
+    // V2.64: Farbmodelle (Farbe je Ecke) wirkten aus der Ferne krümelig – Farben mit den Nachbarecken weich mischen
+    if(!(j.images && j.images.length) && pr.indices!=null){ const idx=accArr(pr.indices), nv=col.length/3, C=new Float32Array(col);
+      for(let it=0; it<2; it++){ const S=new Float32Array(C), N=new Float32Array(nv).fill(1);
+        for(let i=0;i<idx.length;i+=3){ const a=idx[i], b=idx[i+1], c=idx[i+2];
+          for(const [p,q] of [[a,b],[b,c],[c,a]]){ S[p*3]+=C[q*3]; S[p*3+1]+=C[q*3+1]; S[p*3+2]+=C[q*3+2]; S[q*3]+=C[p*3]; S[q*3+1]+=C[p*3+1]; S[q*3+2]+=C[p*3+2]; N[p]++; N[q]++; } }
+        for(let v=0;v<nv;v++){ C[v*3]=S[v*3]/N[v]; C[v*3+1]=S[v*3+1]/N[v]; C[v*3+2]=S[v*3+2]/N[v]; } }
+      geo.setAttribute('color', new T.BufferAttribute(C,3)); }
+    else geo.setAttribute('color', new T.BufferAttribute(col,3)); }
   if(at.TEXCOORD_0!=null) geo.setAttribute('uv', new T.BufferAttribute(accArr(at.TEXCOORD_0),2));
   geo.setIndex(new T.BufferAttribute(accArr(pr.indices),1));
   if(at.NORMAL==null) geo.computeVertexNormals();
@@ -3197,7 +3209,7 @@ function parseGLB(buf){
   if(j.images && j.images.length){
     const v = view(j.images[0].bufferView);
     const blob = new Blob([new Uint8Array(buf, v.off, v.len)], {type:j.images[0].mimeType||'image/jpeg'});
-    texP = new Promise(res=>{ const img=new Image(); img.onload=()=>{ const t=new T.Texture(img); t.flipY=false; t.colorSpace=T.SRGBColorSpace; t.needsUpdate=true; mat.map=t; mat.needsUpdate=true; res(); }; img.onerror=res; img.src=URL.createObjectURL(blob); });
+    texP = new Promise(res=>{ const img=new Image(); img.onload=()=>{ const t=new T.Texture(img); t.flipY=false; t.colorSpace=T.SRGBColorSpace; t.anisotropy=4; t.needsUpdate=true; mat.map=t; mat.needsUpdate=true; res(); }; img.onerror=res; img.src=URL.createObjectURL(blob); });
   }
   return texP.then(()=>({geo, mat}));
 }
@@ -4909,7 +4921,7 @@ function updateWxHUD(){
   const ic = w.k>.15 ? (w.kind==='snow'?'snow': w.kind==='rain' ? (c.jg>.4&&w.k>.6?'storm':'rain') : 'sun') : (w.next!=='clear'||c.cold>.5 ? 'cloud' : 'sun');
   const dh = G.dn && G.dn.h!=null ? G.dn.h : 12, nite = dh>=20.5 || dh<5.5;
   const clk = '<span class="clk">'+(nite?'🌙':'☀️')+' '+String(Math.floor(dh)).padStart(2,'0')+':'+String(Math.floor((dh%1)*6)*10).padStart(2,'0')+'</span>';
-  const txt = (nite && ic==='sun' ? WX_ICON.moon : WX_ICON[ic])+'<b>'+Math.round(t)+' °C</b>'+clk+'<span class="sea">'+se.ic+' '+se.name+'</span>';
+  const txt = (nite && ic==='sun' ? WX_ICON.moon : WX_ICON[ic])+'<b>'+Math.round(t)+' °C</b>'+clk+'<span class="sea">'+se.ic+' '+se.name+'</span>'+((EE.S.fps|0)&&G.fpsTxt?'<span class="fpsx">'+G.fpsTxt+'</span>':'');
   if(el._t!==txt){ el._t=txt; el.innerHTML=txt; }
 }
 function wxPick(){
@@ -5044,7 +5056,7 @@ function dynResOld(fps){
   G.dynScale=sc; applyRes();
   if(sc<.75 && G.renderer.shadowMap.enabled && G.gfx<2){ G.renderer.shadowMap.enabled=false; G.noShadowDyn=true; G.scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); }); }
 }
-function fpsTick(now){ fpsN++; if(now-fpsT>=500){ dynRes(fpsN*1000/Math.max(1,now-fpsT)); const el=document.getElementById('fps'); if(el){ const on=!!(EE.S.fps|0); el.classList.toggle('hidden',!on); if(on) el.textContent=Math.round(fpsN*1000/(now-fpsT))+' FPS'; } fpsN=0; fpsT=now; } }
+function fpsTick(now){ fpsN++; if(now-fpsT>=500){ dynRes(fpsN*1000/Math.max(1,now-fpsT)); const el=document.getElementById('fps'); if(el){ const on=!!(EE.S.fps|0); el.classList.toggle('hidden',!on); if(on){ G.fpsTxt=Math.round(fpsN*1000/(now-fpsT))+' FPS'; } el.classList.add('hidden'); } fpsN=0; fpsT=now; } }
 function camResetStep(dt){
   const S=G.camS, n=$('#needle');
   // Zurück zur Achse der Weltkarte: Norden oben, wie auf der Minikarte
