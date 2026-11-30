@@ -294,7 +294,7 @@ function stop(){
    ============================================================ */
 // Gemalte Rohstoff-Icons liegen in ui/res_*.png (Beeren, Fleisch, Fisch, Getreide, Holz, Stein, Gold, Metall, Eisen, Kohle, Öl, Uran, Energie, Münzen, Wolle, Faser, Leder, Knochen, Honig/Salz, Bevölkerung, Munition, Schießpulver, Salpeter, Zinn/Kupfer, Stahl, Treibstoff, Ersatzteile, Sanität, Gummi, Glas, Aluminium, Mikrochip)
 const ICON = {
-  food:'<svg viewBox="0 0 24 24"><image href="ui/res_beeren.png" x="-1.5" y="-1.5" width="27" height="27"/></svg>',   // gemaltes Icon (V2.20)
+  food:'<svg viewBox="0 0 24 24"><image href="ui/res_nahrung.png" x="-2" y="-2" width="28" height="28"/></svg>',   // V2.63: Fleisch + Fisch + Beeren (alles zählt als Nahrung)
   wood:'<svg viewBox="0 0 24 24"><image href="ui/res_holz.png" x="-1.5" y="-1.5" width="27" height="27"/></svg>',   // gemaltes Icon (V2.20)
   stone:'<svg viewBox="0 0 24 24"><image href="ui/res_stein.png" x="-1.5" y="-1.5" width="27" height="27"/></svg>',   // gemaltes Icon (V2.20)
   gold:'<svg viewBox="0 0 24 24"><image href="ui/ic_barren.png" x="-1.5" y="-1.5" width="27" height="27"/></svg>',   // V2.62: Goldbarren (Wunsch), vorher Klumpen
