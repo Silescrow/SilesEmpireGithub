@@ -5407,12 +5407,7 @@ function render(){ camResetStep(G.dtW||.016); updateDayNight(); updateCam(); upd
 /* ============================================================
    MINIKARTE
    ============================================================ */
-function buildMinimapBase(){
-  const NX=G.NX, NZ=G.NZ, st=Math.max(1,Math.ceil(NX/640)), W=Math.ceil(NX/st), H=Math.ceil(NZ/st);
-  const c=document.createElement('canvas'); c.width=W; c.height=H;
-  const x=c.getContext('2d'), img=x.createImageData(W,H);
-  for(let j=0;j<H;j++) for(let i=0;i<W;i++){
-    const px=i*st-NX/2+.5, pz=j*st-NZ/2+.5, h=getH(px,pz), o=(j*W+i)*4, lat=toLat(pz), lon=toLon(px);
+function mmColor(px,pz,st){ const h=getH(px,pz), lat=toLat(pz), lon=toLon(px);
     // Vegetationszonen wie auf einer echten Weltkarte: Regenwald, Savanne, Wüste, gemäßigt, Taiga, Tundra, Eis
     const al=Math.abs(lat), sm=(a,b2,v)=>{ const t=clamp((v-a)/(b2-a),0,1); return t*t*(3-2*t); }, mix=(A,B,t)=>[A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t, A[2]+(B[2]-A[2])*t];
     let c;
@@ -5427,9 +5422,16 @@ function buildMinimapBase(){
       const ds=desertAt(lon,lat); c = mix(c, steppe, sm(.2,.45,ds)); c = mix(c, desert, sm(.45,.6,ds));
       const hh=h-WATER_Y; c = mix(c, [150,138,118], sm(3.5,6.5,hh)); c = mix(c, [118,112,104], sm(8,14,hh));   // Gebirge
       
-      const sh=clamp((getH(px-st,pz)-getH(px+st,pz))*.2,-.12,.12); c=c.map(v=>v*(1+sh)); // leichte Hangschattierung
+      const sh=clamp((getH(px-st,pz)-getH(px+st,pz))/(2*st)*1.8,-.15,.15); c=c.map(v=>v*(1+sh)); // leichte Hangschattierung
       c = mix(c, [238,243,248], sm(.6,.66,coldAt(lat)));   // Eis: Land der Polgebiete einfach weiß, ohne Schattierung
     }
+    return c; }
+function buildMinimapBase(){
+  const NX=G.NX, NZ=G.NZ, st=Math.max(1,Math.ceil(NX/640)), W=Math.ceil(NX/st), H=Math.ceil(NZ/st);
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'), img=x.createImageData(W,H);
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++){
+    const o=(j*W+i)*4, c=mmColor(i*st-NX/2+.5, j*st-NZ/2+.5, st);
     img.data[o]=c[0]; img.data[o+1]=c[1]; img.data[o+2]=c[2]; img.data[o+3]=255;
   }
   x.putImageData(img,0,0); G.miniBase=c;
@@ -5485,6 +5487,43 @@ function arrowTo(x,X0,Z0,X1,Z1,col,w,dash){ const a=Math.atan2(Z1-Z0,X1-X0), h=M
   x.lineWidth=w; x.strokeStyle=col; x.stroke(); x.setLineDash([]);
   x.fillStyle=col; x.strokeStyle='rgba(0,0,0,.7)'; x.lineWidth=1; x.beginPath(); x.moveTo(X1,Z1); x.lineTo(X1-h*Math.cos(a-.45),Z1-h*Math.sin(a-.45)); x.lineTo(X1-h*Math.cos(a+.45),Z1-h*Math.sin(a+.45)); x.closePath(); x.fill(); x.stroke(); x.restore(); }
 // Lage zeichnen; big=true für die große Karte (Gruppen mit Zahl), sonst Minimap (nur Kriegs-Pfeile und Kämpfe)
+
+/* V2.78: Weltkarte scharf beim Hineinzoomen: Gelände wird in Kacheln passend zur Zoomstufe neu berechnet
+   (mit Gebietsfarbe und Grenzen), nach und nach im Hintergrund – nichts wird mehr aufgebläht und verwaschen */
+const BM_TP=128;
+const _hs=(i,j)=>{ let h=(i*374761393+j*668265263)|0; h=(h^(h>>>13))*1274126177|0; return ((h^(h>>>16))>>>0)/4294967296; };
+function vnoise(x,z){ const i=Math.floor(x), j=Math.floor(z), fx=x-i, fz=z-j, u=fx*fx*(3-2*fx), v=fz*fz*(3-2*fz);
+  const a=_hs(i,j), b=_hs(i+1,j), c=_hs(i,j+1), d=_hs(i+1,j+1); return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; }
+function bmTile(TS, ti, tj){ const P=BM_TP, P1=P+2, c=document.createElement('canvas'); c.width=c.height=P; const x=c.getContext('2d'), img=x.createImageData(P,P), st=TS/P, x0=-G.NX/2+ti*TS, z0=-G.NZ/2+tj*TS;
+  // Rand von 1 Pixel ringsum, damit Küsten und Grenzen über Kachelgrenzen hinweg stimmen
+  const ids=new Int32Array(P1*P1).fill(-1), land=new Uint8Array(P1*P1), R=G.reg;
+  for(let j=0;j<P1;j++) for(let i=0;i<P1;i++){ const wx=x0+(i-.5)*st, wz=z0+(j-.5)*st, k=j*P1+i; land[k]=getH(wx,wz)>=WATER_Y+.05?1:0; if(R && land[k]) ids[k]=regOwner(regionAt(wx,wz)); }
+  const cols={}; const rgb=o=>cols[o]||(cols[o]=[(COLORS[o]>>16)&255,(COLORS[o]>>8)&255,COLORS[o]&255]);
+  for(let j=0;j<P;j++) for(let i=0;i<P;i++){ const wx=x0+(i+.5)*st, wz=z0+(j+.5)*st, k=(j+1)*P1+(i+1); let c=mmColor(wx,wz,Math.max(st,2));
+    const L=land[k], nb=land[k-1]+land[k+1]+land[k-P1]+land[k+P1];
+    // Geländestruktur: weiches Rauschen in Weltkoordinaten (bleibt beim Zoomen gleich, keine Streifen)
+    const n=(vnoise(wx*.05,wz*.05)-.5)*.16+(vnoise(wx*.25,wz*.25)-.5)*(st<1.5?.08:0); c=[c[0]*(1+n),c[1]*(1+n),c[2]*(1+n)];
+    if(L && nb<4) c=[c[0]*.55,c[1]*.55,c[2]*.5];                       // dunkle Küstenlinie
+    else if(!L && nb>0) c=[c[0]+(200-c[0])*.45,c[1]+(230-c[1])*.45,c[2]+(240-c[2])*.45];   // Brandung
+    const ow=ids[k];
+    if(ow>=0){ const q=rgb(ow), edge=ids[k+1]!==ow||ids[k-1]!==ow||ids[k+P1]!==ow||ids[k-P1]!==ow, t=edge?.95:.25; c=[c[0]+(q[0]-c[0])*t, c[1]+(q[1]-c[1])*t, c[2]+(q[2]-c[2])*t]; }
+    const o=(j*P+i)*4; img.data[o]=c[0]; img.data[o+1]=c[1]; img.data[o+2]=c[2]; img.data[o+3]=255; }
+  x.putImageData(img,0,0); return c; }
+function bmDetail(x, L, Tp, ww, hh, W, s){ const V=bmV(); if(V.z<2.2) return;
+  const sig=G.reg?[...G.reg.owner].join(';'):''; if(!G.bmT || G.bmTsig!==sig){ G.bmT=new Map(); G.bmTsig=sig; }
+  const upp=ww/W, TS=Math.pow(2, Math.ceil(Math.log2(BM_TP*upp))), t0=performance.now();
+  const i0=Math.floor((L+G.NX/2)/TS), i1=Math.floor((L+ww+G.NX/2)/TS), j0=Math.floor((Tp+G.NZ/2)/TS), j1=Math.floor((Tp+hh+G.NZ/2)/TS);
+  const cx=(i0+i1)/2, cz=(j0+j1)/2, todo=[];
+  for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){ const k=TS+':'+i+':'+j; let t=G.bmT.get(k); if(!t){ todo.push([Math.hypot(i-cx,j-cz),i,j,k]); continue; }
+    x.drawImage(t, (i*TS-G.NX/2-L)*s, (j*TS-G.NZ/2-Tp)*s, TS*s+1, TS*s+1); }
+  todo.sort((a,b)=>a[0]-b[0]);
+  for(const [,i,j,k] of todo){ if(performance.now()-t0>12) break; const t=bmTile(TS,i,j); G.bmT.set(k,t); x.drawImage(t, (i*TS-G.NX/2-L)*s, (j*TS-G.NZ/2-Tp)*s, TS*s+1, TS*s+1); }
+  if(G.bmT.size>260){ const ks=[...G.bmT.keys()]; for(let n=0;n<80;n++) G.bmT.delete(ks[n]); }
+  // Wald, Steine und Gold in der Nähe sichtbar wie auf einer Lagekarte
+  if(V.z>=6){ const rr=Math.max(1.5, s*.8); for(const r of G.res){ if(!r.alive||r.deer) continue; if(r.x<L||r.z<Tp||r.x>L+ww||r.z>Tp+hh) continue;
+      const fc = r.kind==='wood'?'rgba(20,60,24,.85)':r.kind==='stone'?'#b9b4aa':r.kind==='gold'?'#ffd24a':r.kind==='food'?'#c0466a':null; if(!fc) continue; x.fillStyle=fc;
+      x.beginPath(); x.arc((r.x-L)*s,(r.z-Tp)*s, r.kind==='wood'?rr*1.3:rr,0,7); x.fill(); } }
+  if(todo.length && !G.bmTp){ G.bmTp=1; requestAnimationFrame(()=>{ G.bmTp=0; bmDraw(); }); } }
 function drawWar(x, px, pz, sc, big, view){ const blink=.5+.5*Math.sin(G.t*8), F=big?view.f:1;
   const cell = big ? Math.max(4, view.w/26) : G.NX/40;
   let gs = liveGroups(cell, big?view.L:null, big?view.T:null, big?view.L+view.w:null, big?view.T+view.h:null);
@@ -5511,6 +5550,7 @@ function bmDraw(){
   const B=bmBase(), k=B.width/G.NX; x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high'; x.clearRect(0,0,W,H);
   x.drawImage(B,(L+G.NX/2)*k,(Tp+G.NZ/2)*k,ww*k,hh*k,0,0,W,H);
   const s=W/ww, px=v=>(v-L)*s, pz=v=>(v-Tp)*s, inV=(X,Z,m)=>X>-m&&Z>-m&&X<W+m&&Z<H+m;
+  bmDetail(x, L, Tp, ww, hh, W, s);
   // Beim Hineinzoomen: alle Gebäude und Krieger sichtbar
   if(V.z>=3){ for(const b of G.builds){ if(b.dead || b.kind==='road') continue; const X=px(b.x), Z=pz(b.z), r=Math.max(V.z>=8?5:3,b.size*s*.5); if(!inV(X,Z,r)) continue;
       x.fillStyle='#'+COLORS[b.owner].toString(16).padStart(6,'0'); x.fillRect(X-r,Z-r,r*2,r*2); x.strokeStyle='#000'; x.lineWidth=1; x.strokeRect(X-r,Z-r,r*2,r*2); }
