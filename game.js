@@ -326,7 +326,7 @@ function buildUI(){
     <div class="rs" id="r-wood">${ICON.wood}<span class="rv"><b>0</b><small>Holz</small></span></div>
     <div class="rs" id="r-stone">${ICON.stone}<span class="rv"><b>0</b><small>Stein</small></span></div>
     <div class="rs" id="r-gold">${ICON.gold}<span class="rv"><b>0</b><small>Gold</small></span></div>
-    <div class="rs" id="r-pop">${ICON.pop}<img class="zfb" src="ui/zf_ok.png" alt=""><span class="rv"><b>0/0</b><small>Bevölkerung</small></span></div>
+    <div class="rs" id="r-pop">${ICON.pop}<span class="rv"><b>0/0</b><small>Bevölkerung</small></span></div>
     <div class="age"><div><span>${NM(G.civ)}</span> · Steinzeit</div><div class="wxi" id="wx"></div></div>
     <button class="hb sosb hidden" id="bSOS" aria-label="Notruf an Verbündete"><img class="ic" src="ui/ic_sos.png" alt=""></button>
     <button class="hb" id="bTech" aria-label="Forschung"><img class="ic" src="ui/ic_forschung.png" alt=""></button>
