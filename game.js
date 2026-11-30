@@ -744,7 +744,7 @@ function trainMul(b){
 const helpers = b => G.units.filter(u=>u.inside===b && !u.dead);
 function helperIn(b){
   if(helpers(b).length>=HELP_MAX){ EE.toast('Höchstens '+HELP_MAX+' Helfer'); return; }
-  const w = G.units.filter(u=>u.owner===b.owner && u.kind==='worker' && !u.inside && !u.dead).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0];
+  const w = G.units.filter(u=>u.owner===b.owner && u.kind==='worker' && !u.job && !u.train && !u.inside && !u.dead).sort((p,q)=>Math.hypot(p.x-b.x,p.z-b.z)-Math.hypot(q.x-b.x,q.z-b.z))[0];
   if(!w){ EE.toast('Kein Bauer frei'); return; }
   if(G.sel.includes(w)) G.sel=G.sel.filter(x=>x!==w);
   w.inside=b; w.state='idle'; w.path=null; w.site=null; w.target=null; w.ring.visible=false; if(w.bar) w.bar.visible=false;
@@ -4287,7 +4287,13 @@ function nearestFor(u, maxD){ let best=null, bd=maxD||70;
 function canGatherQuiet(u,r){ const need=jobFor(r); return (u.job||null)===need; }
 // Spezialist an die Arbeit schicken (nach Ausbildung oder „Arbeit suchen“)
 function jobWork(u){ if(u.job==='forst'){ u.state='plant'; u.plantT=0; u.spot=null; return true; }
-  const r=nearestFor(u, 90); if(r){ cmdGather(u,r); return true; } return false; }
+  let r=nearestFor(u, 90);
+  // V2.85: nichts in der Nähe – dann rund um die eigene Hütte suchen (Spezialisten gehen immer von selbst zu ihrer Arbeit)
+  if(!r && u.home && !u.home.dead){ const h={x:u.home.x, z:u.home.z, job:u.job, owner:u.owner}; r=nearestFor(h, 160); }
+  if(r){ cmdGather(u,r); return true; } return false; }
+// V2.85: Spezialisten (Holzfäller, Steinhauer …) machen nur ihre Arbeit und gehen von selbst wieder hin, wenn sie stehen
+function specialistTick(){ for(const u of G.units){ if(u.owner!==0||u.dead||u.kind!=='worker'||!u.job||u.train||u.inside||u.pros||u.waitDep||u.ageSt==='greis'||u.fetch||u.escort) continue;
+    if(u.state==='idle'||u.state==='wait'){ u.auto=true; u.hold=false; u.site=null; jobWork(u); } } }
 // Förster: Platz zum Pflanzen beim eigenen Försterhaus suchen
 function foresterSpot(b){
   let trees=0; for(const r of G.res) if(r.alive && r.type==='tree' && Math.abs(r.x-b.x)<22 && Math.abs(r.z-b.z)<22) trees++;
@@ -5193,7 +5199,7 @@ function update(dt){
   updateRegrow(dt);
   updateBoats(dt);
   G.tutT=(G.tutT||0)-dt; if(G.tutT<0){ G.tutT=.25; updateTut(); }
-  G.mineT=(G.mineT||0)-dt; if(G.mineT<0){ G.mineT=2; for(const b of G.builds) if((b.kind==='quarry'||b.kind==='goldmine') && b.built>=1 && !b.dead && !b.mineR) mineRes(b); updateRespawn(); updateHappy(2); qPendTick(); }   // V2.74: kein automatisches Nachbilden mehr – nur was du bestätigst
+  G.mineT=(G.mineT||0)-dt; if(G.mineT<0){ G.mineT=2; for(const b of G.builds) if((b.kind==='quarry'||b.kind==='goldmine') && b.built>=1 && !b.dead && !b.mineR) mineRes(b); updateRespawn(); updateHappy(2); qPendTick(); specialistTick(); }   // V2.74: kein automatisches Nachbilden mehr – nur was du bestätigst
   G.pileT=(G.pileT||0)-dt; if(G.pileT<0){ G.pileT=1.5; updatePiles(); }
   G.trT=(G.trT||0)-dt; if(G.trT<0){ G.trT=1; for(const u of G.units) if(u.train && !u.dead && u.state!=='train'){ if(!u.train.b||u.train.b.dead) u.train=null; else if(u.state==='idle'){ u.state='train'; moveTo(u,u.train.b.x,u.train.b.z); } } }
   // Musik: bei Kämpfen „Valley of the War Horns“, 20 s nach dem letzten Treffer wieder ruhige Lieder
