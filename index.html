@@ -568,6 +568,12 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 #panel .qxi{font:900 22px system-ui;color:#ff8a6a}
 #panel .trn .tneed{display:block;color:#ffc46a;font:700 11.5px system-ui;line-height:1.15;margin-top:1px}
 #panel .trn .tt .tpi{display:inline-flex;width:22px;height:22px}#panel .trn .tt .tpi svg,#panel .trn .tt .tpi img{width:22px;height:22px}
+/* V2.74: Mengenzeile im Steinzeit-Stil – Zahlen wie in Holz geritzt/mit Rötel gemalt (spätere Epochen bekommen eigene Fenster, Symbole und Zahlen) */
+#panel .trn .tc .tcn{font:700 20px "Cinzel",Georgia,serif!important;color:#f1dfb4!important;text-shadow:0 1px 0 #1a0f05,0 -1px 0 #7a5428,1px 0 0 #3a2410;letter-spacing:.5px}
+#panel .trn .ab.chip{font:700 17px "Cinzel",Georgia,serif!important;color:#f1dfb4!important;background:linear-gradient(#5a4128,#352516)!important;border-color:#a07a46!important}
+#panel .trn .tn{font:600 10.5px Georgia,serif!important;color:#e9d6ab}
+#panel .trn .tneed{font:700 11px Georgia,serif!important;color:#e8a25a}
+#panel .trn .tc .tcn.red{color:#d9542e!important;text-shadow:0 1px 0 #1a0f05,0 0 6px #a8321f80!important}
 #panel .trn .tc .tcn.red{color:#ff6a4a;text-shadow:0 0 6px #ff3a1a80}
 #panel .trn .tc .ab.chip.ok{flex:0 0 auto!important;width:auto!important;padding:0 12px!important;white-space:nowrap;font:700 12px "Cinzel",Georgia,serif!important;letter-spacing:.2px;color:#f3cf6a;border:2px solid #e8b64a;box-shadow:inset 0 0 0 1px #0006,0 0 6px #e8b64a55}#panel .trn .tc .ab.chip.ok.off{opacity:.4;box-shadow:none}
 </style>
@@ -579,7 +585,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 2.74</div>
+    <div class="ver2">Version 2.75</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -600,7 +606,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V2.74</div>
+  <div class="ver">Siles Empire · V2.75</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <h2>Freies Spiel</h2>
@@ -633,9 +639,9 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=2.74"></script>
-<script src="i18n.js?v=2.74"></script>
-<script src="audio.js?v=2.74"></script>
+<script src="i18n_texte.js?v=2.75"></script>
+<script src="i18n.js?v=2.75"></script>
+<script src="audio.js?v=2.75"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -915,7 +921,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.74',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.75',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -940,10 +946,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=2.74"></script>
-<script src="game.js?v=2.74"></script>
-<script src="silescrow.js?v=2.74"></script>
-<script src="online.js?v=2.74"></script>
+<script src="three.min.js?v=2.75"></script>
+<script src="game.js?v=2.75"></script>
+<script src="silescrow.js?v=2.75"></script>
+<script src="online.js?v=2.75"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
