@@ -5103,6 +5103,50 @@ window.EE_TEXTE = {
 "für": [
 "for",
 "için"
+],
+"✓ Bestätigen": [
+"✓ Confirm",
+"✓ Onayla"
+],
+"Bestätigen": [
+"Confirm",
+"Onayla"
+],
+"zur Ausbildung": [
+"to training",
+"eğitime"
+],
+"geht": [
+"goes",
+"gidiyor"
+],
+"gehen": [
+"go",
+"gidiyor"
+],
+"warten – baue mehr Hütten": [
+"waiting – build more huts",
+"bekliyor – daha çok kulübe inşa et"
+],
+"warten auf Nahrung": [
+"waiting for food",
+"yiyecek bekliyor"
+],
+"kommen, sobald Bauern frei sind": [
+"come as soon as workers are free",
+"köylüler boşalınca gelir"
+],
+"sind wieder Bauern": [
+"are workers again",
+"yeniden köylü"
+],
+"Wartende gestrichen": [
+"waiting removed",
+"bekleyen iptal edildi"
+],
+"✓ OK": [
+"✓ OK",
+"✓ Tamam"
 ]
 };
 /* Satzmuster: Deutsch (RegExp) → Englisch, Türkisch; $1 wird selbst übersetzt */

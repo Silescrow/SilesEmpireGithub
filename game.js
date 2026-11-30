@@ -1263,6 +1263,17 @@ function action(a){
     let room=MINE_CAP-G.units.filter(u=>!u.dead&&u.target===r).length; const us=G.units.filter(u=>u.owner===0&&!u.dead&&u.job===j&&u.target!==r).sort((x,y)=>Math.hypot(x.x-b.x,x.z-b.z)-Math.hypot(y.x-b.x,y.z-b.z));
     if(!us.length){ EE.toast('Keine '+JOBS[j].pl+' – bilde sie aus'); return; } if(room<=0){ EE.toast(BUILD[b.kind].name+' ist voll ('+MINE_CAP+')'); return; }
     let n=0; for(const u of us){ if(room<=0) break; if(cmdGather(u,r)!==false){ n++; room--; } } EE.toast(n+' '+(n===1?JOBS[j].name:JOBS[j].pl)+' '+(n===1?'geht':'gehen')+' zum '+BUILD[b.kind].name); updateHUD(); drawPanel();
+  } else if(a.startsWith('jo-')){ const [,j,d]=a.split('-'); if(!JOBS[j]) return; G.jo=G.jo||{}; const n=jobNow(j), wait=Math.max(0,jobWant(j)-n.have-n.tr);
+    G.jo[j]=Math.max(-(n.have+wait), jobOrd(j)+(d==='p'?1:-1)); drawPanel(); return;
+  } else if(a.startsWith('jok-')){ const j=a.slice(4), J=JOBS[j], o=jobOrd(j); if(!J || !o) return; G.jo[j]=0; G.jw=G.jw||{};
+    if(o>0){ const before=jobNow(j); G.jw[j]=jobWant(j)+o; fillJobWants(); const now=jobNow(j), went=now.have+now.tr-before.have-before.tr, rest=o-went;
+      EE.toast('✓ '+o+' '+(o===1?J.name:J.pl)+(went?' – '+went+' '+(went===1?'geht':'gehen')+' zur Ausbildung':'')+(rest>0?' · '+rest+' '+(G.jwWhy==='huts'?'warten – baue mehr Hütten':G.jwWhy==='food'?'warten auf Nahrung':'kommen, sobald Bauern frei sind'):''));
+    } else { let k=-o; const n=jobNow(j), wait=Math.max(0,jobWant(j)-n.have-n.tr); G.jw[j]=Math.max(0,jobWant(j)+o);
+      let cut=Math.min(k,wait); k-=cut;   // zuerst Wartende streichen
+      const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.inside&&u.kind==='worker'&&u.job===j&&!u.train); let back=0;
+      for(const u of us.slice(0,k)){ u.job=null; u.auto=true; if(u.mesh.weapon){ if(u.mesh.weapon.parent) u.mesh.weapon.parent.remove(u.mesh.weapon); u.mesh.weapon=null; u.mesh.bowInHand=undefined; if(u.mesh.club) u.mesh.club.visible=true; } u.state='idle'; u.target=null; autoJob(u); back++; }
+      EE.toast('✓ '+(back?back+' '+(back===1?'ist':'sind')+' wieder Bauer'+(back===1?'':'n'):'')+(cut?(back?' · ':'')+cut+' Wartende gestrichen':'')); }
+    EE.vib(15); EE.sfx('confirm',.5); updateHUD(); drawPanel(); return;
   } else if(a.startsWith('cv-') && a.endsWith('-1')){ const j=a.split('-')[1], J=JOBS[j]; if(!J) return; G.jw=G.jw||{};
     G.jw[j]=jobWant(j)+1; const before=jobNow(j); fillJobWants(); const after=jobNow(j);
     if(after.tr+after.have===before.tr+before.have){ const hut=G.builds.some(b=>b.owner===0&&b.kind===J.b&&!b.dead&&b.built>=1);
@@ -4157,11 +4168,14 @@ function needTxt(wait, J){ if(wait<=0) return ''; const p=G.players[0], free=fre
   const huts=Math.ceil(Math.max(0,newB-room-(qW>0?0:0))/perHut);
   const cost={}; for(const r in J.cost) cost[r]=(cost[r]||0)+J.cost[r]*wait; const wc=workerCost(0); for(const r in wc) cost[r]=(cost[r]||0)+wc[r]*toQueue;
   const miss=Object.entries(cost).map(([r,a])=>[r,Math.ceil(a-p.res[r])]).filter(([r,a])=>a>0);
-  const parts=[]; if(newB) parts.push(newB+' neue Bauern'); if(huts) parts.push(huts+(huts===1?' Hütte':' Hütten')); for(const [r,a] of miss) parts.push(a+' '+RES_DE[r]);
+  const parts=[]; if(newB) parts.push(newB+'\u00a0neue\u00a0Bauern'); if(huts) parts.push(huts+(huts===1?'\u00a0Hütte':'\u00a0Hütten')); for(const [r,a] of miss) parts.push(a+'\u00a0'+RES_DE[r]);
   return parts.length ? `<span class="tneed">Noch nötig: ${parts.join(' · ')}</span>` : ''; }
-function jobStepper(j){ const J=JOBS[j], n=jobNow(j), want=jobWant(j), wait=Math.max(0,want-n.have-n.tr), free=freeFarmers(0).length;
-  const why = '';
-  return `<div class="trn"><span class="tt"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">${J.pl}</span><span class="tn">${n.have} da${n.tr?' · '+n.tr+' lernen':''}${wait?' · '+wait+' warten':''}${why} · ${free} freie Bauern · je ${Object.entries(J.cost).map(([r,a])=>a+' '+RES_DE[r]).join(', ')}</span>${needTxt(wait,J)}<span class="tc"><button class="ab chip rep${want?'':' off'}" data-a="unjob-${j}" aria-label="einen weniger">−</button><b class="tcn${wait?' red':''}">${want}</b><button class="ab chip rep" data-a="cv-${j}-1" aria-label="einen mehr">+</button></span></div>`; }
+// V2.73: Bestellung statt Zielzahl: − / + stellt ein, wie viele dazukommen (oder mit Minus wieder Bauern werden),
+// „✓ Bestätigen“ führt es aus und setzt die Zahl auf 0 zurück
+const jobOrd = j => (G.jo && G.jo[j]) || 0;
+function jobStepper(j){ const J=JOBS[j], n=jobNow(j), want=jobWant(j), wait=Math.max(0,want-n.have-n.tr), free=freeFarmers(0).length, o=jobOrd(j);
+  const short = o>0 && (o>free || !canPay(G.players[0],mulCost(J.cost,o)));
+  return `<div class="trn"><span class="tt"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">${J.pl}</span><span class="tn">${n.have} da${n.tr?' · '+n.tr+' lernen':''}${wait?' · '+wait+' warten':''} · ${free} freie Bauern · je ${Object.entries(J.cost).map(([r,a])=>a+' '+RES_DE[r]).join(', ')}</span>${needTxt(wait+Math.max(0,o),J)}<span class="tc"><button class="ab chip${o<=-(n.have+wait)?' off':''}" data-a="jo-${j}-m" aria-label="einen weniger">−</button><b class="tcn${short?' red':''}">${o>0?'+'+o:o}</b><button class="ab chip" data-a="jo-${j}-p" aria-label="einen mehr">+</button><button class="ab chip ok${o?'':' off'}" data-a="jok-${j}">Bestätigen</button></span></div>`; }
 function fillJobWants(){ if(!G.jw) return; const p=G.players[0]; let lack=0;
   for(const j in G.jw){ const J=JOBS[j], n=jobNow(j); let miss=G.jw[j]-n.have-n.tr; if(miss<=0) continue;
     const hut=G.builds.find(b=>b.owner===0&&b.kind===J.b&&!b.dead&&b.built>=1); if(!hut) continue;
