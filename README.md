@@ -1,6 +1,6 @@
 # SILES EMPIRE – zum Spielen
 
-Hier liegt nur die spielbare Version von Siles Empire (früher Earth Empire) (aktuell V2.65).
+Hier liegt nur die spielbare Version von Siles Empire (früher Earth Empire) (aktuell V2.66).
 
 **Online spielen:** https://silescrow.github.io/SilesEmpireGithub/
 
@@ -10,6 +10,8 @@ Hier liegt nur die spielbare Version von Siles Empire (früher Earth Empire) (ak
 | `game.js` | das Spiel (Steinzeit: Karte, Arbeiter, Ressourcen, Gebäude) |
 | `models/` | 3D-Modelle der Steinzeit: Hütten, Zelt, Lager, Speicher, Kriegerhütten, Deko, Waffen, Tiere (Antilope, Hase, Wildpferd) |
 | `weltkarte.png` | Umrisse der Kontinente für die Weltkarte |
+| `i18n.js` | Sprachen: übersetzt alles, was im Bild steht (Deutsch, Englisch, Türkisch) |
+| `i18n_texte.js` | Übersetzungstabelle Deutsch → Englisch, Türkisch (neue Texte hier ergänzen) |
 | `audio.js` | Musik (Hauptthema, ruhige Spielmusik) und Geräusche, im Browser erzeugt |
 | `musik_menue.mp3` | Menümusik „Crowns upon the Horizon“ |
 | `musik_spiel.mp3` | Spielmusik „Before the Written Word“ |
