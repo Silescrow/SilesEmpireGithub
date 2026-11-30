@@ -5222,7 +5222,7 @@ function update(dt){
   G.endT = (G.endT||0)-dt; if(G.endT<=0){ G.endT=2; checkEnd(); }
   G.tripT = (G.tripT||0)-dt; if(G.tripT<=0){ G.tripT=.5; updateTrips(); updateAllyOrders();
     const b=$('#bSOS'); if(b){ const on=!!(G.alarmAt && G.t-G.alarmAt.t<45) && G.players.some((p,i)=>i>0 && G.dip[i] && G.dip[i].state==='ally'); b.classList.toggle('hidden',!on); } }   // auch wenn ein Volk zum Verbündeten wird
-  G.miniT = (G.miniT||0)-dt; if(G.miniT<=0){ G.miniT=EE.S.gfx===0?.35:.2; drawMinimap(); }
+  G.miniT = (G.miniT||0)-dt; if(G.miniT<=0){ G.miniT=EE.S.gfx===0?.35:.2; drawMinimap(); bmDraw(); }
   if(G.place && !G.place.line) updateGhost();
   updateDip(dt);
 }
@@ -5454,14 +5454,57 @@ function tripInfo(T){ const ms=T.members.filter(u=>!u.dead && u.trip===T); if(!m
   const back=ms.every(u=>u.tp && u.tp.ph!=='go'), to=back?T.A:T.B, sp=(ms[0].speed||2.2), eta=Math.ceil(Math.hypot(to.x-cx,to.z-cz)/sp);
   return {cx,cz,back,eta,n:ms.length}; }
 function drawTrips(x, px, pz, k){
-  for(const T of (G.trips||[])){ if(T.from!==0 && T.to!==0) continue; const I=tripInfo(T); if(!I) continue;
-    const col = T.kind==='trade' ? '#ffd24a' : '#6fd36f';
+  for(const T of (G.trips||[])){ if(T.from!==0 && T.to!==0 && !(G.dip[T.from]&&G.dip[T.from].state==='ally')) continue; const I=tripInfo(T); if(!I) continue;
+    const col = T.from!=null ? colOf(T.from) : T.kind==='trade' ? '#ffd24a' : '#6fd36f';
     x.save(); x.setLineDash([4*k,3*k]); x.strokeStyle='rgba(0,0,0,.6)'; x.lineWidth=3*k; x.beginPath(); x.moveTo(px(T.A.x),pz(T.A.z)); x.lineTo(px(T.B.x),pz(T.B.z)); x.stroke();
     x.strokeStyle=col; x.lineWidth=1.6*k; x.stroke(); x.restore();
+    { const to=I.back?T.A:T.B; arrowTo(x, px(I.cx),pz(I.cz), px(to.x),pz(to.z), col, Math.max(1.2,1.4*k)); }
     const X=px(I.cx), Z=pz(I.cz), r=Math.max(3.5, 5*k), pulse=1+.25*Math.sin(G.t*5);
-    x.fillStyle=col; x.strokeStyle='#000'; x.lineWidth=1.2; x.beginPath(); x.arc(X,Z,r*pulse,0,7); x.fill(); x.stroke();
+    x.fillStyle=col; x.strokeStyle='#ffd24a'; x.lineWidth=2; x.beginPath(); x.arc(X,Z,r*pulse,0,7); x.fill(); x.stroke();
     if(k>1.5){ const R0=T.back&&I.back?T.back:T.give, t=`🧺 ${R0.a} ${RES_DE[R0.r]} · ${I.eta} s`; x.font='bold '+Math.round(10*k/1.6)+'px system-ui'; x.textAlign='center';
       x.lineWidth=3; x.strokeStyle='rgba(0,0,0,.8)'; x.strokeText(t,X,Z-r-4); x.fillStyle='#fff'; x.fillText(t,X,Z-r-4); } } }
+
+/* V2.77: Live-Lage wie in Empire Earth 2: alle Völker in ihren Farben, Truppen als Gruppen mit Zahl und Marschrichtung,
+   Angriffe auf dich rot gestrichelt, Kämpfe blinken, Lieferungen mit Pfeil in der Farbe des Absenders */
+const colOf = o => '#'+COLORS[o].toString(16).padStart(6,'0');
+function unitDest(u){ if(u.path && u.pi!=null && u.pi<u.path.length){ const e=u.path[u.path.length-1]; return {x:e.x??e[0], z:e.z??e[1]}; }
+  if(u.state==='attack' && u.target && !u.target.dead) return {x:u.target.x, z:u.target.z}; return null; }
+function liveGroups(cell, L, Tp, R, B){ const M=new Map();
+  for(const u of G.units){ if(u.dead||u.inside) continue; if(L!=null && (u.x<L||u.z<Tp||u.x>R||u.z>B)) continue;
+    const key=u.owner+':'+Math.floor(u.x/cell)+':'+Math.floor(u.z/cell); let g=M.get(key);
+    if(!g){ g={o:u.owner,n:0,sol:0,x:0,z:0,mv:0,dx:0,dz:0,fight:0}; M.set(key,g); }
+    g.n++; g.x+=u.x; g.z+=u.z; if(isSoldier(u)) g.sol++;
+    if(u.state==='attack' && u.target && !u.target.dead && Math.hypot(u.target.x-u.x,u.target.z-u.z)<12) g.fight++;
+    const d=(u.state==='move'||u.state==='attack'||u.state==='explore')?unitDest(u):null; if(d && Math.hypot(d.x-u.x,d.z-u.z)>3){ g.mv++; g.dx+=d.x; g.dz+=d.z; } }
+  const out=[...M.values()]; for(const g of out){ g.x/=g.n; g.z/=g.n; if(g.mv){ g.dx/=g.mv; g.dz/=g.mv; } } return out; }
+function swordsIcon(x,X,Z,r,col){ x.save(); x.translate(X,Z); x.strokeStyle=col; x.lineCap='round'; x.lineWidth=Math.max(1.4,r*.28);
+  x.beginPath(); x.moveTo(-r*.6,-r*.6); x.lineTo(r*.6,r*.6); x.moveTo(r*.6,-r*.6); x.lineTo(-r*.6,r*.6); x.stroke();
+  x.lineWidth=Math.max(1,r*.2); x.beginPath(); x.moveTo(-r*.6,r*.15); x.lineTo(-r*.15,r*.6); x.moveTo(r*.6,r*.15); x.lineTo(r*.15,r*.6); x.stroke(); x.restore(); }
+function arrowTo(x,X0,Z0,X1,Z1,col,w,dash){ const a=Math.atan2(Z1-Z0,X1-X0), h=Math.max(5,w*3.2);
+  x.save(); if(dash) x.setLineDash(dash); x.lineWidth=w+2; x.strokeStyle='rgba(0,0,0,.55)'; x.beginPath(); x.moveTo(X0,Z0); x.lineTo(X1,Z1); x.stroke();
+  x.lineWidth=w; x.strokeStyle=col; x.stroke(); x.setLineDash([]);
+  x.fillStyle=col; x.strokeStyle='rgba(0,0,0,.7)'; x.lineWidth=1; x.beginPath(); x.moveTo(X1,Z1); x.lineTo(X1-h*Math.cos(a-.45),Z1-h*Math.sin(a-.45)); x.lineTo(X1-h*Math.cos(a+.45),Z1-h*Math.sin(a+.45)); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+// Lage zeichnen; big=true für die große Karte (Gruppen mit Zahl), sonst Minimap (nur Kriegs-Pfeile und Kämpfe)
+function drawWar(x, px, pz, sc, big, view){ const blink=.5+.5*Math.sin(G.t*8), F=big?view.f:1;
+  const cell = big ? Math.max(4, view.w/26) : G.NX/40;
+  let gs = liveGroups(cell, big?view.L:null, big?view.T:null, big?view.L+view.w:null, big?view.T+view.h:null);
+  if(big){ const md=26*F/view.f0; for(let i=0;i<gs.length;i++){ const A=gs[i]; if(!A) continue; for(let j=i+1;j<gs.length;j++){ const Bq=gs[j]; if(!Bq||Bq.o!==A.o) continue;
+      if(Math.hypot((A.x-Bq.x),(A.z-Bq.z))*sc<md){ const n=A.n+Bq.n; A.x=(A.x*A.n+Bq.x*Bq.n)/n; A.z=(A.z*A.n+Bq.z*Bq.n)/n; if(Bq.mv){ A.dx=(A.dx*A.mv+Bq.dx*Bq.mv)/(A.mv+Bq.mv); A.dz=(A.dz*A.mv+Bq.dz*Bq.mv)/(A.mv+Bq.mv); } A.mv+=Bq.mv; A.n=n; A.sol+=Bq.sol; A.fight+=Bq.fight; gs[j]=null; } } } gs=gs.filter(Boolean); }
+  // 1) Marschpfeile: Armeen (ab 3 Kriegern) – feindliche auf dein Land rot gestrichelt
+  for(const g of gs){ if(!g.mv || g.sol<(big?2:3) || g.mv<g.n*.4) continue;
+    const enemy=hostile(0,g.o), onMe=enemy && (regOwner(regionAt(g.dx,g.dz))===0 || G.builds.some(b=>b.owner===0&&!b.dead&&Math.abs(b.x-g.dx)<14&&Math.abs(b.z-g.dz)<14));
+    const col = onMe ? (blink>.5?'#ff3a2a':'#b01010') : colOf(g.o), w=(big?(onMe?3:2.2):(onMe?2:1.3))*F;
+    arrowTo(x, px(g.x),pz(g.z), px(g.dx),pz(g.dz), col, w, onMe?[7*F,5*F]:big?[5*F,4*F]:null);
+    if(onMe && big){ const X=px(g.dx), Z=pz(g.dz), r=(9+blink*4)*F; x.strokeStyle='#ff3a2a'; x.lineWidth=2.5*F; x.beginPath(); x.arc(X,Z,r,0,7); x.stroke(); } }
+  // 2) Gruppen (nur große Karte): Wappen-Kreis in Volksfarbe, Schwerter bei Kriegern, Zahl daneben
+  if(big) for(const g of gs){ const X=px(g.x), Z=pz(g.z), r=Math.min(15, 5+Math.sqrt(g.n)*2.2)*F, col=colOf(g.o);
+    x.fillStyle='rgba(0,0,0,.65)'; x.beginPath(); x.arc(X,Z,r+2*F,0,7); x.fill(); x.fillStyle=col; x.beginPath(); x.arc(X,Z,r,0,7); x.fill();
+    if(g.o===0){ x.strokeStyle='#fff'; x.lineWidth=1.5*F; x.beginPath(); x.arc(X,Z,r+2.5*F,0,7); x.stroke(); }
+    if(g.sol>=g.n/2) swordsIcon(x,X,Z,r*.8,'#fff'); else { x.fillStyle='rgba(255,255,255,.9)'; x.beginPath(); x.arc(X,Z-r*.25,r*.28,0,7); x.fill(); x.fillRect(X-r*.3,Z+r*.05,r*.6,r*.45); }
+    if(g.n>1){ const t=String(g.n); x.font='700 '+Math.round(Math.max(10*F,r*.95))+'px Cinzel,serif'; x.textAlign='left'; x.textBaseline='middle'; x.lineWidth=3*F; x.strokeStyle='rgba(0,0,0,.85)'; x.strokeText(t,X+r+3*F,Z); x.fillStyle='#fff7e2'; x.fillText(t,X+r+3*F,Z); x.textBaseline='alphabetic'; } }
+  // 3) Kämpfe: blinkende gekreuzte Schwerter
+  for(const g of gs){ if(!g.fight) continue; const X=px(g.x), Z=pz(g.z)-(big?(Math.min(15,5+Math.sqrt(g.n)*2.2)+9)*F:0), r=big?(8+blink*3)*F:3+blink*2.5;
+    x.fillStyle='rgba(180,20,10,'+(.55+.4*blink)+')'; x.beginPath(); x.arc(X,Z,r,0,7); x.fill(); swordsIcon(x,X,Z,r*.75,'#ffe9b0'); } }
 function bmDraw(){
   const ov=$('#bigmap'); if(!ov || ov.classList.contains('hidden')) return; bmClamp();
   const c=ov.querySelector('canvas'), W=c.width, H=c.height, x=c.getContext('2d'), V=bmV(), ww=G.NX/V.z, hh=G.NZ/V.z, L=V.cx-ww/2, Tp=V.cz-hh/2;
@@ -5471,7 +5514,7 @@ function bmDraw(){
   // Beim Hineinzoomen: alle Gebäude und Krieger sichtbar
   if(V.z>=3){ for(const b of G.builds){ if(b.dead || b.kind==='road') continue; const X=px(b.x), Z=pz(b.z), r=Math.max(V.z>=8?5:3,b.size*s*.5); if(!inV(X,Z,r)) continue;
       x.fillStyle='#'+COLORS[b.owner].toString(16).padStart(6,'0'); x.fillRect(X-r,Z-r,r*2,r*2); x.strokeStyle='#000'; x.lineWidth=1; x.strokeRect(X-r,Z-r,r*2,r*2); }
-    if(V.z>=5) for(const u of G.units){ if(u.dead||u.inside) continue; const X=px(u.x), Z=pz(u.z); if(!inV(X,Z,4)) continue; const d=isSoldier(u)?4:3;
+    if(V.z>=10) for(const u of G.units){ if(u.dead||u.inside) continue; const X=px(u.x), Z=pz(u.z); if(!inV(X,Z,4)) continue; const d=isSoldier(u)?4:3;
       x.fillStyle='#000'; x.fillRect(X-d/2-1,Z-d/2-1,d+2,d+2); x.fillStyle='#'+COLORS[u.owner].toString(16).padStart(6,'0'); x.fillRect(X-d/2,Z-d/2,d,d); } }
   x.font='bold '+Math.round(W/90)+'px system-ui'; x.textAlign='center';
   for(const b of G.builds){ if(b.kind!=='tc' || b.built<1) continue; const X=px(b.x), Z=pz(b.z); if(!inV(X,Z,60)) continue; const col='#'+COLORS[b.owner].toString(16).padStart(6,'0');
@@ -5483,6 +5526,7 @@ function bmDraw(){
     const R0=Math.max(9,W/70), X0=px(ox), Z0=pz(oz); x.fillStyle=o.kind==='attack'?'rgba(200,30,30,.9)':'rgba(30,140,50,.9)'; x.strokeStyle='#fff'; x.lineWidth=3; x.beginPath(); x.arc(X0,Z0,R0,0,7); x.fill(); x.stroke();
     x.strokeStyle=col; x.lineWidth=2; x.beginPath(); x.arc(X0,Z0,R0+4,0,7); x.stroke();
     x.font='bold '+Math.round(R0*1.15)+'px system-ui'; x.textBaseline='middle'; x.fillStyle='#fff'; x.fillText(o.kind==='attack'?'⚔':'🛡',X0,Z0+1); x.textBaseline='alphabetic'; }
+  if(V.z<10) drawWar(x, px, pz, s, true, {L, T:Tp, w:ww, h:hh, f:W/(c.clientWidth||W), f0:1}); else drawWar(x, px, pz, s, false, null);
   drawTrips(x, px, pz, W/300);
   { const has=G.players.some((p,i)=>i>0 && G.dip[i] && G.dip[i].state==='ally'); ov.querySelector('.bm-tip').textContent = has ? 'Tippe auf einen Ort oder ein feindliches Gebäude: hinspringen oder Verbündete schicken · zwei Finger zoomen' : 'Tippe auf die Karte, um dorthin zu springen · zwei Finger zoomen'; }
   // Sichtbereich der Kamera
@@ -5557,6 +5601,7 @@ function drawMinimap(){
   for(const u of G.units){ if(u.dead || u.inside) continue; const own=u.owner===0, d=own?3:2.4, X=px(u.x), Z=pz(u.z);
     if(own){ x.fillStyle='#000'; x.fillRect(X-d/2-.7,Z-d/2-.7,d+1.4,d+1.4); }
     x.fillStyle = sel.has(u) ? '#ffffff' : '#'+COLORS[u.owner].toString(16).padStart(6,'0'); x.fillRect(X-d/2,Z-d/2,d,d); }
+  drawWar(x, px, pz, s, false, null);
   drawTrips(x, px, pz, 1);   // V2.66: Lieferungen und Handel sichtbar
   const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>groundAtNDC(a,b)).filter(Boolean);
   if(pts.length===4){ x.strokeStyle='#fff'; x.lineWidth=1.5; x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(px(p.x),pz(p.z)):x.moveTo(px(p.x),pz(p.z))); x.closePath(); x.stroke(); }
