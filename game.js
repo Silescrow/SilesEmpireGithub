@@ -6442,7 +6442,7 @@ function regPoly(id){
     const mx=(s.x+n.x)/2, mz=(s.z+n.z)/2, dx=n.x-s.x, dz=n.z-s.z, f=p=>(p[0]-mx)*dx+(p[1]-mz)*dz, out=[];
     for(let k=0;k<P.length;k++){ const a=P[k], b=P[(k+1)%P.length], fa=f(a), fb=f(b);
       if(fa<=0) out.push(a);
-      if((fa<=0)!==(fb<=0)){ const t=fa/(fa-fb); out.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, n.id]); }
+      if((fa<=0)!==(fb<=0)){ const t=fa/(fa-fb); out.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, fa<=0 ? n.id : a[2]]); }   // V2.88: beim Wiedereintritt gehört die Kante weiter zum alten Nachbarn (sonst fehlten Grenzpfosten nach dem Erweitern)
       // Kante ab Punkt a gehört zu dem Nachbarn, der sie erzeugt hat (3. Wert)
     }
     for(let k=0;k<out.length;k++){ const a=out[k], b=out[(k+1)%out.length]; if(f(a)>-1e-6 && f(b)>-1e-6) a[2]=n.id; }
