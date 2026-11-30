@@ -5051,6 +5051,58 @@ window.EE_TEXTE = {
 "einen mehr": [
 "one more",
 "bir fazla"
+],
+"⚠ baue mehr Hütten": [
+"⚠ build more huts",
+"⚠ daha çok kulübe inşa et"
+],
+"wartet auf Nahrung": [
+"waiting for food",
+"yiyecek bekliyor"
+],
+"Stadtzentrum bildet Bauern aus": [
+"town centre trains workers",
+"şehir merkezi köylü yetiştiriyor"
+],
+"⚠ Kein Platz für neue Bauern – baue mehr Hütten": [
+"⚠ No room for new workers – build more huts",
+"⚠ Yeni köylüler için yer yok – daha çok kulübe inşa et"
+],
+"Wartet auf Nahrung für neue Bauern": [
+"Waiting for food for new workers",
+"Yeni köylüler için yiyecek bekleniyor"
+],
+"🎓 Das Stadtzentrum bildet dafür neue Bauern aus": [
+"🎓 The town centre trains new workers for this",
+"🎓 Şehir merkezi bunun için yeni köylüler yetiştiriyor"
+],
+"Noch nötig": [
+"Still needed",
+"Hâlâ gerekli"
+],
+"neue Bauern": [
+"new workers",
+"yeni köylü"
+],
+"Hütten": [
+"huts",
+"kulübe"
+],
+"Platz": [
+"place",
+"yer"
+],
+"Plätze": [
+"places",
+"yer"
+],
+"sonst wartet die Schlange": [
+"otherwise the queue waits",
+"yoksa sıra bekler"
+],
+"für": [
+"for",
+"için"
 ]
 };
 /* Satzmuster: Deutsch (RegExp) → Englisch, Türkisch; $1 wird selbst übersetzt */
