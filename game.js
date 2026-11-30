@@ -492,11 +492,10 @@ function drawPanel(){
       h += `<div class="store"><div><small>Hier abgegeben</small><span class="ac">${chip(R)}</span></div><div><small>Vorrat deines Volkes</small><span class="ac">${chip(G.players[0].res)}</span></div></div>`; }
     if(b.owner===0 && b.built>=1 && b.kind==='tc'){
       const q = b.queue.length, hn=helpers(b).length, tm=Math.round((trainMul(b)-1)*100);
-      h += `<div class="info"><small>Tempo ${tm?'+'+tm+' %':'normal'} · Hütten im Gebiet +5 % je Hütte · Helfer +10 %</small></div>`;
+      h += '<div class="pbrk"></div>'; { const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }   // V2.84: Ausbilden überall zuerst und gleich aufgebaut
       h += `<button class="ab" data-a="volk"><span class="ai"><img class="ic" src="ui/${happyFace(G.players[0].happy)}.png" alt=""></span>${(G.era|0)?'Volk & Steuern':'Stamm & Abgaben'}<span class="ac">${Math.round(G.players[0].happy??60)} 🙂</span></button>`;
-      h += `<button class="ab" data-a="helpin"><span class="ai">${ICON.pop}</span>Helfer rein<span class="ac">${hn}/${HELP_MAX}</span></button>`;
+      h += `<button class="ab" data-a="helpin"><span class="ai">${ICON.pop}</span>Helfer rein<span class="ac">${hn}/${HELP_MAX}${tm?' · +'+tm+' %':''}</span></button>`;
       if(hn) h += `<button class="ab" data-a="helpout"><span class="ai">${ICON.pop}</span>Helfer raus<span class="ac">${hn}</span></button>`;
-      { const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }
       // Diplomatie: jetzt über das Symbol oben in der Leiste (V2.42)
       { const n=techCount(0), ok=n>=AGE_NEED; h += `<button class="ab${ok?'':' lock'}" data-a="age"><span class="ai"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z" fill="#e8b64a"/></svg></span>Antike<span class="ac">${ok?costText({food:500,wood:300}):'Forschung '+n+'/'+AGE_NEED}</span></button>`; }
       if(q) h += `<div class="bar"><div style="width:${(b.qT/WORKER_TIME*100)|0}%"></div></div>`;
@@ -4215,6 +4214,9 @@ function qPlan(b, items){ const p=G.players[0], av={...p.res}; let room=qRoom(),
   const why=[]; const mr=Object.entries(miss).map(([r,m])=>Math.ceil(m)+'\u00a0'+RES_DE[r]); if(mr.length) why.push(mr.join(', '));
   if(lackRoom) why.push('Platz für '+lackRoom+' (Hütten)'); if(lackFree) why.push(lackFree+' freie Bauern');
   return {n:out, why}; }
+// V2.84: Bestätigen wie die anderen Karten: runder grüner Haken als Bild, Name, Kosten (überall gleich)
+const QOK_SVG='<svg viewBox="0 0 24 24"><defs><linearGradient id="qokg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6e676"/><stop offset="1" stop-color="#3b8424"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#qokg)" stroke="#1d3a12" stroke-width="1.2"/><path d="M6.5 12.5l3.6 3.6 7.4-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const QOK_WAIT='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#5a2a14" stroke="#d9542e" stroke-width="1.4"/><path d="M8 6h8M8 18h8M9 6c0 4 6 4 6 6s-6 2-6 6M15 6c0 4-6 4-6 6s6 2 6 6" fill="none" stroke="#ffd9b0" stroke-width="1.5" stroke-linecap="round"/></svg>';
 function qCards(b, items, okAction){ const P=qPlan(b, items), any=items.some(it=>it.o>0); let h='';
   items.forEach((it,i)=>{ const red=it.o>P.n[i];
     h += `<div class="qc${it.o?' set':''}"><span class="qpi">${it.pic}</span><b class="qnm">${it.name}</b><span class="qco">${costText(it.cost)}</span>${it.inQ?`<i class="q">▶${it.inQ}</i>`:''}${it.w?`<i class="qw">⏳${it.w}</i>`:''}
@@ -4222,8 +4224,9 @@ function qCards(b, items, okAction){ const P=qPlan(b, items), any=items.some(it=
   const tot={}; items.forEach((it,i)=>{ for(const r in it.cost) tot[r]=(tot[r]||0)+it.cost[r]*P.n[i]; });
   const W=items.filter(it=>it.w>0), WP=W.length?qPlan(b, items.map(it=>({...it,o:it.w}))):null;
   const why = any ? (P.why.length?'Fehlt: '+P.why.join(' · '):'\u00a0') : W.length ? '⏳ '+W.reduce((a,it)=>a+it.w,0)+' vorgemerkt'+(WP.why.length?' · fehlt: '+WP.why.join(' · '):' · startet gleich') : '\u00a0';
-  h += `<button class="ab qok${any?'':' off'}${!any&&W.length?' wait':''}" data-a="${okAction}"><b class="qokt">Bestätigen</b><span class="ac">${Object.keys(tot).length?costText(tot):'–'}</span><small class="qwhy">${why}</small></button>`;
-  return {html:h, why:P.why}; }
+  const hasWhy=why && why!=='\u00a0', ico=!any&&W.length ? QOK_WAIT : QOK_SVG;
+  h += `<button class="ab qok${any?'':' off'}${!any&&W.length?' wait':''}${hasWhy?' why':''}" data-a="${okAction}"><span class="qoki">${ico}</span><b class="qokt">Bestätigen</b>${any?`<span class="ac">${Object.keys(tot).length?costText(tot):'–'}</span>`:''}${hasWhy?`<small class="qwhy">${why}</small>`:''}</button>`;
+  return {html:'<div class="qset">'+h+'</div>', why:P.why}; }
 // V2.76: Vorgemerktes startet von selbst, sobald Rohstoffe und Platz da sind (du hast es ja bestellt)
 function qPendTick(){ const p=G.players[0], done=[];
   for(const b of G.builds){ if(b.owner!==0||b.dead||!b.pend) continue;
