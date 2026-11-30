@@ -5166,7 +5166,7 @@ function dayHour(){ const p=((G.t+60)%DAY_LEN+DAY_LEN)%DAY_LEN;           // Spi
 function placeSun(x,y,z){ const d=G.sunDir || (G.sunDir=new T.Vector3(30,55,18).normalize()); G.sun.position.set(x+d.x*65, y+d.y*65, z+d.z*65); G.sun.target.position.set(x,y,z); }
 function updateDayNight(){
   if(!G.dn) G.dn={ sky:new T.Color(), sun:2.1, hemi:1.1, lum:1, night:0, dusk:0 };
-  const D=G.dn, on = (EE.S.dn??1)!==0;
+  const D=G.dn, on = true;   // V2.68: Tag und Nacht immer an (Einstellung entfernt)
   const h = on ? dayHour() : 13; D.h=h;
   const hh = h<6 ? h+24 : h;                                 // 6..30
   const e = hh<20 ? Math.sin(Math.PI*(hh-6)/14) : -Math.sin(Math.PI*(hh-20)/10)*.6;   // Sonnenhöhe −0,6 … 1
