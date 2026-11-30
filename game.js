@@ -5547,7 +5547,7 @@ function wbInfoHTML(i){ if(i<0) return ''; const C=WB_CTRY[i], O=wbOwners()[i];
 function drawAtlas(x, px, pz, W, F, z){
   // Ländergrenzen: dunkle Linie mit hellem Saum, wie auf einer Landkarte
   x.save(); x.lineJoin='round'; x.lineCap='round';
-  for(const pass of [0,1]){ x.strokeStyle=pass?'rgba(40,30,20,.85)':'rgba(255,248,230,.55)'; x.lineWidth=(pass?1:2.6)*F*Math.min(1.8,.8+z*.08); if(pass) x.setLineDash([5*F,2.5*F]);
+  if(G.wbBorders) for(const pass of [0,1]){ x.strokeStyle=pass?'rgba(40,30,20,.85)':'rgba(255,248,230,.55)'; x.lineWidth=(pass?1:2.6)*F*Math.min(1.8,.8+z*.08); if(pass) x.setLineDash([5*F,2.5*F]);
     x.beginPath(); for(const L of WB_LINES){ for(let i=0;i<L.length;i+=2){ const X=px(wbX(L[i])), Z=pz(wbZ(L[i+1])); i?x.lineTo(X,Z):x.moveTo(X,Z); } } x.stroke(); }
   x.restore();
   x.textAlign='center'; x.textBaseline='middle';
@@ -5622,14 +5622,9 @@ function bmInput(ov){
   const up=e=>{ const was=P.has(e.pointerId); P.delete(e.pointerId); if(P.size<2) pinch=null; if(!was || P.size>0 || drag>6) return;
     const [wx,wz]=bmWorld(e);
     const hasAlly=G.players.some((p,i)=>i>0 && G.dip[i] && G.dip[i].state==='ally');
-    G.bmSel=wbCountryAt(wx,wz); const wr=ov.querySelector('.bm-win').getBoundingClientRect();
-    if(hasAlly){ allyPopup(ov, wx, wz, e.clientX-wr.left, e.clientY-wr.top, bmBuildingAt(wx,wz)); bmDraw(); return; }
-    // V2.80: Antippen zeigt das Land und wer es wie weit erobert hat – Hinspringen per Knopf
-    const pop=ov.querySelector('.bm-pop'); pop.innerHTML=(wbInfoHTML(G.bmSel)||'<b>Meer</b>')+'<div class="bm-act"><button data-k="jump" class="jmp">📍 Hinspringen</button><button data-k="x" class="no">✕</button></div>';
-    pop.querySelector('[data-k=jump]').onclick=()=>{ EE.click(); G.camS.x=wx; G.camS.z=wz; if(G.farView) G.camS.dist=Math.min(G.camS.dist,60); pop.classList.add('hidden'); G.bmSel=-1; ov.classList.add('hidden'); };
-    pop.querySelector('[data-k=x]').onclick=()=>{ EE.click(); pop.classList.add('hidden'); G.bmSel=-1; bmDraw(); };
-    pop.classList.remove('hidden'); const pw=pop.offsetWidth, ph=pop.offsetHeight, sx=e.clientX-wr.left, sy=e.clientY-wr.top;
-    pop.style.left=clamp(sx-pw/2, 6, wr.width-pw-6)+'px'; pop.style.top=clamp(sy+14, 6, wr.height-ph-6)+'px'; EE.click(); bmDraw(); };
+    G.bmSel=-1; const wr=ov.querySelector('.bm-win').getBoundingClientRect();
+    if(hasAlly){ allyPopup(ov, wx, wz, e.clientX-wr.left, e.clientY-wr.top, bmBuildingAt(wx,wz)); return; }
+    G.camS.x=wx; G.camS.z=wz; if(G.farView) G.camS.dist=Math.min(G.camS.dist,60); ov.classList.add('hidden'); };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', e=>{ P.delete(e.pointerId); pinch=null; });
   c.addEventListener('wheel', e=>{ e.preventDefault(); const [wx,wz]=bmWorld(e); bmZoom(e.deltaY<0?1.25:.8, wx, wz); bmDraw(); }, {passive:false});
 }
