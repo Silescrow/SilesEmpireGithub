@@ -404,11 +404,6 @@ const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='
 // V2.65: Forschungsfenster darf nie über Minikarte, Haus- und Kompass-Knopf reichen – bei wenig Platz Karten 2 × 2
 // V2.66: Fenster nie über Leiste, Minikarte oder Knöpfe: erst neben Home/Kompass; reicht die Höhe nicht, wird das Fenster breiter
 // und Minikarte/Home/Kompass werden so lange ausgeblendet (statt überdeckt). Reicht es dann noch nicht: kompakte Knöpfe.
-// V2.70: − / + gedrückt halten zählt schnell weiter (nach 0,45 s, dann alle 0,12 s)
-function startRepeat(a){ clearTimeout(G.repT); clearInterval(G.repI); G.repDone=false;
-  G.repT=setTimeout(()=>{ G.repDone=true; G.repI=setInterval(()=>action(a),120); },450);
-  const stop=()=>{ clearTimeout(G.repT); clearInterval(G.repI); removeEventListener('pointerup',stop); removeEventListener('pointercancel',stop); setTimeout(()=>{ G.repDone=false; },60); };
-  addEventListener('pointerup',stop); addEventListener('pointercancel',stop); }
 function fitPanel(el){ fitPanel0(el); if(window.EE_TOAST_FLUSH) EE_TOAST_FLUSH(); }
 function fitPanel0(el){ const g=$('#game'); if(!g) return; if(window.EE_I18N && EE_I18N.lang!=='de') EE_I18N.now(el); g.classList.remove('pfull','pfull2'); el.classList.remove('pcomp'); el.style.maxWidth='';
   if(el.classList.contains('hidden') || el.className==='tiphint' || !el.firstChild) return;
@@ -610,8 +605,7 @@ function drawPanel(){
     else { el.innerHTML=''; el.className='hidden'; }
   }
   fitPanel(el);
-  el.querySelectorAll('.ab,.pclose[data-a]').forEach(b=>b.onclick=()=>{ if(G.repDone){ G.repDone=false; return; } action(b.dataset.a); });
-  el.querySelectorAll('.rep').forEach(b=>b.onpointerdown=()=>startRepeat(b.dataset.a));
+  el.querySelectorAll('.ab,.pclose[data-a]').forEach(b=>b.onclick=()=>action(b.dataset.a));   // V2.72: kein Vorspulen – jeder Tipp zählt genau 1
   el.querySelectorAll('.sx').forEach(b=>b.onclick=()=>{ EE.click(); select([],null); });
   if(G.sel.length){ const ws=G.sel.slice(); el.querySelectorAll('.pic').forEach(b=>b.onclick=()=>{ EE.click(); const u=ws[+b.dataset.u]; if(u){ select([u],null); } }); el.querySelectorAll('.gpic').forEach(b=>b.onclick=()=>{ EE.click(); const us=ws.filter(u=>(u.kind==='worker'&&u.job?'worker.'+u.job:u.kind)===b.dataset.g); if(us.length && us.length<ws.length) select(us,null); }); }
 }
@@ -4152,7 +4146,7 @@ const JOBS = {
 // V2.55: Ausbildung – vorhandene Bauern werden umgeschult (keine neuen Leute, kein neues Haus nötig)
 const TRAIN_TIME = 8;
 const mulCost = (c,n) => { const o={}; for(const k in c) o[k]=c[k]*n; return o; };
-// V2.70: Wunschzahl je Beruf: − / + ändern sie um genau 1 (gedrückt halten = schnell). Fehlen freie Bauern oder Rohstoffe,
+// V2.70: Wunschzahl je Beruf: − / + ändern sie um genau 1. Fehlen freie Bauern oder Rohstoffe,
 // wird später automatisch ausgebildet – bis die Zahl erreicht ist
 const jobNow = j => { const have=G.units.filter(u=>u.owner===0&&!u.dead&&u.kind==='worker'&&u.job===j).length, tr=G.units.filter(u=>u.owner===0&&!u.dead&&u.train&&u.train.job===j).length; return {have,tr}; };
 const jobWant = j => { const n=jobNow(j), w=(G.jw&&G.jw[j]); return w==null ? n.have+n.tr : Math.max(w,0); };
