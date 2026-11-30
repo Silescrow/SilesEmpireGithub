@@ -45,7 +45,7 @@ const RES_DE = {food:'Nahrung',wood:'Holz',stone:'Stein',gold:'Gold',metal:'Meta
 const BUILD = {
   tc:    {name:'Stadtzentrum', size:6, cost:{wood:250, stone:100, food:100}, time:60, hp:3000, drop:['food','wood','stone','gold'], pop:5},
   house: {name:'Hütte', size:3, cost:{wood:30}, time:14, hp:400, pop:4},
-  wall:  {name:'Palisade', size:1, cost:{wood:4}, time:3, hp:300},
+  wall:  {name:'Mauer', size:1, cost:{wood:4}, time:3, hp:300},
   gate:  {name:'Tor', size:1, cost:{wood:15}, time:8, hp:1000},
   store: {name:'Lager', size:3, cost:{wood:50}, time:18, hp:700, drop:['wood','stone','gold','food']},
   road:  {name:'Weg', size:1, cost:{}, time:2.2, hp:100},
@@ -330,7 +330,7 @@ function buildUI(){
   <button id="bFollowOff" aria-label="Kamera zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Zurück</button>
   <button class="hb" id="bNorth" aria-label="Kameradrehung zurücksetzen"><img class="ic" src="ui/ic_norden.png" alt=""></button>
   <div id="panel"></div>
-  <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
+  <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb undo hidden" id="pUndo" aria-label="Letzten Schritt zurück">↶</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
   <div id="fps" class="hidden"></div>
   <div id="sos" class="hidden"></div>
   <div id="offer" class="hidden"></div>
@@ -364,6 +364,7 @@ function buildUI(){
   $('#pOk').onclick = confirmPlace;
   $('#pGate').onclick = ()=>{ if(G.place&&G.place.kind==='wall'){ G.place.gate=!G.place.gate; $('#pGate').classList.toggle('on',G.place.gate); EE.click(); } };
   $('#pNo').onclick = cancelPlace;
+  $('#pUndo').onclick = undoPlace;
   $('#dClose').onclick = closeDip;
   $$('#dip .dtab').forEach(b=>b.onclick=()=>{ EE.click(); G.dipUI.tab=b.dataset.t; renderDip(); });
   $('#dip').addEventListener('click', e=>{ if(e.target.id==='dip') closeDip(); });
@@ -380,21 +381,25 @@ function updateHUD(){
 }
 // Sorten-Leiste oben links: je Einheiten-Sorte ein Knopf mit Anzahl – antippen wählt alle dieser Sorte aus
 // (später auch für Reiter, Schiffe, Panzer, Flugzeuge, Hubschrauber …)
-const KIND_ORDER = ['worker','club','spear','bow'];
+// V2.61: Spezialisten haben eigene Knöpfe (Holzfäller, Steinhauer …) – „Bauern“ wählt nur die einfachen Bauern.
+// Wird ein Spezialist zurück zum Bauern umgeschult, zählt er sofort wieder bei „Bauern“.
+const KIND_ORDER = ['worker','worker.holz','worker.stein','worker.gold','worker.jagd','worker.fisch','worker.forst','club','spear','bow'];
+const kindKey = u => u.kind==='worker' && u.job ? 'worker.'+u.job : u.kind;
+const kindName = k => k==='army' ? 'Krieger' : k.startsWith('worker.') ? JOBS[k.slice(7)].pl : (UNIT_DE[k]||k);
 function updateKinds(){
   const el=$('#kinds'); if(!el) return;
   const n={}; let sol=0;
-  for(const u of G.units){ if(u.owner!==0 || u.dead || u.inside || u.kind==='kid') continue; n[u.kind]=(n[u.kind]||0)+1; if(isSoldier(u)) sol++; }
+  for(const u of G.units){ if(u.owner!==0 || u.dead || u.inside || u.kind==='kid') continue; const k=kindKey(u); n[k]=(n[k]||0)+1; if(isSoldier(u)) sol++; }
   const ks=Object.keys(n).sort((a,b)=>(KIND_ORDER.indexOf(a)+99)%99-(KIND_ORDER.indexOf(b)+99)%99);
-  let h=ks.map(k=>`<button class="kb" data-k="${k}" aria-label="Alle ${UNIT_DE[k]||k}">${unitPic({owner:0,kind:k,hp:1,maxHp:1})}<b>${n[k]}</b></button>`).join('');
-  if(ks.filter(k=>k!=='worker').length>1) h+=`<button class="kb all" data-k="army" aria-label="Alle Krieger">${swordSVG()}<b>${sol}</b></button>`;
+  let h=ks.map(k=>`<button class="kb" data-k="${k}" aria-label="Alle ${kindName(k)}">${k.startsWith('worker.')?`<img class="th" src="ui/ic_${JOB_IC[k.slice(7)]}.png" alt="">`:unitPic({owner:0,kind:k,hp:1,maxHp:1})}<b>${n[k]}</b></button>`).join('');
+  if(ks.filter(k=>!k.startsWith('worker')).length>1) h+=`<button class="kb all" data-k="army" aria-label="Alle Krieger">${swordSVG()}<b>${sol}</b></button>`;
   if(el._h!==h){ el._h=h; el.innerHTML=h; }
 }
 function selectKind(k){
-  const us=G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && u.kind!=='kid' && (k==='army'?isSoldier(u):u.kind===k));
+  const us=G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && u.kind!=='kid' && (k==='army'?isSoldier(u):kindKey(u)===k));
   if(!us.length) return;
   EE.click(); select(us,null);
-  EE.toast(us.length+' '+(k==='army'?'Krieger':(UNIT_DE[k]||k))+' ausgewählt');
+  EE.toast(us.length+' '+kindName(k)+' ausgewählt');
 }
 
 // Kosten auf Knöpfen: grün = genug im Lager, rot = fehlt noch
@@ -414,7 +419,8 @@ function drawPanel(){
     const isRoad=G.selB.kind==='road', pl=isRoad?[]:wallTowerPlan(G.selB), tot={}; for(const r in WT_COST) tot[r]=WT_COST[r]*pl.length;
     const nW=bs.filter(o=>o.kind==='wall').length, nT=bs.filter(o=>o.kind==='tower').length, nG=bs.filter(o=>o.kind==='gate').length;
     const armed=G.multiDel && G.t-G.multiDel<3;
-    let h=isRoad ? `<div class="info"><b>Weg · ${bs.length} Stücke</b><small>ca. ${Math.round(bs.reduce((a,o)=>a+(o.seg.len||1),0))} m</small></div>` : `<div class="info"><b>${bs.length} Mauerteile</b><small>${nW} Palisade${nT?' · '+nT+' Türme':''}${nG?' · '+nG+' Tor'+(nG>1?'e':''):''}</small></div>`;
+    let h=isRoad ? `<div class="info"><b>Weg · ${bs.length} Stücke</b><small>ca. ${Math.round(bs.reduce((a,o)=>a+(o.seg.len||1),0))} m</small></div>` : `<div class="info"><b>${bs.length} Mauerteile</b><small>${nW} Mauerstücke${nT?' · '+nT+' Türme':''}${nG?' · '+nG+' Tor'+(nG>1?'e':''):''}</small></div>`;
+    if(isRoad){ const lp=roadLightPlan(G.selB); h+=`<button class="ab${lp.length?'':' lock'}" data-a="roadlights"><span class="ai"><img class="ic" src="ui/ic_fackel.png" alt=""></span>${lp.length?'Beleuchtung':'Beleuchtet'}<span class="ac">${lp.length?lp.length+' Fackeln · '+costText({wood:BUILD.torch.cost.wood*lp.length}):'alle '+LIGHT_GAP+' m ein Licht'}</span></button>`; }
     if(pl.length) h+=`<button class="ab" data-a="wtowers"><span class="ai">${towerSVG()}</span>${pl.length} Türme einbauen<span class="ac">${costText(tot)}</span></button>`;
     { const un=bs.filter(o=>o.built<1).length; if(un) h+=`<button class="ab" data-a="finishNet"><span class="ai"><img class="ic" src="ui/ic_fertigbauen.png" alt=""></span>Fertig bauen<span class="ac">${un} unfertig</span></button>`; }
     h+=`<button class="ab del${armed?' armed':''}" data-a="demolishAll"><span class="ai"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" stroke="#ff7a6a" stroke-width="2" fill="none" stroke-linejoin="round"/></svg></span>${armed?'Wirklich alle?':'Alle abreißen'}<span class="ac">${armed?'nochmal tippen':(Object.values(back).some(v=>v>0)?'+'+costText(back).replace(/"c (ok|miss)"/g,'"c ok"'):'ganze Strecke')}</span></button>`;
@@ -451,6 +457,7 @@ function drawPanel(){
       { const n=techCount(0), ok=n>=AGE_NEED; h += `<button class="ab${ok?'':' lock'}" data-a="age"><span class="ai"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z" fill="#e8b64a"/></svg></span>Antike<span class="ac">${ok?costText({food:500,wood:300}):'Forschung '+n+'/'+AGE_NEED}</span></button>`; }
       if(q) h += `<div class="bar"><div style="width:${(b.qT/WORKER_TIME*100)|0}%"></div></div>`;
     }
+    if(b.owner===0 && b.built>=1 && b.kind==='road' && b.seg){ const lp=roadLightPlan(b); h += `<button class="ab${lp.length?'':' lock'}" data-a="roadlights"><span class="ai"><img class="ic" src="ui/ic_fackel.png" alt=""></span>${lp.length?'Beleuchtung':'Beleuchtet'}<span class="ac">${lp.length?lp.length+' Fackeln · '+costText({wood:BUILD.torch.cost.wood*lp.length}):'alle '+LIGHT_GAP+' m ein Licht'}</span></button>`; }
     if(b.owner===0 && b.built>=1 && b.kind==='wall' && b.seg){ const pl=wallTowerPlan(b); const tot={}; for(const r in WT_COST) tot[r]=WT_COST[r]*pl.length; h += `<button class="ab${pl.length?'':' lock'}" data-a="wtowers"><span class="ai">${towerSVG()}</span>${pl.length?pl.length+' Türme einbauen':'Türme fertig'}<span class="ac">${pl.length?costText(tot):'alle 10 m ein Turm'}</span></button>`;
       h += `<button class="ab" data-a="wtower1"><span class="ai">${towerSVG()}</span>1 Turm hier<span class="ac">${costText(WT_COST)}</span></button>`; }
     if(b.owner===0 && b.built>=1 && b.kind==='wall' && b.seg) h += `<button class="ab" data-a="togate"><span class="ai"><svg viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13h-5v-7H9v7z" fill="#a8743e"/></svg></span>Zu Tor machen<span class="ac">${costText(BUILD.gate.cost)}</span></button>`;
@@ -521,8 +528,8 @@ function drawPanel(){
       h += `<button class="ab" data-a="b-tc"><span class="ai">${buildPic('tc',hutSVG())}</span>Stadtzentrum<span class="ac">${costText(BUILD.tc.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-house"><span class="ai">${buildPic('house',hutSVG())}</span>Hütte<span class="ac">${costText(BUILD.house.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-store"><span class="ai">${buildPic('store',storeSVG())}</span>Lager<span class="ac">${costText(BUILD.store.cost)}</span></button>`;
-      h += `<button class="ab" data-a="b-wall"><span class="ai">${buildPic('wall',wallSVG())}</span>Palisade<span class="ac">${costText(BUILD.wall.cost)}/Stück</span></button>`;
-      h += `<button class="ab" data-a="b-road"><span class="ai">${roadSVG()}</span>Weg<span class="ac">kostenlos</span></button>`;
+      h += `<button class="ab" data-a="b-wall"><span class="ai"><img class="ic" src="ui/ic_mauer.png" alt=""></span>Mauer<span class="ac">${costText(BUILD.wall.cost)}/Stück</span></button>`;
+      h += `<button class="ab" data-a="b-road"><span class="ai"><img class="ic" src="ui/ic_weg.png" alt=""></span>Weg<span class="ac">kostenlos</span></button>`;
       h += `<button class="ab" data-a="b-torch"><span class="ai">${buildPic('torch',towerSVG())}</span>Fackel<span class="fx">${SPECIAL_INFO.torch.short}</span><span class="ac">${costText(BUILD.torch.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-barracks"><span class="ai">${buildPic('barracks',swordSVG())}</span>Kriegerhütte<span class="ac">${costText(BUILD.barracks.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-lumber"><span class="ai">${buildPic('lumber',hutSVG())}</span>Holzfäller<span class="fx">${SPECIAL_INFO.lumber.short}</span><span class="ac">${costText(BUILD.lumber.cost)}</span></button>`;
@@ -587,6 +594,7 @@ function buildPic(kind, fallback){
 }
 function unitPic(u){
   if(u.kind==='ox') return OX_SVG;
+  if(u.kind==='kid') return `<img class="th" src="ui/ic_kind.png" alt="">`;   // V2.61: gemaltes Kinder-Icon
   const ks = u.kind==='worker' ? (u.sex==='f'?'f':'m') : u.kind;
   if(UNIT[u.kind] && u.kind!=='kid' && G && G.renderer){
     const col=COLORS[u.owner];
@@ -1156,6 +1164,7 @@ function action(a){
     const txt=Object.keys(back).filter(r=>back[r]>0).map(r=>'+'+back[r]+' '+RES_DE[r]).join(' · ');
     G.selB=null; destroyBuilding(b); EE.vib(25); if(txt) EE.toast('Abgerissen – zurück: '+txt); drawPanel(); updateHUD(); return; }
   if(a==='wtowers'){ buildWallTowers(G.selB); return; }
+  if(a==='roadlights'){ buildRoadLights(G.selB); return; }
   if(a==='wtower1'){ buildWallTowers(G.selB, true); return; }
   if(a==='follow'){ startFollow(G.sel[0]); return; }
   if(a.startsWith('sell-') || a.startsWith('buy-')){ const [op,r]=a.split('-'), pl=G.players[0], M=mkt();
@@ -4105,7 +4114,7 @@ const SPECIAL_INFO = {
   hunter:{short:'Jäger', long:'Bildet Jäger aus – nur sie jagen Tiere. Fleisch hier abgegeben bringt +15 % Nahrung.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
   fisher:{short:'Fischer', long:'Bildet Fischer aus – nur sie fischen. Am besten nah am Wasser bauen; Fisch bringt hier +25 % Nahrung.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
   pen:{short:'+30 Nahrung', long:'Die Tiere im Gehege liefern von selbst Nahrung: 30 pro Minute, ohne Bauern.', stat:b=>'bisher '+Math.floor(b.bonus||0)+' Nahrung geliefert'},
-  torch:{short:'Licht in der Nacht', long:'Brennt Tag und Nacht. Nachts wirft die Fackel einen warmen Lichtkreis auf den Boden – schön an Wegen, Toren, Palisaden und vor den Hütten.', stat:b=>(G.dn&&G.dn.night>.05)?'leuchtet gerade':'leuchtet, sobald es dunkel wird'},
+  torch:{short:'Licht in der Nacht', long:'Brennt Tag und Nacht. Nachts wirft die Fackel einen warmen Lichtkreis auf den Boden – schön an Wegen, Toren, Mauern und vor den Hütten.', stat:b=>(G.dn&&G.dn.night>.05)?'leuchtet gerade':'leuchtet, sobald es dunkel wird'},
   shrine:{short:'heilt Leute', long:'Heilt eigene und verbündete Leute im Umkreis von 10 m (3 Leben pro Sekunde).', stat:b=>'bisher '+Math.floor(b.bonus||0)+' Leben geheilt'},
 };
 function srcType(r){ return !r ? null : r.deer ? 'tier' : r.fish ? 'fisch' : r.kind; }
@@ -4405,7 +4414,7 @@ function finishBuilding(b){
   if(b.wallId){
     for(const u of G.units) if(u.site===b){ const next=G.builds.filter(o=>o.wallId===b.wallId && o.built<1).sort((p,q)=>Math.hypot(p.x-u.x,p.z-u.z)-Math.hypot(q.x-u.x,q.z-u.z))[0];
       if(next) cmdBuild(u,next); else { u.site=null; u.state='idle'; autoJob(u); } }
-    if(!G.quiet && b.owner===0 && !G.builds.some(o=>o.wallId===b.wallId && o.built<1)){ EE.toast(b.kind==='road'?'Weg fertig – hier laufen alle schneller':'Palisade fertig gebaut'); EE.vib(25); EE.sfx('done',.8); }
+    if(!G.quiet && b.owner===0 && !G.builds.some(o=>o.wallId===b.wallId && o.built<1)){ EE.toast(b.kind==='road'?'Weg fertig – hier laufen alle schneller':'Mauer fertig gebaut'); EE.vib(25); EE.sfx('done',.8); }
     return;
   }
   if(G.quiet) return;
@@ -5263,7 +5272,7 @@ function initInput(){
          Mausrad = zoomen, Mausrad gedrückt = drehen, Bildschirmrand = Karte verschieben
    Tastatur: WASD/Pfeile Kamera, Q/E drehen, +/- zoomen, Strg+1–9 Gruppe speichern, 1–9 Gruppe wählen (2× = hinspringen),
          H Hauptgebäude, . untätiger Bauer, Leertaste zur Auswahl, M Weltkarte, Entf Auswahl aufheben, Esc abbrechen/Menü,
-         Baumenü (Bauern gewählt): E Hütte, L Lager, K Kriegerhütte, T Wachturm, Z Stadtzentrum, P Palisade, R Weg
+         Baumenü (Bauern gewählt): E Hütte, L Lager, K Kriegerhütte, T Wachturm, Z Stadtzentrum, P Mauer, R Weg
    ============================================================ */
 const PC = {keys:new Set(), mx:-1, my:-1, inside:false, groups:{}, lastGrp:{n:0,t:0}, lastClick:{t:0,u:null}};
 function pcCommandAt(sx,sy){
@@ -5279,8 +5288,8 @@ function pcSelectAt(sx,sy,add){
   if(G.place){ tapAt(sx,sy); confirmPlace(); return; }
   const hit=pickAt(sx,sy), now=performance.now();
   if(hit && hit.u && hit.u.owner===0){
-    if(now-PC.lastClick.t<350 && PC.lastClick.u && PC.lastClick.u.kind===hit.u.kind){ // Doppelklick: alle gleichen im Bild
-      select(G.units.filter(u=>u.owner===0 && u.kind===hit.u.kind && !u.inside && (()=>{const s=toScreen(u.x,getH(u.x,u.z),u.z); return s.ok&&s.x>0&&s.y>0&&s.x<G.W&&s.y<G.H;})()), null);
+    if(now-PC.lastClick.t<350 && PC.lastClick.u && kindKey(PC.lastClick.u)===kindKey(hit.u)){ // Doppelklick: alle gleichen im Bild
+      select(G.units.filter(u=>u.owner===0 && kindKey(u)===kindKey(hit.u) && !u.inside && (()=>{const s=toScreen(u.x,getH(u.x,u.z),u.z); return s.ok&&s.x>0&&s.y>0&&s.x<G.W&&s.y<G.H;})()), null);
     } else if(add){ const s=G.sel.includes(hit.u) ? G.sel.filter(u=>u!==hit.u) : [...G.sel.filter(u=>u.owner===0), hit.u]; select(s,null); }
     else select([hit.u],null);
     PC.lastClick={t:now,u:hit.u}; EE.click(); return;
@@ -5371,7 +5380,7 @@ function pMove(e){
   if(gesture.type==='rpan'){ panBy(p.x-px, p.y-py); return; }
   if(gesture.type==='tap' && Math.hypot(p.x-p.sx,p.y-p.sy)>10){
     clearTimeout(longT);
-    if(G.place && G.place.line){ const g0=groundAt(p.sx,p.sy); if(g0){ G.place.ax=g0.x; G.place.az=g0.z; } G.place.trail = G.place.kind==='road' && g0 ? [[g0.x,g0.z]] : null; gesture={type:'wall'}; }
+    if(G.place && G.place.line){ const g0=groundAt(p.sx,p.sy); if(g0){ G.place.ax=g0.x; G.place.az=g0.z; } G.place.trail = g0 ? [[g0.x,g0.z]] : null; gesture={type:'wall'}; }
     else gesture = G.place ? {type:'ghost'} : {type:'box', x0:p.sx, y0:p.sy};
   }
   if(gesture.type==='pan'){ panBy(p.x-px, p.y-py); }
@@ -5427,7 +5436,7 @@ function pickAt(sx,sy){
   return best;
 }
 function tapAt(sx,sy){
-  if(G.place){ const g=groundAt(sx,sy); if(g){ if(G.place.line){ const pl=G.place; if(pl.kind==='road' && pl.tapped){ (pl.trail||(pl.trail=[[pl.ax,pl.az],[pl.bx,pl.bz]])).push([g.x,g.z]); } pl.tapped=true; pl.bx=g.x; pl.bz=g.z; updateWallGhost(); } else { G.place.x=g.x; G.place.z=g.z; } } return; }
+  if(G.place){ const g=groundAt(sx,sy); if(g){ if(G.place.line){ const pl=G.place; if(pl.tapped){ (pl.trail||(pl.trail=[[pl.ax,pl.az],[pl.bx,pl.bz]])).push([g.x,g.z]); } pl.tapped=true; pl.bx=g.x; pl.bz=g.z; updateWallGhost(); } else { G.place.x=g.x; G.place.z=g.z; } } return; }
   const hit = pickAt(sx,sy);
   const mine = G.sel.filter(u=>u.owner===0);
   const now = performance.now();
@@ -5621,6 +5630,12 @@ function makeRoadPiece(cx,cz,len,ang){
   const m=new T.Mesh(geo, roadMat().clone()); m.receiveShadow=true; m.renderOrder=1;
   const g=new T.Group(); g.add(m); g.position.set(cx,h0,cz); g.isRoad=true; return g;
 }
+// V2.61: Zurück-Pfeil beim Ziehen: nimmt den letzten angetippten Punkt weg, sonst die ganze gezogene Linie
+function undoVis(){ const pl=G.place, b=$('#pUndo'); if(!b) return; b.classList.toggle('hidden', !(pl && pl.line && (pl.tapped || (pl.trail && pl.trail.length>1) || Math.hypot(pl.bx-pl.ax,pl.bz-pl.az)>.5))); }
+function undoPlace(){ const pl=G.place; if(!pl || !pl.line) return; EE.click();
+  if(pl.tapped && pl.trail && pl.trail.length>2){ pl.trail.pop(); const l=pl.trail[pl.trail.length-1]; pl.bx=l[0]; pl.bz=l[1]; }
+  else { pl.trail=null; pl.tapped=false; pl.bx=pl.ax; pl.bz=pl.az; }
+  updateWallGhost(); undoVis(); }
 function startWall(kind){
   kind = kind||'wall';
   const g = groundAtNDC(0,-.1) || {x:G.camS.x, z:G.camS.z};
@@ -5654,7 +5669,7 @@ function roadEndSnap(x,z){
   const r=best.size*.5+(best.kind==='tc'?2.2:.6);
   return [best.x, best.z+r];
 }
-function roadCurveGhost(pl, pts){
+function roadCurveGhost(pl, pts, road=true, own=new Set()){
   // Chaikin-Glättung (zweimal), Ecken werden zu Kurven
   for(let it=0; it<2 && pts.length>2; it++){ const o=[pts[0]]; for(let i=0;i<pts.length-1;i++){ const [x0,z0]=pts[i],[x1,z1]=pts[i+1]; o.push([x0*.75+x1*.25,z0*.75+z1*.25],[x0*.25+x1*.75,z0*.25+z1*.75]); } o.push(pts[pts.length-1]); pts=o; }
   // gleichmäßig abtasten
@@ -5665,14 +5680,21 @@ function roadCurveGhost(pl, pts){
   pl.cells=[]; let okCount=0;
   for(let k=0;k<n;k++){ const d=(k+.5)*sl, [x,z]=at(d), [x0,z0]=at(Math.max(0,d-sl*.5)), [x1,z1]=at(Math.min(total,d+sl*.5)), ang=Math.atan2(z1-z0,x1-x0);
     const ks=new Set(), ux=Math.cos(ang), uz=Math.sin(ang); for(let t=-.45;t<=.45;t+=.15) ks.add(cellIdx(x+ux*sl*t, z+uz*sl*t));
-    const arr=[...ks], ok=arr.every(q=>q>=0 && G.grid[q]!==1) && getH(x,z)>WATER_Y+.15;
-    pl.cells.push({ks:arr.filter(q=>!G.grid[q]), x, z, len:sl*1.08, ang, ok}); }
-  for(const c of pl.cells){ const gh=makeRoadPiece(c.x,c.z,c.len,c.ang);
-    gh.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.8; o.material.color.setHex(c.ok?0x66ff77:0xff5555); o.castShadow=false; } });
+    const arr=[...ks], edge=k===0||k===n-1, ok=(road ? arr.every(q=>q>=0 && G.grid[q]!==1) : arr.every(q=>q>=0 && (!G.grid[q] || (edge && own.has(q))))) && getH(x,z)>WATER_Y+.15;
+    pl.cells.push({ks:road?arr.filter(q=>!G.grid[q]):arr, x, z, len:sl*1.08, ang, ok, gate: !road && pl.gate && n>=3 && (n<=30 ? k===Math.floor(n/2) : k%24===12)}); }
+  for(const c of pl.cells){ const gh=road ? makeRoadPiece(c.x,c.z,c.len,c.ang) : makeWallPiece(COLORS[0], c.gate, c.len);
+    if(!road){ gh.position.set(c.x, getH(c.x,c.z), c.z); gh.rotation.y=-c.ang; }
+    gh.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=road?.8:.55; o.material.color.setHex(c.ok?0x66ff77:0xff5555); o.castShadow=false; } });
     G.scene.add(gh); pl.ghosts.push(gh); if(c.ok) okCount++; }
-  pl.ang=pl.cells.length?pl.cells[0].ang:0; pl.cost=0; pl.ok=okCount>0; setCost({wood:0});
-  $('#pTxt').textContent = okCount ? 'Weg: '+Math.round(okCount*sl)+' m · kostenlos · Kurven: ziehen oder Punkte antippen' : 'Hier kann kein Weg entstehen';
-  $('#pOk').classList.toggle('dim', !pl.ok); $('#pOk').disabled=false;
+  pl.ang=pl.cells.length?pl.cells[0].ang:0;
+  if(road){ pl.cost=0; pl.ok=okCount>0; setCost({wood:0});
+    $('#pTxt').textContent = okCount ? 'Weg: '+Math.round(okCount*sl)+' m · kostenlos · Kurven: ziehen oder Punkte antippen' : 'Hier kann kein Weg entstehen';
+    $('#pOk').classList.toggle('dim', !pl.ok); $('#pOk').disabled=false; }
+  else { const cost=pl.cells.reduce((s,c)=>s+(c.ok?(c.gate?BUILD.gate.cost.wood:BUILD.wall.cost.wood):0),0), pay=G.players[0].res.wood>=cost;
+    pl.cost=cost; pl.ok=okCount>0; setCost({wood:cost});
+    $('#pTxt').textContent = okCount ? 'Mauer: '+okCount+' Stück · '+cost+' Holz'+(pay?'':' – es fehlen '+Math.ceil(cost-G.players[0].res.wood)+' Holz')+' · Kurven: ziehen oder Punkte antippen' : 'Hier kann keine Mauer stehen';
+    $('#pOk').classList.toggle('dim', !pl.ok || !pay); $('#pOk').disabled=false; }
+  undoVis();
 }
 function updateWallGhost(){
   const pl=G.place, NX=G.NX, NZ=G.NZ;
@@ -5684,8 +5706,9 @@ function updateWallGhost(){
   pl.snapA=!!sa; pl.snapB=!!(sb&&sb!==sa);
   if(road){ const R=roadEndSnap(BX,BZ); if(R && !pl.snapB){ BX=R[0]; BZ=R[1]; } const R0=roadEndSnap(AX,AZ); if(R0 && !pl.snapA){ AX=R0[0]; AZ=R0[1]; } }
   // Kurven: beim Ziehen gemalte Spur bzw. angetippte Punkte → weiche Kurve, alle 1,15 m ein Wegstück
-  if(road && pl.trail && pl.trail.length>=2){ return roadCurveGhost(pl, [[AX,AZ], ...pl.trail.slice(1,-1), [BX,BZ]]); }
+  if(pl.trail && pl.trail.length>=2){ return roadCurveGhost(pl, [[AX,AZ], ...pl.trail.slice(1,-1), [BX,BZ]], road, own); }
   const dx=BX-AX, dz=BZ-AZ, L=Math.min(Math.hypot(dx,dz), 150);
+  if(L<.3){ pl.cells=[]; pl.ok=false; pl.cost=0; setCost({wood:0}); $('#pTxt').textContent = road ? 'Mit dem Finger den Weg ziehen' : 'Mit dem Finger eine Linie ziehen'; $('#pOk').classList.add('dim'); undoVis(); return; }
   const n = Math.max(1, Math.round(L/1.15)), seg = Math.max(.6, L/n);
   const ux = L>0.01?dx/Math.hypot(dx,dz):1, uz = L>0.01?dz/Math.hypot(dx,dz):0;
   const ang = Math.atan2(uz, ux), mid = Math.floor(n/2);
@@ -5706,7 +5729,7 @@ function updateWallGhost(){
     if(!road){ gh.position.set(c.x, getH(c.x,c.z), c.z); gh.rotation.y = -ang; }
     G.scene.add(gh); pl.ghosts.push(gh); if(c.ok) okCount++;
   }
-  pl.ang = ang;
+  pl.ang = ang; undoVis();
   const cost = road ? 0 : pl.cells.reduce((s,c)=>s+(c.ok?(c.gate?BUILD.gate.cost.wood:BUILD.wall.cost.wood):0),0);
   pl.cost = cost; pl.ok = okCount>0;
   const pay = G.players[0].res.wood >= cost; setCost({wood:cost});
@@ -5715,7 +5738,7 @@ function updateWallGhost(){
 }
 function confirmWall(){
   const pl=G.place, p=G.players[0];
-  if(!pl.ok){ EE.toast(pl.kind==='road'?'Hier kann kein Weg entstehen':'Hier kann keine Palisade stehen'); return; }
+  if(!pl.ok){ EE.toast(pl.kind==='road'?'Hier kann kein Weg entstehen':'Hier kann keine Mauer stehen'); return; }
   if(pl.kind==='road' && !pl.workers.length){ EE.toast('Wähle zuerst Bauern aus, die den Weg anlegen'); return; }
   if(p.res.wood < pl.cost){ EE.toast('Es fehlen '+Math.ceil(pl.cost-p.res.wood)+' Holz ('+pl.cost+' nötig)'); EE.sfx('error'); EE.vib(30); return; }
   p.res.wood -= pl.cost;
@@ -5786,9 +5809,38 @@ function wallTowerPlan(b){
   }
   return out;
 }
+/* ===== V2.61 Weg-Beleuchtung: fertigen Weg antippen → „Beleuchtung“. Auf allen zusammenhängenden Wegstücken
+   kommt etwa alle 12 m ein Licht an den Wegrand (abwechselnd links/rechts). Licht je Epoche: Steinzeit Holz-Standfackel,
+   später Laterne, Gaslaterne, Straßenlampe … (gleiches System, nur anderes Modell). ===== */
+const LIGHT_GAP = 12;
+function roadLightPlan(b){
+  if(!b || b.kind!=='road') return [];
+  const net=wallNet(b).flat().filter(o=>o.kind==='road' && o.built>=1 && !o.dead);
+  const have=G.builds.filter(o=>o.kind==='torch' && !o.dead && o.owner===b.owner).map(o=>[o.x,o.z]);
+  const out=[]; let side=1;
+  for(const r of net){
+    if(have.some(([x,z])=>Math.hypot(x-r.x,z-r.z)<LIGHT_GAP*.8) || out.some(o=>Math.hypot(o.x-r.x,o.z-r.z)<LIGHT_GAP)) continue;
+    const a=r.seg.ang||0, nx=-Math.sin(a), nz=Math.cos(a);
+    for(const s of [side,-side]){ const x=r.x+nx*s*1.4, z=r.z+nz*s*1.4, k=cellIdx(x,z);
+      if(k<0 || G.grid[k] || (G.road && G.road[k]) || getH(x,z)<WATER_Y+.2) continue;
+      out.push({x,z}); side=-side; break; } }
+  return out;
+}
+function buildRoadLights(b){
+  const p=G.players[0], plan=roadLightPlan(b), c1=BUILD.torch.cost.wood;
+  if(!plan.length){ EE.toast('Dieser Weg ist schon beleuchtet'); return; }
+  const can=Math.min(plan.length, Math.floor(p.res.wood/c1));
+  if(can<1){ EE.sfx('error'); EE.toast('Fackeln: '+missingTxt(p,BUILD.torch.cost)); return; }
+  pay(p,{wood:c1*can});
+  const ws=G.units.filter(u=>u.owner===0 && u.kind==='worker' && !u.job && !u.inside && !u.dead);
+  for(const s of plan.slice(0,can)){ const t=addBuilding('torch',0,s.x,s.z,false);
+    ws.sort((a,c)=>Math.hypot(a.x-t.x,a.z-t.z)-Math.hypot(c.x-t.x,c.z-t.z)); if(ws[0]) cmdBuild(ws[0],t); }
+  EE.toast(can<plan.length ? 'Holz reicht für '+can+' von '+plan.length+' Fackeln – später nochmal tippen' : '🔥 '+can+' Fackeln werden am Weg aufgestellt');
+  EE.sfx('place'); select([],null); updateHUD(); drawPanel();
+}
 function buildWallTowers(b, one){
   if(!b || !b.seg) return; const p=G.players[0]; let plan=one?[b]:wallTowerPlan(b);
-  if(!plan.length){ EE.toast('Diese Palisade hat schon genug Türme'); return; }
+  if(!plan.length){ EE.toast('Diese Mauer hat schon genug Türme'); return; }
   // So viele Türme wie die Rohstoffe reichen – zuerst die Enden, dann die Mitte
   const all=plan.length, can=Math.min(all, ...Object.keys(WT_COST).map(r=>Math.floor(p.res[r]/WT_COST[r])));
   if(can<1){ EE.sfx('error'); EE.toast('Mauerturm: '+missingTxt(p,WT_COST)); return; }
@@ -6086,7 +6138,7 @@ function startPlace(kind){
   const pad = new T.Mesh(new T.PlaneGeometry(BUILD[kind].size,BUILD[kind].size), new T.MeshBasicMaterial({color:0x44ff66, transparent:true, opacity:.4, depthWrite:false}));
   pad.rotation.x=-Math.PI/2; G.scene.add(ghost); G.scene.add(pad);
   const g = groundAtNDC(0,-.1) || {x:G.camS.x, z:G.camS.z};
-  G.place = {kind, ghost, pad, x:g.x, z:g.z, ok:false, workers:G.sel.filter(u=>u.owner===0)};
+  G.place = {kind, ghost, pad, x:g.x, z:g.z, ok:false, workers:G.sel.filter(u=>u.owner===0)}; $('#pUndo').classList.add('hidden');
   $('#placebar').classList.remove('hidden');
   drawPanel();
 }
@@ -6143,5 +6195,5 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), fin:(b)=>finishBuilding(b), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
