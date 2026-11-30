@@ -3959,6 +3959,7 @@ function spawnWorker(owner,x,z,kind){
   return u;
 }
 function footprint(kind,x,z){
+  if(kind==='torch') return {cells:[cellIdx(x,z)], cx:x, cz:z};   // V2.89: Fackeln genau dort, wo sie hingehören (nicht aufs Raster gerundet) – z. B. am Wegrand
   const s = BUILD[kind].size, cells=[];
   const x0 = Math.round(x - s/2), z0 = Math.round(z - s/2);
   for(let j=0;j<s;j++) for(let i=0;i<s;i++) cells.push(cellIdx(x0+i+.5, z0+j+.5));
@@ -6334,8 +6335,8 @@ function roadLightPlan(b){
   for(const r of net){
     if(have.some(([x,z])=>Math.hypot(x-r.x,z-r.z)<LIGHT_GAP*.8) || out.some(o=>Math.hypot(o.x-r.x,o.z-r.z)<LIGHT_GAP)) continue;
     const a=r.seg.ang||0, nx=-Math.sin(a), nz=Math.cos(a);
-    for(const s of [side,-side]){ const x=r.x+nx*s*1.4, z=r.z+nz*s*1.4, k=cellIdx(x,z);
-      if(k<0 || G.grid[k] || (G.road && G.road[k]) || getH(x,z)<WATER_Y+.2) continue;
+    for(const s of [side,-side]){ const x=r.x+nx*s*1.15, z=r.z+nz*s*1.15, k=cellIdx(x,z);   // V2.89: direkt am Wegrand (Weg ist 1,5 m breit)
+      if(k<0 || G.grid[k] || getH(x,z)<WATER_Y+.2) continue;
       out.push({x,z}); side=-side; break; } }
   return out;
 }
@@ -6662,7 +6663,7 @@ function snapToRoad(pl){
   for(const b of G.builds){ if(b.kind!=='road' || b.owner!==0 || b.dead || !b.seg) continue; const d=Math.hypot(b.x-pl.x,b.z-pl.z); if(d<bd){ bd=d; best=b; } }
   if(!best || bd>sz*.5+2.6) return;
   const a=best.seg.ang||0, nx=-Math.sin(a), nz=Math.cos(a), side=Math.sign((pl.x-best.x)*nx+(pl.z-best.z)*nz)||1;
-  const along=(pl.x-best.x)*Math.cos(a)+(pl.z-best.z)*Math.sin(a), off=.75+sz*.5+.15;
+  const along=(pl.x-best.x)*Math.cos(a)+(pl.z-best.z)*Math.sin(a), off=pl.kind==='torch' ? 1.15 : .75+sz*.5+.15;
   pl.x=best.x+Math.cos(a)*along+nx*side*off; pl.z=best.z+Math.sin(a)*along+nz*side*off; pl.snapRoad=true;
 }
 function updateGhost(){
