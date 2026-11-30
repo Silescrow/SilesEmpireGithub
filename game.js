@@ -683,7 +683,7 @@ function residentsTxt(b){
 }
 function setStage(u, st){
   u.stage=st; const s = st==='baby' ? .42 : st==='child' ? .68 : 1;
-  u.mesh.scale.setScalar(s); u.speed = st==='baby' ? 1.1 : st==='child' ? 2.3 : UNIT.worker.speed;
+  u.mesh.scale.setScalar(s); u.speed = st==='baby' ? 1.1*WALK_K : st==='child' ? 2.3*WALK_K : UNIT.worker.speed;
 }
 function bornAt(b){
   const p=G.players[b.owner]; p.res.food -= BIRTH_FOOD;
@@ -834,6 +834,8 @@ const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox';
 UNIT.ox = {name:'Ochse', hp:140, atk:0, range:.9, cd:2, speed:2.3, bld:0, cost:{food:120}, time:25}; UNIT_DE.ox='Ochsen';
 const OX_CAP = 60;
 UNIT.kid = {name:'Kind', hp:25, atk:0, range:.6, cd:2, speed:2.3, bld:0}; UNIT_DE.kid='Kinder';
+// V2.86: alle Menschen und Ochsen 30 % langsamer (wirkte zu hektisch); Schrittfolge passt sich an
+const WALK_K=.7; for(const k in UNIT) UNIT[k].speed*=WALK_K;
 function attachWeapon(g, kind){
   const U=UNIT[kind], m=MODELS[U.weapon]; if(!m || !g.rig) return;
   const sk=g.children[0], s=sk.scale.x, bb=m.geo.boundingBox, L=bb.max.y-bb.min.y;
@@ -3231,7 +3233,7 @@ function updateOx(u,dt){
   else if(u.state==='back'){ if(followPath(u,dt)){ u.state='wait'; u.idleLoadT=0; } }
   else if(u.state!=='idle'){ u.state='idle'; }
   m.position.set(u.x, getH(u.x,u.z), u.z); let df=u.face-m.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); m.rotation.y+=df*Math.min(1,dt*6);
-  u.phase=(u.phase||0)+dt*(u.moving?8:1); if(m.quad && m.visible && !G.farView) poseAnimal(m, u.moving?'move':'idle', u.phase);
+  u.phase=(u.phase||0)+dt*(u.moving?8*WALK_K:1); if(m.quad && m.visible && !G.farView) poseAnimal(m, u.moving?'move':'idle', u.phase);
   u.ring.position.set(u.x, m.position.y+.06, u.z); u.ring.scale.setScalar(1.6); updateBar(u);
 }
 // Ältestenhütte: große Hornschädel-Hütte mit Thron und Fellgestell davor
@@ -4537,7 +4539,7 @@ function updateWorker(u,dt){
   // Darstellung
   const m = u.mesh; m.position.set(u.x, getH(u.x,u.z), u.z);
   let df = u.face - m.rotation.y; df = Math.atan2(Math.sin(df),Math.cos(df)); m.rotation.y += df*Math.min(1,dt*10);
-  u.phase += dt*(u.moving?8.5:u.working?6:2);
+  u.phase += dt*(u.moving?8.5*Math.min(1.2,(u.speed||2.2)/(3.1*WALK_K)):u.working?6:2);
   if(m.isRigged && u.kind==='worker') fishSpear(m, u.working && u.state==='gather' && u.target && u.target.fish);
   if(m.isRigged){ const shoot = u.working && UNIT[u.kind] && UNIT[u.kind].ranged; if(m.bowK) setBowSlot(m, shoot); if(!G.farView && m.visible) poseRig(m, u.moving?'walk':shoot?'shoot':u.working?'work':'idle', shoot ? 1-clamp(u.cd/UNIT[u.kind].cd,0,1) : u.phase); if(u.stoop && m.rig && m.rig.spine){ m.rig.spine.rotation.x+=u.stoop; m.rig.neck && (m.rig.neck.rotation.x-=u.stoop*.5); } }
   else {
