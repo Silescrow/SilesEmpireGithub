@@ -106,7 +106,7 @@ function finishTech(o,k){
   const p=G.players[o]; p.tech=p.tech||{}; if(p.tech[k]) return; p.tech[k]=1;
   if(k==='fire') for(const b of G.builds) if(b.owner===o && b.kind==='house' && b.built>=1 && !b.dead) p.popCap++;
   if(k==='paint') for(const u of G.units) if(u.owner===o && isSoldier(u) && !u.dead){ u.maxHp=Math.round(u.maxHp*1.15); u.hp=Math.min(u.maxHp,u.hp*1.15); }
-  if(o===0){ const nu=unlocksOf(k); EE.toast('🔬 Erforscht: '+TECH[k].n+' – '+TECH[k].d+(nu.length?' · 🔓 Neu: '+nu.map(b=>BUILD[b].name).join(', '):'')); EE.sfx('done',.8); EE.vib(25); updateHUD(); if(G.buildMenu) drawPanel();
+  if(o===0){ const nu=unlocksOf(k); EE.toast('📜 Erforscht: '+TECH[k].n+' – '+TECH[k].d+(nu.length?' · 🔓 Neu: '+nu.map(b=>BUILD[b].name).join(', '):'')); EE.sfx('done',.8); EE.vib(25); updateHUD(); if(G.buildMenu) drawPanel();
     if(techCount(0)===AGE_NEED) setTimeout(()=>EE.toast('Genug geforscht – im Stadtzentrum kannst du aufsteigen'),2600); }
 }
 function updateResearch(b,dt){
@@ -219,13 +219,14 @@ function saveGame(){
   if(!G || G.over || !G.players[0].tc && !G.builds.some(b=>b.owner===0)) return;
   try{
     const res = Object.assign({}, G.resMod||{});
-    for(const r of G.res) if(!r.deer && (r.amt<r.max || !r.alive)) res[resKey(r.x,r.z)] = r.alive ? Math.round(r.amt) : 0;
+    for(const r of G.res) if(!r.deer && !r.mine && (r.amt<r.max || !r.alive)) res[resKey(r.x,r.z)] = r.alive ? Math.round(r.amt) : 0;
     const liveB = G.builds.filter(b=>!b.dead);
     const sv = { v:1, date:Date.now(), map:G.map, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd, tut:G.tut,
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{})})),
       dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0), gr:d.grudge>G.t?Math.round(d.grudge-G.t):undefined, bt:d.betray||undefined}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
-        q:(b.queue||[]).length?b.queue.slice():undefined, rk:b.rk||undefined, rp:b.rk?r1(b.rp||0):undefined, w:b.wallId||undefined, seg:b.seg||undefined, bt:boatsOf(b)||undefined})),
+        q:(b.queue||[]).length?b.queue.slice():undefined, rk:b.rk||undefined, rp:b.rk?r1(b.rp||0):undefined, w:b.wallId||undefined, seg:b.seg||undefined, bt:boatsOf(b)||undefined, ml:b.mineR&&b.mineR.alive?Math.round(b.mineR.amt):undefined})),
+      sp:(G.spawned||[]).filter(s=>G.res.some(r=>r.alive && r.x===s.x && r.z===s.z)), rs:G.respawn&&G.respawn.length?G.respawn.map(e=>({type:e.type,x:r1(e.x),z:r1(e.z),t:Math.round(e.t)})):undefined,
       units:G.units.filter(u=>!u.dead).map(u=>({j:u.job||(u.train&&u.train.job)||undefined, i:u.inside&&!u.inside.dead?liveB.indexOf(u.inside):undefined, sl:u.inside?u.slot:undefined, k:u.kind, o:u.owner, x:r1(u.x), z:r1(u.z), hp:Math.round(u.hp), c:u.carry&&u.carry.amt?[u.carry.type,u.carry.amt]:undefined, sx:u.sex, au:u.auto?1:undefined, sk:u.seek?1:undefined, ht:u.inHut?Math.round(u.hutT):undefined, ag:u.age!=null?Math.round(u.age):undefined, dz:u.dieAt!=null?Math.round(u.dieAt):undefined, pn:u.pin?1:undefined, hd:u.hold?1:undefined, ps:u.post?[r1(u.post.x),r1(u.post.z)]:undefined, lt:u.lastType||undefined, g:u.kind==='kid'?[u.stage,Math.round(u.grow)]:undefined})),
       cam:{x:r1(G.camS.x), z:r1(G.camS.z), d:r1(G.camS.dist), y:r1(G.camS.yaw)} };
     localStorage.setItem(SAVE_KEY, JSON.stringify(sv));
@@ -240,13 +241,15 @@ function applySave(sv){
   G.builds.length=0; G.units.length=0; G.reg.owner.clear();
   G.players.forEach((p,i)=>{ p.pop=0; p.popCap=0; p.tc=null; Object.assign(p, sv.players[i]||{}); p.res={...p.res}; });
   for(const [k,d] of Object.entries(sv.dip||{})) if(G.dip[k]){ Object.assign(G.dip[k], d); if(d.gr) G.dip[k].grudge=G.t+d.gr; if(d.bt) G.dip[k].betray=d.bt; }
+  if(sv.sp){ G.spawned=[]; for(const s of sv.sp){ if(freeCell(s.x,s.z)){ addRes(s.t,s.x,s.z); G.spawned.push(s); } } }   // V2.65: neu aufgetauchte Vorkommen
+  if(sv.rs) G.respawn=sv.rs.map(e=>({...e}));
   let maxW = 0; const made=[];
   for(const s of sv.builds){
     let b;
     if(s.seg && s.k==='tower'){ b = addWallTower(s.o, s.seg, s.w, s.b>=1); maxW=Math.max(maxW,s.w|0); if(s.b<1) b.built=s.b; }
     else if(s.seg){ b = addWall(s.o, s.seg, s.seg.ang, s.w, s.k==='road'); maxW=Math.max(maxW,s.w|0); if(s.b>=1) finishBuilding(b); else b.built=s.b; }
     else { b = addBuilding(s.k, s.o, s.x, s.z, s.b>=1); if(s.b<1){ b.built=s.b; b.mesh.scale.y=.25+.75*s.b; } if(b.kind==='tc' && b.built>=1){ claimRegion(b); const p=G.players[b.owner]; if(!p.tc) p.tc=b; } }
-    made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; } for(let i=0;i<(s.bt|0);i++) spawnBoat(b);
+    made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; } if(s.ml!=null) b.mineLeft=s.ml; for(let i=0;i<(s.bt|0);i++) spawnBoat(b);
   }
   WALL_ID = Math.max(WALL_ID, maxW+1);
   for(const s of sv.units){ G.nextSex = s.sx; const u = spawnWorker(s.o, s.x, s.z, s.k); u.hp = s.hp; if(s.j){ u.job=s.j; if(s.j==='jagd') attachWeapon(u.mesh,'bow'); } if(s.au && s.o!==0) u.auto=true;   /* eigene Bauern laden ohne Automatik */ if(s.sk) u.seek=true; if(s.lt) u.lastType=s.lt; if(s.g){ u.grow=s.g[1]; setStage(u,s.g[0]); } if(s.c) u.carry = {type:s.c[0], amt:s.c[1]}; if(s.i!=null && s.i>=0 && made[s.i]){ u.inside=made[s.i]; u.slot=s.sl|0; if(s.ht){ u.inHut=true; u.hutT=s.ht; } } if(s.ag!=null){ u.age=s.ag; if(s.dz!=null) u.dieAt=s.dz; if(u.kind==='worker'){ if(u.age>AGE_VOLD) setAgeStage(u,'greis'); else if(u.age>AGE_OLD) setAgeStage(u,'alt'); } } if(s.hd) u.hold=true; if(s.ps) u.post={x:s.ps[0],z:s.ps[1]}; if(s.pn) setPin(u,true); }
@@ -386,6 +389,10 @@ function updateHUD(){
 const KIND_ORDER = ['worker','worker.holz','worker.stein','worker.gold','worker.jagd','worker.fisch','worker.forst','club','spear','bow'];
 const kindKey = u => u.kind==='worker' && u.job ? 'worker.'+u.job : u.kind;
 const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='worker' ? 'freie Bauern' : k.startsWith('worker.') ? JOBS[k.slice(7)].pl : (UNIT_DE[k]||k);
+// V2.65: Forschungsfenster darf nie über Minikarte, Haus- und Kompass-Knopf reichen – bei wenig Platz Karten 2 × 2
+function fitRwin(el){ const w=el.querySelector('.rwin'); el.style.maxWidth=''; if(!w) return;
+  const n=document.getElementById('bNorth'), r=n&&n.offsetParent?n.getBoundingClientRect():null, lz=r?r.right+10:10, room=innerWidth-lz-10;
+  el.style.maxWidth=room+'px'; w.classList.toggle('narrow', room<720); }
 function updateKinds(){
   // V2.64 (wie Siedler/Anno): oben nur „freie Bauern“ und „Krieger“. Spezialisten wählt man über ihre Hütte aus.
   const el=$('#kinds'); if(!el) return;
@@ -475,14 +482,17 @@ function drawPanel(){
       if(q){ const qt=(b.queue[0]==='worker'||b.queue[0].startsWith('j-'))?WORKER_TIME:UNIT[b.queue[0]].time; h += `<div class="bar"><div style="width:${(b.qT/qt*100)|0}%"></div></div>`; }
     }
     { const inn=G.units.filter(u=>u.inside===b && u.inHut && !u.dead); if(b.owner===0 && inn.length) h += `<button class="ab tool" data-a="hutout"><span class="ai"><svg viewBox="0 0 24 24"><path d="M4 21V9l8-6 8 6v12z" fill="none" stroke="#e8b64a" stroke-width="2" stroke-linejoin="round"/><path d="M10 21v-6h4v6" fill="#e8b64a"/></svg></span>Raus (${inn.length})<span class="ac">sind drinnen</span></button>`; }
-    if(b.owner===0 && b.built>=1 && b.kind==='elder'){ const P=G.players[0], tab=G.resTab||'mil', n=elders(b).length, rate=researchRate(b);
-      if(b.rk){ const T0=TECH[b.rk]; h += `<div class="info"><small>Forscht: <b>${T0.n}</b> · noch ${Math.ceil((T0.time-(b.rp||0))/rate)} s</small></div><div class="bar"><div style="width:${Math.min(100,(b.rp||0)/T0.time*100)|0}%"></div></div>`; }
-      else h += `<div class="info"><small>Forschungen ${techCount(0)}/12 · ab ${AGE_NEED} kannst du im Stadtzentrum aufsteigen · Greise forschen doppelt</small></div>`;
-      h += `<button class="ab" data-a="elderin"><span class="ai">${ICON.pop}</span>Älteste rein<span class="ac">${n}/${ELDER_MAX}</span></button>`;
-      if(n) h += `<button class="ab" data-a="elderout"><span class="ai">${ICON.pop}</span>Alle raus<span class="ac">${n}</span></button>`;
-      for(const [t,tn] of TECH_TREES) h += `<button class="ab tool${tab===t?' on':''}" data-a="rt-${t}"><span class="ai">${t==='mil'?swordSVG():t==='eco'?hammerSVG():dipSVG()}</span>${tn}<span class="ac">${Object.keys(TECH).filter(k=>TECH[k].t===t&&P.tech&&P.tech[k]).length}/4</span></button>`;
-      for(const k of Object.keys(TECH).filter(k=>TECH[k].t===tab)){ const T0=TECH[k], done=P.tech&&P.tech[k], run=b.rk===k;
-        h += `<button class="ab${done?' done':run?' run':b.rk?' lock':''}" data-a="r-${k}"><span class="ai">${done?'✔':run?'⏳':'🔬'}</span>${T0.n}<span class="ac">${done?'erforscht':run?T0.d:costText(T0.cost)}</span><small class="td">${T0.d}</small></button>`; } }
+    if(b.owner===0 && b.built>=1 && b.kind==='elder'){ const P=G.players[0], tab=G.resTab||'mil', n=elders(b).length, rate=researchRate(b), tc=techCount(0);
+      // V2.65: Forschungsfenster neu – Reiter mit gemalten Symbolen, Forschungen als Karten mit eigenem Bild, Fortschritt in der Karte
+      const cnt=t=>Object.keys(TECH).filter(k=>TECH[k].t===t&&P.tech&&P.tech[k]).length;
+      h += `<div class="rwin"><div class="rtabs"><div class="rsum"><img src="ui/ic_forschung.png" alt=""><div><b>${tc}/12</b><small>${tc>=AGE_NEED?'Antike bereit':'Antike ab '+AGE_NEED}</small></div></div>`
+        + TECH_TREES.map(([t,tn])=>`<button class="ab rtab${tab===t?' on':''}" data-a="rt-${t}"><img src="ui/tab_${t}.png" alt=""><span>${tn}</span><i>${cnt(t)}/4</i></button>`).join('')
+        + `<button class="ab relder" data-a="${n&&n>=ELDER_MAX?'elderout':'elderin'}"><span class="ai">${ICON.pop}</span><span class="rel">Älteste<br><b>${n}/${ELDER_MAX}</b></span></button>`
+        + (n&&n<ELDER_MAX?`<button class="ab relder rx" data-a="elderout" aria-label="Älteste raus">✕</button>`:'') + `</div><div class="rcards">`;
+      for(const k of Object.keys(TECH).filter(k=>TECH[k].t===tab)){ const T0=TECH[k], done=P.tech&&P.tech[k], run=b.rk===k, pc=run?Math.min(99,Math.floor((b.rp||0)/T0.time*100)):0;
+        const foot = done ? `<div class="rft ok">✔ erforscht</div>` : run ? `<div class="rft run"><div class="rbar"><div style="width:${pc}%"></div></div><span>${pc} % · noch ${Math.ceil((T0.time-(b.rp||0))/rate)} s</span></div>` : `<div class="rft"><span class="ac">${costText(T0.cost)}</span><span class="rtime">⏱ ${Math.ceil(T0.time/rate)} s</span></div>`;
+        h += `<button class="ab rcard${done?' done':run?' run':b.rk?' wait':''}" data-a="r-${k}"><img class="rimg" src="ui/tech_${k}.png" alt=""><b>${T0.n}</b><small>${T0.d.replace(' · ','<br>')}</small>${foot}</button>`; }
+      h += `</div></div>`; }
     if(b.owner===0 && b.built>=1 && b.kind==='market'){ const M=mkt();
       h += `<div class="info"><small>Marktplatz: Überschuss gegen Gold verkaufen oder Fehlendes kaufen (je 100). Viel verkaufen drückt den Preis.</small></div>`;
       for(const r of ['food','wood','stone']){ const sp=mktSell(r), bp=mktBuy(r);
@@ -492,7 +502,7 @@ function drawPanel(){
     if(b.owner===0){ const armed=b.delArm && G.t-b.delArm<3;
       { const net=isWallPart(b)?wallNet(b).flat().filter(o=>!o.dead):[b], un=net.filter(o=>o.built<1).length; if(un) h += `<button class="ab" data-a="finishNet"><span class="ai"><img class="ic" src="ui/ic_fertigbauen.png" alt=""></span>Fertig bauen<span class="ac">${un>1?un+' Stücke':'Bauern schicken'}</span></button>`; }
       h += `<button class="ab del${armed?' armed':''}" data-a="demolish"><span class="ai"><img class="ic" src="ui/ic_abreissen.png" alt=""></span>${armed?'Wirklich?':'Abreißen'}<span class="ac">${armed?'nochmal tippen':(Object.values(refundOf(b)).some(v=>v>0)?'+'+costText(refundOf(b)).replace(/"c (ok|miss)"/g,'"c ok"'):'nur dieses Stück')}</span></button>`; }
-    el.innerHTML = h; el.className='';
+    el.innerHTML = h; el.className=''; fitRwin(el);
   } else if(G.sel.length){
     const ws = G.sel.slice();
     const carry = ws.length===1 && ws[0].carry.amt>=1 ? ' · trägt '+Math.floor(ws[0].carry.amt)+' '+RES_DE[ws[0].carry.type] : '';
@@ -539,8 +549,8 @@ function drawPanel(){
       h += `<button class="ab" data-a="b-goldhut"><span class="ai">${buildPic('goldhut',storeSVG())}</span>Goldsucher<span class="fx">${SPECIAL_INFO.goldhut.short}</span><span class="ac">${costText(BUILD.goldhut.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-forester"><span class="ai">${buildPic('forester',hutSVG())}</span>Försterhaus<span class="fx">${SPECIAL_INFO.forester.short}</span><span class="ac">${costText(BUILD.forester.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-mason"><span class="ai">${buildPic('mason',storeSVG())}</span>Steinmetz<span class="fx">${SPECIAL_INFO.mason.short}</span><span class="ac">${costText(BUILD.mason.cost)}</span></button>`;
-      h += `<button class="ab" data-a="b-quarry"><span class="ai"><img class="ic" src="ui/ic_steinhauer.png" alt=""></span>Steinbruch<span class="fx">auf leerer Steinader · ∞ Stein</span><span class="ac">${costText(BUILD.quarry.cost)}</span></button>`;
-      h += `<button class="ab" data-a="b-goldmine"><span class="ai"><img class="ic" src="ui/ic_goldsucher.png" alt=""></span>Goldmine<span class="fx">auf leerer Goldader · ∞ Gold</span><span class="ac">${costText(BUILD.goldmine.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-quarry"><span class="ai"><img class="ic" src="ui/ic_steinhauer.png" alt=""></span>Steinbruch<span class="fx">auf Steinfelsen · 4000 Stein</span><span class="ac">${costText(BUILD.quarry.cost)}</span></button>`;
+      h += `<button class="ab" data-a="b-goldmine"><span class="ai"><img class="ic" src="ui/ic_goldsucher.png" alt=""></span>Goldmine<span class="fx">auf Golderz · 3000 Gold</span><span class="ac">${costText(BUILD.goldmine.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-hunter"><span class="ai">${buildPic('hunter',hutSVG())}</span>Jägerhütte<span class="fx">${SPECIAL_INFO.hunter.short}</span><span class="ac">${costText(BUILD.hunter.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-fisher"><span class="ai">${buildPic('fisher',hutSVG())}</span>Fischerhütte<span class="fx">${SPECIAL_INFO.fisher.short}</span><span class="ac">${costText(BUILD.fisher.cost)}</span></button>`;
       h += `<button class="ab" data-a="b-pen"><span class="ai">${buildPic('pen',storeSVG())}</span>Viehgehege<span class="fx">${SPECIAL_INFO.pen.short}</span><span class="ac">${costText(BUILD.pen.cost)}</span></button>`;
@@ -1104,6 +1114,7 @@ function updateDebris(dt){
 function destroyBuilding(b){
   if(b.seg && b.kind!=='road') G.wallVer=(G.wallVer||0)+1;
   b.dead=true; b.hp=0; const i=G.builds.indexOf(b); if(i>=0) G.builds.splice(i,1);
+  if(b.mineR && b.mineR.alive && b.mineR.amt>0 && !G.noVein) (G.respawn||(G.respawn=[])).push({type:b.mineR.type, x:b.x, z:b.z, t:G.t+180+G.rand()*120});   // zerstörte Mine: Vorkommen taucht woanders neu auf
   if(b.mineR){ b.mineR.alive=false; b.mineR.amt=0; const v=(G.veins||[]).find(v=>v.used===b); if(v){ v.used=null; G.scene.add(v.mesh); } }
   for(const k of b.cells) if(k>=0) G.grid[k]=0;
   const p=G.players[b.owner], d=BUILD[b.kind];
@@ -3749,8 +3760,8 @@ function addRes(type,x,z){
   let m, kind, amt;
   if(type.startsWith('tree')){ m=treeInstance(x,z,type.split(':')[1]); kind='wood'; amt=100; type='tree'; }
   else if(type==='bush'){ m=makeBush(G.rand); kind='food'; amt=125; }
-  else if(type==='stone'){ m=makeRock(G.rand,'stone'); kind='stone'; amt=250; }
-  else if(type==='gold'){ m=makeRock(G.rand,'gold'); kind='gold'; amt=250; }
+  else if(type==='stone'){ m=makeRock(G.rand,'stone'); kind='stone'; amt=600; }   // V2.65
+  else if(type==='gold'){ m=makeRock(G.rand,'gold'); kind='gold'; amt=400; }
   else if(type==='metal'){ m=makeRock(G.rand,'metal'); kind='metal'; amt=400; }
   else { m=makeOil(G.rand); kind='oil'; amt=1000; }
   m.position.set(x, getH(x,z), z);
@@ -3881,6 +3892,9 @@ function freeSpot(x,z,used){
 }
 function addBuilding(kind, owner, x, z, done){
   const fp = footprint(kind,x,z);
+  if(kind==='quarry'||kind==='goldmine'){ const hs=BUILD[kind].size/2+.3; G.noVein=1;
+    for(const r of G.res) if(r.alive && !r.deer && !r.fish && !r.mine && Math.abs(r.x-fp.cx)<hs && Math.abs(r.z-fp.cz)<hs){ G.noFell=1; removeRes(r); G.noFell=0; }
+    G.noVein=0; const v=veinAt(fp.cx,fp.cz,kind==='quarry'?'stone':'gold',5); if(v){ G.scene.remove(v.mesh); v.used=true; } }
   const d = BUILD[kind], col = COLORS[owner];
   const m = kind==='tc'?makeTC(col, G.players[owner] && G.players[owner].civ, owner):kind==='house'?makeHouse(col, owner):kind==='barracks'?makeBarracks(col, owner):kind==='tower'?makeTower(col, owner):kind==='market'?makeMarket(col, owner):kind==='elder'?makeElder(col, owner):kind==='lumber'?makeLumber(col, owner):kind==='quarry'||kind==='goldmine'?makeMine(kind):kind==='goldhut'?makeGoldhut(col, owner):kind==='forester'?makeForester(col, owner):kind==='mason'?makeMason(col, owner):kind==='hunter'?makeHunter(col, owner):kind==='fisher'?makeFisher(col, owner):kind==='pen'?makePen(col, owner):kind==='shrine'?makeShrine(col, owner):kind==='torch'?makeTorch():makeStore(col, owner);
   let hy = 0; for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]]) hy += getH(fp.cx+dx*d.size/2*.8, fp.cz+dz*d.size/2*.8);
@@ -4117,8 +4131,8 @@ function updatePlanter(u, dt){
 }
 const SPECIAL_BONUS = { mason:{res:'stone', f:1.2}, hunter:{res:'food', src:'tier', f:1.15}, fisher:{res:'food', src:'fisch', f:1.25} };
 const SPECIAL_INFO = {
-  quarry:{short:'Steinbruch', long:'Hier geht der Stein nie aus. Höchstens '+MINE_CAP+' Steinhauer arbeiten gleichzeitig – für mehr einen zweiten Steinbruch bauen. Den Stein bringen sie zum Steinmetz (+20 %) oder ins Lager.', stat:b=>(b.mineR?G.units.filter(u=>!u.dead&&u.target===b.mineR).length:0)+' von '+MINE_CAP+' Steinhauern arbeiten hier'},
-  goldmine:{short:'Goldmine', long:'Hier geht das Gold nie aus. Höchstens '+MINE_CAP+' Goldsucher arbeiten gleichzeitig. Das Gold bringen sie zur Goldsucherhütte oder ins Lager.', stat:b=>(b.mineR?G.units.filter(u=>!u.dead&&u.target===b.mineR).length:0)+' von '+MINE_CAP+' Goldsuchern arbeiten hier'},
+  quarry:{short:'Steinbruch', long:'Holt aus dem Steinfelsen viel mehr heraus (4000 Stein). Höchstens '+MINE_CAP+' Steinhauer gleichzeitig. Ist er leer, stürzt er ein – woanders taucht bald neuer Stein auf. Den Stein bringen sie zum Steinmetz (+20 %) oder ins Lager.', stat:b=>(b.mineR?G.units.filter(u=>!u.dead&&u.target===b.mineR).length:0)+' von '+MINE_CAP+' Steinhauern · noch '+(b.mineR?Math.floor(b.mineR.amt):0)+' Stein'},
+  goldmine:{short:'Goldmine', long:'Holt aus dem Golderz viel mehr heraus (3000 Gold). Höchstens '+MINE_CAP+' Goldsucher gleichzeitig. Ist sie leer, stürzt sie ein – woanders taucht bald neues Gold auf. Das Gold bringen sie zur Goldsucherhütte oder ins Lager.', stat:b=>(b.mineR?G.units.filter(u=>!u.dead&&u.target===b.mineR).length:0)+' von '+MINE_CAP+' Goldsuchern · noch '+(b.mineR?Math.floor(b.mineR.amt):0)+' Gold'},
   lumber:{short:'Holzfäller', long:'Bildet Holzfäller aus – nur sie fällen Bäume. Sie bringen das Holz hierher oder ins Lager.', stat:b=>'bisher '+Math.floor((b.recv&&b.recv.wood)||0)+' Holz abgegeben'},
   goldhut:{short:'Goldsucher', long:'Bildet Goldsucher aus – nur sie bauen Gold ab. Abgabe hier oder im Lager.', stat:b=>'bisher '+Math.floor((b.recv&&b.recv.gold)||0)+' Gold abgegeben'},
   forester:{short:'Förster', long:'Bildet Förster aus – jeder pflanzt rund um das Försterhaus junge Bäume (alle paar Sekunden einen). So geht dir das Holz nicht aus.', stat:b=>'bisher '+(b.planted|0)+' Bäume gepflanzt'},
@@ -4398,8 +4412,11 @@ function autoJob(u){
   if(r) cmdGather(u,r);
 }
 function removeRes(r){
-  r.alive=false; G.scene.remove(r.mesh);
-  if((r.type==='stone'||r.type==='gold') && !r.mine) addVein(r.x,r.z,r.type);
+  const was=r.alive; r.alive=false; G.scene.remove(r.mesh);
+  // V2.65: leere Vorkommen tauchen woanders neu auf (3–5 Minuten später, 40–150 m entfernt); leere Mine stürzt ein
+  if(was && (r.type==='stone'||r.type==='gold') && !G.noVein && !G.noFell){
+    (G.respawn||(G.respawn=[])).push({type:r.type, x:r.x, z:r.z, t:G.t+180+G.rand()*120});
+    if(r.mine && !r.mine.dead){ const b=r.mine; if(b.owner===0){ EE.toast((b.kind==='quarry'?'🪨 Steinbruch':'⛏ Goldmine')+' erschöpft und eingestürzt – bald taucht woanders ein neues Vorkommen auf'); EE.sfx('error',.6); } b.mineR=null; destroyBuilding(b); } }
   if(r.type==='tree' && !G.noFell) treeFelled(r);
   if(r.mesh.inst) batchHide(r.mesh.inst);
   if(!r.deer && !r.fish){ const k=cellIdx(r.x,r.z); if(k>=0) G.grid[k]=0; }
@@ -4410,9 +4427,28 @@ function addVein(x,z,type){ if((G.veins||[]).some(v=>Math.hypot(v.x-x,v.z-z)<3))
   const pm=new T.MeshStandardMaterial({color:type==='gold'?0xc9a646:0x9a9890, roughness:type==='gold'?.45:.95, metalness:type==='gold'?.4:0});
   for(let i=0;i<7;i++){ const k=new T.Mesh(new T.DodecahedronGeometry(.13+Math.random()*.12,0), pm); const a=Math.random()*6.28, rr=Math.random()*1.3; k.position.set(Math.cos(a)*rr,.06,Math.sin(a)*rr); k.rotation.set(Math.random()*3,Math.random()*3,0); g.add(k); }
   g.position.set(x,getH(x,z),z); G.scene.add(g); (G.veins||(G.veins=[])).push({x,z,type,mesh:g}); }
+const depositAt = (x,z,type,rad=2.6) => G.res.find(r=>r.alive && r.type===type && !r.mine && r.amt>0 && Math.hypot(r.x-x,r.z-z)<rad);
+function updateRespawn(){
+  if(!G.respawn || !G.respawn.length) return;
+  for(let i=G.respawn.length-1;i>=0;i--){ const e=G.respawn[i]; if(G.t<e.t) continue;
+    let best=null, bs=-1e9;
+    for(let k=0;k<24;k++){ const a=G.rand()*6.283, d=40+G.rand()*110, x=Math.round(e.x+Math.cos(a)*d)+.5, z=Math.round(e.z+Math.sin(a)*d)+.5, h=getH(x,z);
+      if(Math.abs(x)>G.NX/2-6 || Math.abs(z)>G.NZ/2-6 || h<WATER_Y+.6) continue;   // Hochgebirge sperrt das Raster ohnehin
+      let ok=true; for(let dz=-2;dz<=2&&ok;dz++) for(let dx=-2;dx<=2;dx++){ const c=cellIdx(x+dx,z+dz); if(c<0 || G.grid[c] || (G.road&&G.road[c])){ ok=false; break; } }
+      if(!ok || nearBuilt(x,z) || G.res.some(r=>r.alive && Math.abs(r.x-x)<5 && Math.abs(r.z-z)<5)) continue;
+      const h0=getH(e.x,e.z), sc = Math.min(6,(h-h0))*.6 + G.rand()*2;   // etwas höher (Hügel, Gebirgsvorland) bevorzugt
+      if(sc>bs){ bs=sc; best={x,z}; } }
+    if(!best){ e.t=G.t+30; continue; }
+    G.respawn.splice(i,1);
+    const n = e.type==='gold' ? 2+(G.rand()<.5?1:0) : 2+(G.rand()<.6?1:0);
+    for(let j=0;j<n;j++){ const a=j*2.4+G.rand(), x=best.x+Math.round(Math.cos(a)*1.4*(j?1:0)), z=best.z+Math.round(Math.sin(a)*1.4*(j?1:0)); if(freeCell(x,z)){ addRes(e.type,x,z); (G.spawned||(G.spawned=[])).push({t:e.type,x,z}); } }
+    const own = regOwner(regionAt(best.x,best.z))===0 || G.builds.some(b=>b.owner===0 && !b.dead && Math.hypot(b.x-best.x,b.z-best.z)<60);
+    if(own){ EE.toast(e.type==='gold'?'⛏ Neues Goldvorkommen entdeckt':'🪨 Neues Steinvorkommen entdeckt'); EE.sfx('done',.5); marker(best.x,best.z,e.type==='gold'?0xffd24a:0xcfcfcf); } }
+}
 const veinAt = (x,z,type,rad=4) => (G.veins||[]).find(v=>v.type===type && !v.used && Math.hypot(v.x-x,v.z-z)<rad);
-function mineRes(b){ const type=b.kind==='quarry'?'stone':'gold';
-  const r={type, kind:type, amt:1e9, max:1e9, x:b.x, z:b.z, mesh:new T.Group(), alive:true, r:b.size*.5, mine:b, cap:MINE_CAP};
+const MINE_AMT = {quarry:4000, goldmine:3000};   // V2.65: Minen holen viel mehr heraus, sind aber irgendwann leer
+function mineRes(b){ const type=b.kind==='quarry'?'stone':'gold', A=Math.round(MINE_AMT[b.kind]*harvK());
+  const r={type, kind:type, amt:b.mineLeft!=null?b.mineLeft:A, max:A, x:b.x, z:b.z, mesh:new T.Group(), alive:true, r:b.size*.5, mine:b, cap:MINE_CAP};
   G.res.push(r); b.mineR=r; const v=veinAt(b.x,b.z,type,5); if(v){ v.used=b; G.scene.remove(v.mesh); } return r; }
 const mineFull = (r,u) => r && r.cap && G.units.filter(o=>o!==u && !o.dead && o.target===r && (o.state==='gather'||o.state==='drop')).length >= r.cap;
 function finishBuilding(b){
@@ -4597,7 +4633,10 @@ function updateAIWar(p, mine, tc){
   { const has=k=>G.builds.some(b=>b.owner===p.id && b.kind===k && !b.dead), site=G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house' && !b.dead);
     const order=[['lumber',0],['mason',60],['hunter',90],['goldhut',150],['forester',240]];
     if(!site) for(const [k,t] of order){ if(G.t>=t && !has(k) && isUnlocked(p.id,k)){ const near = k==='lumber'||k==='forester' ? nearestRes('wood',tc.x,tc.z,40,p.id) : k==='mason' ? nearestRes('stone',tc.x,tc.z,45,p.id) : k==='goldhut' ? nearestRes('gold',tc.x,tc.z,50,p.id) : null;
-      const cx=near?(tc.x+near.x)/2:tc.x, cz=near?(tc.z+near.z)/2:tc.z; aiPlace(p,k,cx,cz,6,14,free,2); break; } } }
+      const cx=near?(tc.x+near.x)/2:tc.x, cz=near?(tc.z+near.z)/2:tc.z; aiPlace(p,k,cx,cz,6,14,free,2); break; } }
+    // V2.65: Goldmine / Steinbruch direkt auf ein Vorkommen in der Nähe
+    if(!site) for(const [k,need,t,res] of [['goldmine','goldhut',300,'gold'],['quarry','mason',420,'stone']]){ if(G.t<t || !has(need) || has(k) || !isUnlocked(p.id,k)) continue;
+      const dep=nearestRes(res,tc.x,tc.z,70,p.id); if(dep && !dep.mine && aiPlace(p,k,dep.x,dep.z,0,1.2,free,2)) break; } }
   // V2.38: Marktplatz für Handel und Geschenke
   if(isUnlocked(p.id,'market') && !G.builds.some(b=>b.owner===p.id && b.kind==='market') && G.t>240 && workers.length>=6 && !G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house')) aiPlace(p,'market',tc.x,tc.z,10,18,free,2);
   const building = G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house');
@@ -4850,7 +4889,7 @@ function update(dt){
   updateRegrow(dt);
   updateBoats(dt);
   G.tutT=(G.tutT||0)-dt; if(G.tutT<0){ G.tutT=.25; updateTut(); }
-  G.mineT=(G.mineT||0)-dt; if(G.mineT<0){ G.mineT=2; for(const b of G.builds) if((b.kind==='quarry'||b.kind==='goldmine') && b.built>=1 && !b.dead && !b.mineR) mineRes(b); }
+  G.mineT=(G.mineT||0)-dt; if(G.mineT<0){ G.mineT=2; for(const b of G.builds) if((b.kind==='quarry'||b.kind==='goldmine') && b.built>=1 && !b.dead && !b.mineR) mineRes(b); updateRespawn(); }
   G.pileT=(G.pileT||0)-dt; if(G.pileT<0){ G.pileT=1.5; updatePiles(); }
   G.trT=(G.trT||0)-dt; if(G.trT<0){ G.trT=1; for(const u of G.units) if(u.train && !u.dead && u.state!=='train'){ if(!u.train.b||u.train.b.dead) u.train=null; else if(u.state==='idle'){ u.state='train'; moveTo(u,u.train.b.x,u.train.b.z); } } }
   // Musik: bei Kämpfen „Valley of the War Horns“, 20 s nach dem letzten Treffer wieder ruhige Lieder
@@ -5953,8 +5992,8 @@ function claimRegion(b){ const id=regionAt(b.x,b.z); if(id>=0){ G.reg.owner.set(
 function releaseRegion(b){ const id=b.region; if(id==null||id<0) return; if(!G.builds.some(o=>o!==b && o.kind==='tc' && o.built>=1 && o.region===id && o.owner===b.owner)) G.reg.owner.delete(id); }
 function terrCheck(owner, kind, x, z){
   if(kind==='road') return null;
-  if(kind==='quarry' && !veinAt(x,z,'stone')) return 'Steinbruch nur auf einer leeren Steinader (wo ein Felsen abgebaut wurde)';
-  if(kind==='goldmine' && !veinAt(x,z,'gold')) return 'Goldmine nur auf einer leeren Goldader (wo Gold abgebaut wurde)';
+  if(kind==='quarry' && !depositAt(x,z,'stone') && !veinAt(x,z,'stone')) return 'Steinbruch nur direkt auf einen Steinfelsen setzen';
+  if(kind==='goldmine' && !depositAt(x,z,'gold') && !veinAt(x,z,'gold')) return 'Goldmine nur direkt auf ein Golderz setzen';
   const id=regionAt(x,z), o=regOwner(id);
   if(kind==='tc'){
     if(id<0) return 'Hier kann man kein Gebiet gründen';
@@ -6139,7 +6178,8 @@ function updateRegionOverlay(){
 function validPlace(kind,x,z,owner){
   if(terrCheck(owner|0, kind, x, z)) return false;
   const fp = footprint(kind,x,z);
-  if(fp.cells.some(k=>k<0||G.grid[k])) return false;
+  const onDep = kind==='quarry'||kind==='goldmine';   // Minen dürfen auf Felsen/Bäume (Feld 2) – die verschwinden darunter
+  if(fp.cells.some(k=>k<0||(G.grid[k] && !(onDep && G.grid[k]===2)))) return false;
   for(const u of G.units){ if(Math.abs(u.x-fp.cx)<BUILD[kind].size/2+.2 && Math.abs(u.z-fp.cz)<BUILD[kind].size/2+.2 && u.owner!==0) return false; }
   return true;
 }
@@ -6207,5 +6247,5 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), fin:(b)=>finishBuilding(b), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
