@@ -483,9 +483,9 @@ function drawPanel(){
     { const j=JOB_OF_B[b.kind]; if(j && b.owner===0 && b.built>=1){ const J=JOBS[j], have=G.units.filter(u=>u.owner===0 && !u.dead && u.kind==='worker' && u.job===j).length, q=b.queue.length;
       const tr=G.units.filter(u=>u.owner===0 && !u.dead && u.train && u.train.b===b).length, free=freeFarmers(0).length;
       // V2.70: genaue Zahl einstellen – − gibt einen zurück zum Bauern, + bildet genau einen aus (kein versehentliches +10 mehr)
-      h += jobStepper(j);
+      h += qCards(b, qItemsFor(b), 'qall').html;
       h += `<button class="ab tool" data-a="jsel-${j}"><span class="ai">${ICON.pop}</span>Alle ${J.pl}<span class="ac">${have}</span></button>`;
-      if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? qCards(b, qItemsFor(b), 'qall').html : `<button class="ab off" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="fx">kein Wasser nah</span></button>`; }
+      if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? '' : `<button class="ab off" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="fx">kein Wasser nah</span></button>`; }
       if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(qk==='boat'?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } } }
     if(b.owner===0 && b.built>=1 && d.drop){ const R=b.recv||{}, keys=d.drop.filter(k=>k in RES_DE);
       const chip=(o)=>keys.map(k=>`<span class="c">${ICON[k]||''}${Math.floor(o[k]||0)}</span>`).join('');
@@ -1295,9 +1295,11 @@ function action(a){
     u.state='idle'; u.target=null; autoJob(u); EE.toast('1 '+JOBS[j].name+' ist wieder Bauer'); updateHUD(); drawPanel();
   } else if(a.startsWith('qs-')){ const b=G.selB; if(!b) return; G.qk=G.qk||{}; G.qk[b.id]=a.slice(3); drawPanel(); return;
   } else if(a.startsWith('qo-')){ const b=G.selB, [,k,d]=a.split('-'); if(!b) return; G.qo=G.qo||{}; const key=b.id+':'+k; if(d==='m' && !(G.qo[key]>0) && b.pend && b.pend[k]>0){ b.pend[k]--; EE.toast('⏳ 1 vorgemerkte'+(k==='worker'?'r Bauer':'s '+qName(k,1))+' gestrichen'); drawPanel(); return; } G.qo[key]=Math.max(0,(G.qo[key]||0)+(d==='p'?1:-1)); drawPanel(); return;
-  } else if(a==='qall'){ const b=G.selB; if(!b) return; const items=qItemsFor(b), P=qPlan(b,items); let tot=0; const parts=[], pw=[];
-    items.forEach((it,i)=>{ const n=P.n[i]; for(let j=0;j<n;j++){ pay(p,it.cost); b.queue.push(it.k); } if(n){ tot+=n; parts.push(n+' '+qName(it.k,n)); } const rest=it.o-n; G.qo[b.id+':'+it.k]=0; if(rest>0){ b.pend=b.pend||{}; b.pend[it.k]=(b.pend[it.k]||0)+rest; pw.push(rest+' '+qName(it.k,rest)); } });
-    EE.toast((tot ? '✓ In der Warteschlange: '+parts.join(', ') : '')+(pw.length?(tot?' · ':'')+'⏳ vorgemerkt: '+pw.join(', ')+' – starten von selbst, sobald '+P.why.join(' · '):'')); EE.sfx(tot?'confirm':'error',.5); EE.vib(15); updateHUD(); drawPanel(); return;
+  } else if(a==='qall'){ const b=G.selB; if(!b) return; const items=qItemsFor(b), P=qPlan(b,items), J1=j=>JOBS[j].name; let tot=0; const parts=[], pw=[]; G.jo=G.jo||{}; G.qo=G.qo||{};
+    items.forEach((it,i)=>{ if(it.job){ const j=it.job, o=it.o; if(!o) return; G.jo[j]=0; G.jw=G.jw||{}; const before=jobNow(j); G.jw[j]=jobWant(j)+o; fillJobWants(); const now=jobNow(j), went=now.have+now.tr-before.have-before.tr;
+        if(went){ tot+=went; parts.push(went+' '+(went===1?J1(j):JOBS[j].pl)); } if(o-went>0) pw.push((o-went)+' '+JOBS[j].pl); return; }
+      const n=P.n[i]; for(let j=0;j<n;j++){ pay(p,it.cost); b.queue.push(it.k); } if(n){ tot+=n; parts.push(n+' '+qName(it.k,n)); } const rest=it.o-n; G.qo[b.id+':'+it.k]=0; if(rest>0){ b.pend=b.pend||{}; b.pend[it.k]=(b.pend[it.k]||0)+rest; pw.push(rest+' '+qName(it.k,rest)); } });
+    EE.toast((tot ? '✓ In der Warteschlange: '+parts.join(', ') : '')+(pw.length?(tot?' · ':'')+'⏳ vorgemerkt: '+pw.join(', ')+' – startet von selbst, sobald es geht (fehlt: '+P.why.join(' · ')+')':'')); EE.sfx(tot?'confirm':'error',.5); EE.vib(15); updateHUD(); drawPanel(); return;
   } else if(a.startsWith('qok-')){ const b=G.selB, k=a.slice(4); if(!b) return; const o=qOrd(b,k); if(!o) return;
     if(k==='boat' && !boatDock(b)){ EE.toast('Kein Wasser in der Nähe'); return; }
     const n=Math.min(o, qAfford(k)); for(let i=0;i<n;i++){ pay(p,qCost(k)); b.queue.push(k); } G.qo[b.id+':'+k]=0;
@@ -4195,7 +4197,7 @@ function jobStepperOld(j){ const J=JOBS[j], n=jobNow(j), want=jobWant(j), wait=M
    − / + stellt die Menge ein, „Bestätigen“ setzt alles, was du bezahlen kannst, in die Warteschlange.
    Rot = so viele gehen gerade nicht (zu wenig Rohstoffe oder kein Platz in den Hütten). Nichts passiert von selbst. */
 const qCost = k => k==='worker' ? workerCost(0) : k==='boat' ? BOAT.cost : unitCost(0,k);
-const qName = (k,n) => k==='worker' ? (n===1?'Bauer':'Bauern') : k==='boat' ? (n===1?'Floß':'Flöße') : k==='ox' ? (n===1?'Ochse':'Ochsen') : UNIT[k].name;
+const qName = (k,n) => k==='worker' ? (n===1?'Bauer':'Bauern') : k==='boat' ? (n===1?'Floß':'Flöße') : k==='ox' ? (n===1?'Ochse':'Ochsen') : k==='bow'&&n!==1 ? 'Bogenschützen' : UNIT[k].name;
 const qOrd = (b,k) => (G.qo && G.qo[b.id+':'+k]) || 0;
 function qAfford(k){ const p=G.players[0], c=qCost(k); let n=1e9; for(const r in c) if(c[r]>0) n=Math.min(n, Math.floor((p.res[r]||0)/c[r])); return n===1e9?99:n; }
 function qRoom(){ const p=G.players[0], qAll=G.builds.filter(o=>o.owner===0&&!o.dead&&o.queue).reduce((a,o)=>a+o.queue.filter(k=>k!=='boat'&&!k.startsWith('j-')).length,0); return Math.max(0,p.popCap-p.pop-qAll); }
@@ -4211,12 +4213,12 @@ function qPlan(b, items){ const p=G.players[0], av={...p.res}; let room=qRoom(),
       for(const r in c) av[r]-=c[r]; if(it.pop) room--; if(it.farmer) free--; n++; }
     out.push(n); }
   const why=[]; const mr=Object.entries(miss).map(([r,m])=>Math.ceil(m)+'\u00a0'+RES_DE[r]); if(mr.length) why.push(mr.join(', '));
-  if(lackRoom) why.push('Platz für '+lackRoom+' – mehr Hütten bauen'); if(lackFree) why.push(lackFree+' freie Bauern');
+  if(lackRoom) why.push('Platz für '+lackRoom+' (Hütten)'); if(lackFree) why.push(lackFree+' freie Bauern');
   return {n:out, why}; }
 function qCards(b, items, okAction){ const P=qPlan(b, items), any=items.some(it=>it.o>0); let h='';
   items.forEach((it,i)=>{ const red=it.o>P.n[i];
     h += `<div class="qc${it.o?' set':''}"><span class="qpi">${it.pic}</span><b class="qnm">${it.name}</b><span class="qco">${costText(it.cost)}</span>${it.inQ?`<i class="q">▶${it.inQ}</i>`:''}${it.w?`<i class="qw">⏳${it.w}</i>`:''}
-      <span class="qrow"><button class="qb" data-a="${it.m}" aria-label="einen weniger">−</button><b class="qn${red?' red':''}">${it.o}</b><button class="qb" data-a="${it.p}" aria-label="einen mehr">+</button></span></div>`; });
+      ${b && b.queue && b.queue[0]===it.k ? `<i class="qprog"><b style="width:${Math.min(100,(b.qT/(it.k==='boat'?BOAT.time:(it.k==='worker'||it.k.startsWith('j-'))?WORKER_TIME:UNIT[it.k]?UNIT[it.k].time:WORKER_TIME)*100))|0}%"></b></i>` : ''}<span class="qrow"><button class="qb" data-a="${it.m}" aria-label="einen weniger">−</button><b class="qn${red?' red':''}">${it.o}</b><button class="qb" data-a="${it.p}" aria-label="einen mehr">+</button></span></div>`; });
   const tot={}; items.forEach((it,i)=>{ for(const r in it.cost) tot[r]=(tot[r]||0)+it.cost[r]*P.n[i]; });
   const W=items.filter(it=>it.w>0), WP=W.length?qPlan(b, items.map(it=>({...it,o:it.w}))):null;
   const why = any ? (P.why.length?'Fehlt: '+P.why.join(' · '):'\u00a0') : W.length ? '⏳ '+W.reduce((a,it)=>a+it.w,0)+' vorgemerkt'+(WP.why.length?' · fehlt: '+WP.why.join(' · '):' · startet gleich') : '\u00a0';
@@ -4232,8 +4234,9 @@ function qPendTick(){ const p=G.players[0], done=[];
 function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,pic,extra)=>({k, name, pic, cost:qCost(k), o:qOrd(b,k), inQ:qn(k), w:(b.pend&&b.pend[k])||0, m:'qo-'+k+'-m', p:'qo-'+k+'-p', pop:k!=='boat', ...extra});
   if(b.kind==='tc') return [it('worker','Bauer',unitPic({owner:0,kind:'worker',sex:'m'})), it('ox','Ochse',OX_SVG)];
   if(b.kind==='barracks') return ['club','spear','bow'].map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1})));
-  if(b.kind==='fisher' && boatDock(b)) return [it('boat','Floß','<img class="ic" src="ui/ic_einbaum.png" alt="">')];
-  return []; }
+  const out=[]; const j=JOB_OF_B[b.kind]; if(j){ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
+  if(b.kind==='fisher' && boatDock(b)) out.push(it('boat','Floß','<img class="ic" src="ui/ic_einbaum.png" alt="">'));
+  return out; }
 function qStepper(b,k,pic){ const o=qOrd(b,k), inQ=b.queue.filter(x=>x===k).length, aff=qAfford(k), room=k==='boat'?99:qRoom(), ok=Math.min(aff,room), short=o>ok;
   const why = !short ? '' : (o>aff ? 'Noch nötig: '+Object.entries(qCost(k)).map(([r,a])=>[r,a*o-(G.players[0].res[r]||0)]).filter(([,m])=>m>0).map(([r,m])=>Math.ceil(m)+'\u00a0'+RES_DE[r]).join(' · ') : '')+(o>room && k!=='boat' ? (o>aff?' · ':'Noch nötig: ')+'Platz für '+(o-room)+' – mehr Hütten bauen' : '');
   return `<div class="trn"><span class="tt">${pic?`<span class="tpi">${pic}</span>`:''}${qName(k,2)}</span><span class="tn">${inQ?inQ+' in der Warteschlange · ':''}je ${Object.entries(qCost(k)).map(([r,a])=>a+' '+RES_DE[r]).join(', ')}${k!=='boat'?' · Platz für '+room:''}</span><span class="tneed">${why||'\u00a0'}</span><span class="tc"><button class="ab chip${o<=0?' off':''}" data-a="qo-${k}-m" aria-label="einen weniger">−</button><b class="tcn${short?' red':''}">${o>0?'+'+o:o}</b><button class="ab chip" data-a="qo-${k}-p" aria-label="einen mehr">+</button><button class="ab chip ok${o?'':' off'}" data-a="qok-${k}">Bestätigen</button></span></div>`; }
@@ -4794,7 +4797,7 @@ function updateBBar(b){
   b.bar.visible=true; b.bar.position.set(b.x, b.mesh.position.y + (b.kind==='tc'?5.2:small?2.3:b.wallT?3.9:b.size*.9+1), b.z);
   b.bar.quaternion.copy(G.cam.quaternion);
   b.bar.fg.scale.x=Math.max(.001,W*clamp(f,0,1)); b.bar.fg.material.color.setHex(col);
-  if(G.selB===b){ const el=document.querySelector('#panel .bar div'); if(el) el.style.width=(clamp(f,0,1)*100).toFixed(1)+'%'; }
+  if(G.selB===b){ const el=document.querySelector('#panel .qprog b')||document.querySelector('#panel .bar div'); if(el) el.style.width=(clamp(f,0,1)*100).toFixed(1)+'%'; }
 }
 // Lager füllen sich sichtbar: Haufen aus Holzstämmen, Steinen, Goldbrocken und Beeren-/Fleischvorrat
 // wachsen und schrumpfen mit dem Vorrat des Volkes
