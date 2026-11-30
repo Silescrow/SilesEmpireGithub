@@ -297,7 +297,7 @@ const ICON = {
   food:'<svg viewBox="0 0 24 24"><image href="ui/res_beeren.png" x="-1.5" y="-1.5" width="27" height="27"/></svg>',   // gemaltes Icon (V2.20)
   wood:'<svg viewBox="0 0 24 24"><image href="ui/res_holz.png" x="-1.5" y="-1.5" width="27" height="27"/></svg>',   // gemaltes Icon (V2.20)
   stone:'<svg viewBox="0 0 24 24"><image href="ui/res_stein.png" x="-1.5" y="-1.5" width="27" height="27"/></svg>',   // gemaltes Icon (V2.20)
-  gold:'<svg viewBox="0 0 24 24"><image href="ui/res_gold.png" x="-1.5" y="-1.5" width="27" height="27"/></svg>',   // gemaltes Icon (V2.20)
+  gold:'<svg viewBox="0 0 24 24"><image href="ui/ic_barren.png" x="-1.5" y="-1.5" width="27" height="27"/></svg>',   // V2.62: Goldbarren (Wunsch), vorher Klumpen
   pop:'<svg viewBox="0 0 24 24"><image href="ui/res_bevoelkerung.png" x="-1.5" y="-1.5" width="27" height="27"/></svg>',
 };
 
