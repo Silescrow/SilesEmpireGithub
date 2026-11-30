@@ -1770,7 +1770,7 @@ function allyPopup(ov, wx, wz, sx, sy, tgt){
   const near = G.players.map((p,i)=>i).filter(i=>i>0 && hostile(0,i)).map(i=>G.units.filter(u=>u.owner===i && isSoldier(u) && !u.dead && Math.hypot(u.x-wx,u.z-wz)<35).length).reduce((a,b)=>a+b,0);
   if(G.bmAlly==null || !allies.some(p=>p.id===G.bmAlly)) G.bmAlly=allies[0]&&allies[0].id;
   if(tgt){ wx=tgt.x; wz=tgt.z; }
-  const draw=()=>{ pop.innerHTML=`<b>${tgt?'⚔️ Ziel: '+BUILD[tgt.kind].name+' '+cnD(G.players[tgt.owner]).replace(/^(den|dem|der) /,'von ')+'':'Verbündete hierher schicken'}</b>${near?`<small class="bm-foe">⚔️ ${near} feindliche Krieger in der Nähe</small>`:''}
+  const draw=()=>{ pop.innerHTML=wbInfoHTML(G.bmSel??-1)+`<b>${tgt?'⚔️ Ziel: '+BUILD[tgt.kind].name+' '+cnD(G.players[tgt.owner]).replace(/^(den|dem|der) /,'von ')+'':'Verbündete hierher schicken'}</b>${near?`<small class="bm-foe">⚔️ ${near} feindliche Krieger in der Nähe</small>`:''}
     <div class="bm-al">${allies.map(p=>`<button class="${G.bmAlly===p.id?'on':''}" data-al="${p.id}"><i style="background:#${COLORS[p.id].toString(16).padStart(6,'0')}"></i>${NM(p)}<small>${allySoldiers(p.id).length} Krieger</small></button>`).join('')}</div>
     <div class="bm-act"><button data-k="jump" class="jmp">📍 Hinspringen</button>${tgt?'':'<button data-k="help">🛡️ Hier helfen</button>'}<button data-k="attack" class="atk">⚔️ ${tgt?'Gebäude zerstören':'Hier angreifen'}</button><button data-k="x" class="no">✕</button></div>`;
     pop.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{ EE.click(); G.bmAlly=+b.dataset.al; draw(); });
@@ -5534,7 +5534,16 @@ const wbX = v => (v/10+180)/360*G.NX-G.NX/2, wbZ = v => (LAT0-v/10)/(LAT0-LAT1)*
 const CONTS=[['EUROPA',15,54],['AFRIKA',18,4],['ASIEN',88,48],['NORDAMERIKA',-102,46],['SÜDAMERIKA',-60,-14],['AUSTRALIEN',134,-25],['ANTARKTIS',0,-80]];
 function wbOwners(){ if(G.wbO && G.t-G.wbOt<2) return G.wbO; G.wbOt=G.t; G.wbO=WB_CTRY.map(C=>{ const P=C[4], cnt={}; let n=0;
     for(let i=0;i<P.length;i+=2){ const x=wbX(P[i]), z=wbZ(P[i+1]); if(getH(x,z)<WATER_Y+.05) continue; n++; const o=G.reg?regOwner(regionAt(x,z)):-1; if(o>=0) cnt[o]=(cnt[o]||0)+1; }
-    let best=-1, bn=0; for(const o in cnt) if(cnt[o]>bn){ bn=cnt[o]; best=+o; } return {o:best, pc:n?Math.round(bn/n*100):0, k:Object.keys(cnt).length}; }); return G.wbO; }
+    let best=-1, bn=0; for(const o in cnt) if(cnt[o]>bn){ bn=cnt[o]; best=+o; }
+    const all=Object.entries(cnt).map(([o,c])=>({o:+o, pc:Math.max(1,Math.round(c/n*100))})).sort((a,b)=>b.pc-a.pc);
+    return {o:best, pc:n?Math.round(bn/n*100):0, k:Object.keys(cnt).length, all}; }); return G.wbO; }
+// Land unter dem Finger: nächster Messpunkt (die Punkte liegen gleichmäßig im Land verteilt)
+function wbCountryAt(wx, wz){ if(getH(wx,wz)<WATER_Y+.05) return -1; let best=-1, bd=1e18;
+  WB_CTRY.forEach((C,i)=>{ const P=C[4]; for(let k=0;k<P.length;k+=2){ const d=(wbX(P[k])-wx)**2+(wbZ(P[k+1])-wz)**2; if(d<bd){ bd=d; best=i; } } });
+  const C=best>=0?WB_CTRY[best]:null; if(!C) return -1; const lim=(Math.sqrt(C[3])/7+1.5)/360*G.NX; return bd<lim*lim*4?best:-1; }
+function wbInfoHTML(i){ if(i<0) return ''; const C=WB_CTRY[i], O=wbOwners()[i];
+  const own=O.all.length ? O.all.slice(0,3).map(a=>`<span class="bm-own"><i class="bm-c" style="background:${colOf(a.o)}"></i>${a.pc>=100?'★ ':''}${a.pc} % ${NM(G.players[a.o])}${a.o===0?' (du)':''}</span>`).join('')+(O.all.length>3?`<small>+${O.all.length-3} weitere</small>`:'') : '<small class="bm-free">Noch frei – niemand hat hier Gebiet</small>';
+  return `<div class="bm-ctry"><b>${C[0]}</b>${own}</div>`; }
 function drawAtlas(x, px, pz, W, F, z){
   // Ländergrenzen: dunkle Linie mit hellem Saum, wie auf einer Landkarte
   x.save(); x.lineJoin='round'; x.lineCap='round';
@@ -5545,15 +5554,7 @@ function drawAtlas(x, px, pz, W, F, z){
   const placed=[];
   if(z<2.6){ x.font='italic 600 '+Math.round(15*F)+'px Cinzel,serif'; x.save(); x.letterSpacing=(4*F)+'px';
     for(const [n,lo,la] of CONTS){ const X=px(wbX(lo*10)), Z=pz(wbZ(la*10)); if(X<-200||Z<-50||X>W+200) continue; const hw=x.measureText(n).width/2; placed.push([X-hw,Z-9*F,X+hw,Z+9*F]); x.lineWidth=4*F; x.strokeStyle='rgba(255,250,235,.55)'; x.strokeText(n,X,Z); x.fillStyle='rgba(60,40,20,.75)'; x.fillText(n,X,Z); } x.restore(); }
-  const O=wbOwners(), H=x.canvas.height, hit=(r)=>placed.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
-  // Reihenfolge: erst eroberte Länder, dann große; Namen überlappen nie
-  const ord=WB_CTRY.map((C,i)=>i).sort((a,b)=>((O[b].o>=0)-(O[a].o>=0)) || WB_CTRY[b][3]-WB_CTRY[a][3]);
-  for(const i of ord){ const C=WB_CTRY[i], own=O[i]; if(C[3]*z*z < (own.o>=0?12:45)) continue; const X=px(wbX(C[1])), Z=pz(wbZ(C[2])); if(X<-80||Z<-30||X>W+80||Z>H+30) continue;
-    const fs=Math.round(clamp(8+Math.sqrt(C[3])*z*.35,9,15)*F); x.font='700 '+fs+'px Cinzel,serif'; const nw=x.measureText(C[0]).width;
-    let t='', tw=0, fs2=Math.round(fs*.78); if(own.o>=0){ t=(own.pc>=100?'★ ':'')+own.pc+' % '+NM(G.players[own.o])+(own.k>1?' +'+(own.k-1):''); x.font='700 '+fs2+'px Cinzel,serif'; tw=x.measureText(t).width+10*F; }
-    const w=Math.max(nw,tw)/2+3*F, r=[X-w, Z-fs*.6, X+w, Z+fs*.55+(t?fs*1.1:0)]; if(hit(r)) continue; placed.push(r);
-    x.font='700 '+fs+'px Cinzel,serif'; x.lineWidth=3*F; x.strokeStyle='rgba(255,250,235,.85)'; x.strokeText(C[0],X,Z); x.fillStyle='#3a2614'; x.fillText(C[0],X,Z);
-    if(t){ const col=colOf(own.o), Y=Z+fs*1.05; x.font='700 '+fs2+'px Cinzel,serif'; x.fillStyle='rgba(20,14,8,.8)'; x.beginPath(); x.roundRect(X-tw/2,Y-fs*.5,tw,fs,4*F); x.fill(); x.strokeStyle=col; x.lineWidth=1.5*F; x.stroke(); x.fillStyle=col; x.fillText(t,X,Y+1); } }
+  // Ländernamen nicht dauernd anzeigen (wie EE2) – Antippen zeigt Land und Eroberung; gewähltes Land hervorheben
   x.textBaseline='alphabetic'; }
 function drawWar(x, px, pz, sc, big, view){ const blink=.5+.5*Math.sin(G.t*8), F=big?view.f:1;
   const cell = big ? Math.max(4, view.w/26) : G.NX/40;
@@ -5621,8 +5622,14 @@ function bmInput(ov){
   const up=e=>{ const was=P.has(e.pointerId); P.delete(e.pointerId); if(P.size<2) pinch=null; if(!was || P.size>0 || drag>6) return;
     const [wx,wz]=bmWorld(e);
     const hasAlly=G.players.some((p,i)=>i>0 && G.dip[i] && G.dip[i].state==='ally');
-    if(hasAlly){ const wr=ov.querySelector('.bm-win').getBoundingClientRect(); allyPopup(ov, wx, wz, e.clientX-wr.left, e.clientY-wr.top, bmBuildingAt(wx,wz)); return; }
-    G.camS.x=wx; G.camS.z=wz; if(G.farView) G.camS.dist=Math.min(G.camS.dist,60); ov.classList.add('hidden'); };
+    G.bmSel=wbCountryAt(wx,wz); const wr=ov.querySelector('.bm-win').getBoundingClientRect();
+    if(hasAlly){ allyPopup(ov, wx, wz, e.clientX-wr.left, e.clientY-wr.top, bmBuildingAt(wx,wz)); bmDraw(); return; }
+    // V2.80: Antippen zeigt das Land und wer es wie weit erobert hat – Hinspringen per Knopf
+    const pop=ov.querySelector('.bm-pop'); pop.innerHTML=(wbInfoHTML(G.bmSel)||'<b>Meer</b>')+'<div class="bm-act"><button data-k="jump" class="jmp">📍 Hinspringen</button><button data-k="x" class="no">✕</button></div>';
+    pop.querySelector('[data-k=jump]').onclick=()=>{ EE.click(); G.camS.x=wx; G.camS.z=wz; if(G.farView) G.camS.dist=Math.min(G.camS.dist,60); pop.classList.add('hidden'); G.bmSel=-1; ov.classList.add('hidden'); };
+    pop.querySelector('[data-k=x]').onclick=()=>{ EE.click(); pop.classList.add('hidden'); G.bmSel=-1; bmDraw(); };
+    pop.classList.remove('hidden'); const pw=pop.offsetWidth, ph=pop.offsetHeight, sx=e.clientX-wr.left, sy=e.clientY-wr.top;
+    pop.style.left=clamp(sx-pw/2, 6, wr.width-pw-6)+'px'; pop.style.top=clamp(sy+14, 6, wr.height-ph-6)+'px'; EE.click(); bmDraw(); };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', e=>{ P.delete(e.pointerId); pinch=null; });
   c.addEventListener('wheel', e=>{ e.preventDefault(); const [wx,wz]=bmWorld(e); bmZoom(e.deltaY<0?1.25:.8, wx, wz); bmDraw(); }, {passive:false});
 }
