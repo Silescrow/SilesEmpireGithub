@@ -3280,7 +3280,7 @@ function makeStore(color, owner){
 /* ============================================================
    3D-MODELLE (eigene, verkleinerte GLB-Dateien)
    ============================================================ */
-const MODEL_FILES = { staff:'models/kronenstab.glb', quarry:'models/steinbruch.glb', goldmine:'models/goldmine.glb', floss:'models/floss.glb', forester:'models/foerster.glb', mason:'models/steinmetz.glb', hunter:'models/jaegerhuette.glb', fisher:'models/fischerhuette.glb', pen:'models/viehgehege.glb', throne2:'models/steinthron.glb', h_bambus:'models/haus_bambus.glb', h_stroh:'models/haus_stroh.glb', h_tropen:'models/haus_tropen.glb', aurochs:'models/stier.glb', ox:'models/ochse.glb', tent2:'models/zelt2.glb', hutskull:'models/hornschaedel_huette.glb', market:'models/fellunterstand.glb', fishrack:'models/fischgestell.glb', bushes:'models/buesche.glb', blooms:'models/blumen.glb', lioness:'models/loewin.glb', lion2:'models/loewe2.glb', cheetah:'models/gepard.glb', turtle:'models/schildkroete.glb', dog1:'models/hund_schwarz.glb', dog2:'models/hund_berner.glb', dog3:'models/hund_braunweiss.glb', cat:'models/katze.glb', shark1:'models/bullenhai.glb', shark2:'models/weisser_hai.glb', sheep:'models/schaf.glb', wolf:'models/wolf.glb', lion:'models/loewe.glb', elephant:'models/elefant.glb', croc:'models/krokodil.glb', tc:'models/rundhuette.glb', house:'models/rundhuette.glb', store:'models/steinhaus.glb', barracks:'models/zahnhaus.glb', fence:'models/zaun.glb', rock:'models/monolith.glb', ore:'models/erz.glb', mono:'models/monolith.glb', cavem:'models/hoehlenmann.glb', bigtc:'models/grosse_huette.glb', tent:'models/zelt.glb', store2:'models/vorratshuette.glb', store3:'models/kornspeicher.glb', barr1:'models/festung.glb', barr2:'models/aussenposten.glb', barr3:'models/zahnhaus2.glb', w_spear:'models/speer.glb', w_axe:'models/steinaxt.glb', w_bow:'models/langbogen.glb', banner:'models/banner.glb', bank:'models/bank.glb', thron:'models/thron.glb', werkzeuge:'models/werkzeuge.glb', leiter:'models/leiter.glb', trog:'models/trog.glb', fellgestell:'models/fellgestell.glb', barrikade:'models/barrikade.glb', antelope:'models/antilope.glb', rabbit:'models/hase.glb', horse:'models/pferd.glb', cavef:'models/hoehlenfrau.glb', warrior:'models/krieger.glb', palisade:'models/zaun_knochen.glb', fire:'models/lagerfeuer.glb', tower:'models/wachturm.glb', dolphin:'models/delfin.glb', fish:'models/fisch.glb', bird:'models/vogel.glb' };
+const MODEL_FILES = { staff:'models/kronenstab.glb', torchSt:'models/fackel_steinzeit.glb', quarry:'models/steinbruch.glb', goldmine:'models/goldmine.glb', floss:'models/floss.glb', forester:'models/foerster.glb', mason:'models/steinmetz.glb', hunter:'models/jaegerhuette.glb', fisher:'models/fischerhuette.glb', pen:'models/viehgehege.glb', throne2:'models/steinthron.glb', h_bambus:'models/haus_bambus.glb', h_stroh:'models/haus_stroh.glb', h_tropen:'models/haus_tropen.glb', aurochs:'models/stier.glb', ox:'models/ochse.glb', tent2:'models/zelt2.glb', hutskull:'models/hornschaedel_huette.glb', market:'models/fellunterstand.glb', fishrack:'models/fischgestell.glb', bushes:'models/buesche.glb', blooms:'models/blumen.glb', lioness:'models/loewin.glb', lion2:'models/loewe2.glb', cheetah:'models/gepard.glb', turtle:'models/schildkroete.glb', dog1:'models/hund_schwarz.glb', dog2:'models/hund_berner.glb', dog3:'models/hund_braunweiss.glb', cat:'models/katze.glb', shark1:'models/bullenhai.glb', shark2:'models/weisser_hai.glb', sheep:'models/schaf.glb', wolf:'models/wolf.glb', lion:'models/loewe.glb', elephant:'models/elefant.glb', croc:'models/krokodil.glb', tc:'models/rundhuette.glb', house:'models/rundhuette.glb', store:'models/steinhaus.glb', barracks:'models/zahnhaus.glb', fence:'models/zaun.glb', rock:'models/monolith.glb', ore:'models/erz.glb', mono:'models/monolith.glb', cavem:'models/hoehlenmann.glb', bigtc:'models/grosse_huette.glb', tent:'models/zelt.glb', store2:'models/vorratshuette.glb', store3:'models/kornspeicher.glb', barr1:'models/festung.glb', barr2:'models/aussenposten.glb', barr3:'models/zahnhaus2.glb', w_spear:'models/speer.glb', w_axe:'models/steinaxt.glb', w_bow:'models/langbogen.glb', banner:'models/banner.glb', bank:'models/bank.glb', thron:'models/thron.glb', werkzeuge:'models/werkzeuge.glb', leiter:'models/leiter.glb', trog:'models/trog.glb', fellgestell:'models/fellgestell.glb', barrikade:'models/barrikade.glb', antelope:'models/antilope.glb', rabbit:'models/hase.glb', horse:'models/pferd.glb', cavef:'models/hoehlenfrau.glb', warrior:'models/krieger.glb', palisade:'models/zaun_knochen.glb', fire:'models/lagerfeuer.glb', tower:'models/wachturm.glb', dolphin:'models/delfin.glb', fish:'models/fisch.glb', bird:'models/vogel.glb' };
 const MODELS = {};
 let modelsReady = null;
 function parseGLB(buf){
@@ -3743,8 +3743,9 @@ const TORCH_H = 1.25;                      // V2.90: Steinzeit-Fackel etwa brust
 function makeTorch(){
   geos();
   const g = new T.Group();
-  if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
-  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.26); fx.position.y=TORCH_H-.1; g.add(fx); g.fireFx=fx;
+  // V2.91: Steinzeit-Fackel – Holzstab mit umwickeltem Kopf, leicht schräg in den Boden gesteckt
+  if(MODELS.torchSt){ const m=modelByHeight('torchSt', TORCH_H); m.rotation.z=.06; g.add(m); } else if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
+  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.26); fx.position.y=TORCH_H-.06; if(MODELS.torchSt) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
   return g;
 }
 function animateTorch(b, dt){
@@ -4759,6 +4760,7 @@ function finishBuilding(b){
   if(b.wallId){
     for(const u of G.units) if(u.site===b){ const next=G.builds.filter(o=>o.wallId===b.wallId && o.built<1).sort((p,q)=>Math.hypot(p.x-u.x,p.z-u.z)-Math.hypot(q.x-u.x,q.z-u.z))[0];
       if(next) cmdBuild(u,next); else { u.site=null; u.state='idle'; autoJob(u); } }
+    if(b.kind==='road' && !G.builds.some(o=>o.wallId===b.wallId && o.built<1)) roadAutoLights(b);
     if(!G.quiet && b.owner===0 && !G.builds.some(o=>o.wallId===b.wallId && o.built<1)){ EE.toast(b.kind==='road'?'Weg fertig – hier laufen alle schneller':'Mauer fertig gebaut'); EE.vib(25); EE.sfx('done',.8); }
     return;
   }
@@ -6336,11 +6338,19 @@ function roadLightPlan(b){
     if(have.some(([x,z])=>Math.hypot(x-r.x,z-r.z)<LIGHT_GAP*.8) || out.some(o=>Math.hypot(o.x-r.x,o.z-r.z)<LIGHT_GAP)) continue;
     const a=r.seg.ang||0, nx=-Math.sin(a), nz=Math.cos(a);
     const s = pn ? (nx*pn[0]+nz*pn[1]>=0 ? 1 : -1) : 1; pn=[nx*s, nz*s];
-    { const x=r.x+nx*s*1.15, z=r.z+nz*s*1.15, k=cellIdx(x,z);   // direkt am Wegrand (Weg ist 1,5 m breit)
+    { const x=r.x+nx*s*.9, z=r.z+nz*s*.9, k=cellIdx(x,z);   // direkt am Wegrand (Weg ist 1,5 m breit)
       if(k<0 || G.grid[k] || getH(x,z)<WATER_Y+.2) continue;
       out.push({x,z}); } }
   return out;
 }
+// V2.91: Wege bekommen beim Bau gleich ihre Beleuchtung – jede zweite Kachel eine Fackel, immer auf derselben Seite (gehört zum Weg, kostet nichts extra)
+function roadAutoLights(b){
+  const pieces=G.builds.filter(o=>o.kind==='road' && o.wallId===b.wallId && !o.dead && o.seg);
+  const have=G.builds.filter(o=>o.kind==='torch' && !o.dead).map(o=>[o.x,o.z]); let pn=null;
+  pieces.forEach((r,i)=>{ const a=r.seg.ang||0, nx=-Math.sin(a), nz=Math.cos(a), s=pn ? (nx*pn[0]+nz*pn[1]>=0?1:-1) : 1; pn=[nx*s,nz*s];
+    if(i%2) return; const x=r.x+nx*s*.9, z=r.z+nz*s*.9, k=cellIdx(x,z);
+    if(k<0 || G.grid[k] || getH(x,z)<WATER_Y+.2 || have.some(([hx,hz])=>Math.hypot(hx-x,hz-z)<1.5)) return;
+    const q=G.quiet; G.quiet=1; const t=addBuilding('torch', b.owner, x, z, true); G.quiet=q; have.push([t.x,t.z]); }); }
 function buildRoadLights(b){
   const p=G.players[0], plan=roadLightPlan(b), c1=BUILD.torch.cost.wood;
   if(!plan.length){ EE.toast('Dieser Weg ist schon beleuchtet'); return; }
@@ -6664,7 +6674,7 @@ function snapToRoad(pl){
   for(const b of G.builds){ if(b.kind!=='road' || b.owner!==0 || b.dead || !b.seg) continue; const d=Math.hypot(b.x-pl.x,b.z-pl.z); if(d<bd){ bd=d; best=b; } }
   if(!best || bd>sz*.5+2.6) return;
   const a=best.seg.ang||0, nx=-Math.sin(a), nz=Math.cos(a), side=Math.sign((pl.x-best.x)*nx+(pl.z-best.z)*nz)||1;
-  const along=(pl.x-best.x)*Math.cos(a)+(pl.z-best.z)*Math.sin(a), off=pl.kind==='torch' ? 1.15 : .75+sz*.5+.15;
+  const along=(pl.x-best.x)*Math.cos(a)+(pl.z-best.z)*Math.sin(a), off=pl.kind==='torch' ? .9 : .75+sz*.5+.15;
   pl.x=best.x+Math.cos(a)*along+nx*side*off; pl.z=best.z+Math.sin(a)*along+nz*side*off; pl.snapRoad=true;
 }
 function updateGhost(){
