@@ -847,7 +847,7 @@ function updatePopulation(dt){
     const c=homeCap(b); if(!c) continue;
     b.birthT = (b.birthT==null ? BIRTH_T*(.5+G.rand()) : b.birthT) - birthK(b.owner);
     if(b.birthT>0) continue; b.birthT = BIRTH_T*(.8+G.rand()*.4);
-    const p=G.players[b.owner]; if((occ.get(b)||0)>=c || p.res.food<BIRTH_FOOD+20 || p.pop>=p.popCap) continue;
+    const p=G.players[b.owner]; if((occ.get(b)||0)>=c || p.res.food<BIRTH_FOOD+20 || p.pop>=p.popCap || worldFull()){ if(b.owner===0 && worldFull() && G.t>(G.wfT||0)){ G.wfT=G.t+120; EE.toast('🌍 Die Welt ist voll ('+worldMax()+' Menschen) – mehr Leute nur, wenn du Land eroberst'); } continue; }
     let m=0,f=0, here=0; for(const u of G.units) if(u.owner===b.owner && u.kind!=='kid' && !u.dead){ if(u.sex==='f') f++; else m++; if(u.home===b) here++; }
     if(!m || !f || !here) continue;
     bornAt(b); occ.set(b,(occ.get(b)||0)+1);
@@ -4341,18 +4341,18 @@ const qCost = k => k==='worker' ? workerCost(0) : k==='boat' ? BOAT.cost : unitC
 const qName = (k,n) => k==='worker' ? (n===1?'Bauer':'Bauern') : k==='boat' ? (n===1?'Floß':'Flöße') : k==='ox' ? (n===1?'Ochse':'Ochsen') : k==='bow'&&n!==1 ? 'Bogenschützen' : UNIT[k].name;
 const qOrd = (b,k) => (G.qo && G.qo[b.id+':'+k]) || 0;
 function qAfford(k){ const p=G.players[0], c=qCost(k); let n=1e9; for(const r in c) if(c[r]>0) n=Math.min(n, Math.floor((p.res[r]||0)/c[r])); return n===1e9?99:n; }
-function qRoom(k){ if(isSolK(k)) return milRoom(0); const p=G.players[0], qAll=G.builds.filter(o=>o.owner===0&&!o.dead&&o.queue).reduce((a,o)=>a+o.queue.filter(k=>k!=='boat'&&!k.startsWith('j-')&&!isSolK(k)).length,0); return Math.max(0,p.popCap-p.pop-qAll); }
+function qRoom(k){ if(isSolK(k)) return milRoom(0); const p=G.players[0], qAll=G.builds.filter(o=>o.owner===0&&!o.dead&&o.queue).reduce((a,o)=>a+o.queue.filter(k=>k!=='boat'&&!k.startsWith('j-')&&!isSolK(k)).length,0); return Math.max(0,Math.min(p.popCap-p.pop-qAll, worldMax()-worldNow()-qAll)); }
 /* V3.16: Krieger werden aus freien Bauern ausgebildet und wohnen in der Kriegerhütte (je Hütte 10 Plätze) – sie zählen nicht zur Bevölkerung der Hütten */
 const MIL_PER_B = 25;   // V3.19: 25 Krieger wohnen in einer Kriegerhütte (später Kaserne mit 100+)
 const isSolK = k => !!(k && UNIT[k] && k!=='worker' && k!=='kid' && k!=='ox');
-const milCap = o => Math.min(popMax().mil, G.builds.filter(b=>b.owner===o&&b.kind==='barracks'&&b.built>=1&&!b.dead).length*MIL_PER_B);
-/* V3.21: wie Empire Earth – Gesamtgrenze für die ganze Karte nach Kartengröße (klein 1000, mittel 2000, groß 3000, riesig 4000), geteilt durch die Zahl der Völker, höchstens 500 je Volk; davon 2/3 Bevölkerung, 1/3 Krieger */
+const milCap = o => (G.builds.filter(b=>b.owner===o&&b.kind==='barracks'&&b.built>=1&&!b.dead).length*MIL_PER_B);
+/* V3.22: wie Empire Earth – EIN Limit nur für die Gesamtbevölkerung der ganzen Karte (alle Völker zusammen, Bauern + Krieger + Kinder):
+   klein 1000, mittel 2000, groß 3000, riesig 4000. Wer mehr Land und Hütten hat, hat mehr Leute – ist die Welt voll, wächst nur, wer andere besiegt. */
 const MAP_POP = [1000,2000,3000,4000];
-function popMax(){ if(G.popMaxC) return G.popMaxC; const n=Math.max(1,G.players.length), T=MAP_POP[G.mapI|0]||2000;
-  const tot=Math.min(500, Math.max(50, Math.floor(T/n/25)*25)); return G.popMaxC={tot, map:T, pop:Math.round(tot*2/3), mil:tot-Math.round(tot*2/3)}; }   // V3.19: Krieger wohnen in Kriegerhütten
-const milNow = o => G.units.filter(u=>u.owner===o&&!u.dead&&isSoldier(u)).length;
-function milRoom(o){ const q=G.builds.filter(b=>b.owner===o&&!b.dead&&b.queue).reduce((a,b)=>a+b.queue.filter(isSolK).length,0); return Math.max(0, milCap(o)-milNow(o)-q); }
-function popRecount(){ const M=popMax().pop; for(const p of G.players){ p.pop=G.units.filter(u=>u.owner===p.id&&!u.dead&&!isSoldier(u)).length; let c=0; for(const b of G.builds) if(b.owner===p.id) c+=homeCap(b); p.popCap=Math.min(M,c); } }
+const worldMax = () => MAP_POP[G.mapI|0]||2000;
+const worldNow = () => G.units.reduce((a,u)=>a+(u.dead?0:1),0);
+const worldFull = () => worldNow()>=worldMax();
+function popRecount(){ for(const p of G.players){ p.pop=G.units.filter(u=>u.owner===p.id&&!u.dead&&!isSoldier(u)).length; } }
 function exitTrainee(u){ const b=u.inside; u.inside=null; if(b){ const a=G.rand()*6.28; u.x=b.x+Math.cos(a)*(b.size*.5+1.2); u.z=b.z+Math.sin(a)*(b.size*.5+1.2); } }
 function quietRemoveUnit(u){ u.dead=true; const i=G.units.indexOf(u); if(i>=0) G.units.splice(i,1); if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); drawPanelSoon(); } G.scene.remove(u.mesh); G.scene.remove(u.ring); if(u.bar) G.scene.remove(u.bar); }
 /* V2.76: EIN Karten-System für alles Ausbilden (Bauern, Ochsen, Krieger, Floß, Spezialisten):
@@ -5047,6 +5047,7 @@ function updateBuilding(b,dt){
       if(b.rally) cmdMove(u, b.rally.x, b.rally.z); }
     if(G.selB===b) drawPanelSoon(); return; }
   if(p.pop>=p.popCap){ if(b.owner===0 && !b.warned){ EE.toast('Zu wenig Platz – baue eine Hütte'); b.warned=true; } return; }
+  if(worldFull()){ if(b.owner===0 && !b.warnW){ EE.toast('🌍 Die Welt ist voll ('+worldMax()+' Menschen) – erobere Land, um zu wachsen'); b.warnW=true; } return; } b.warnW=false;
   b.warned=false;
   b.qT += dt*trainMul(b);
   const qk = b.queue[0], qtime = (qk==='worker' || qk.startsWith('j-')) ? WORKER_TIME : UNIT[qk].time;
