@@ -3780,7 +3780,7 @@ function animateFire(fx, t, dt){
   // nachts wirft das Feuer einen warmen Lichtkreis auf den Boden
   if(nk>.05 && !fx.pool && !fx.noPool){ const m=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:POOL_TEX||(POOL_TEX=radialTex('rgba(255,160,70,.75)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
     m.rotation.x=-Math.PI/2; m.position.y=.08; m.scale.set(11,11,1); m.renderOrder=3; fx.add(m); fx.pool=m; }
-  if(fx.pool){ fx.pool.visible=nk>.05; fx.pool.material.opacity=nk*(.8+fl*.25); }
+  if(fx.pool){ fx.pool.visible=nk>.05; fx.pool.material.opacity=nk*(1-.5*(G.snowAcc||0))*(.4+fl*.12); }   // V2.99: Lagerfeuer-Lichtkreis schwächer
   for(const sp of fx.smoke){ sp.userData.t=(sp.userData.t+dt*.22)%1; const k=sp.userData.t;
     sp.position.set(Math.sin(k*5+sp.id)*.35*k, 1+k*4.5, Math.cos(k*4)*.25*k); const sc=.6+k*2.4; sp.scale.set(sc,sc,1); sp.material.opacity=.45*(1-k)*Math.min(1,k*5); }
 }
@@ -3791,7 +3791,7 @@ let TPOOL_TEX=null;
 /* V2.98: Echtes Fackellicht (Grafik Hoch/Ultra): die 8 Fackeln nahe der Kamera sind richtige Lichtquellen –
    Boden, Hütten, Menschen und Palisade werden zur Flamme hin warm angeleuchtet, das Licht wird nach außen schwächer.
    Weiter entfernte Fackeln zeigen nur ihre Flamme. Feste Anzahl Lichter (kein Neu-Übersetzen der Shader beim Kamerafahren). */
-const TL_N = 8, TL_I = 22, TL_R = 10;
+const TL_N = 8, TL_I = 7, TL_R = 8;   // V2.99: deutlich schwächer (auf dem Handy war es zu hell)
 function torchLights(dt){
   const hi=(G.gfx|0)>=2, nk=G.dn?G.dn.night:0;
   const n=(G.gfx|0)>=3?TL_N:5;   // Hoch: 5 echte Lichter, Ultra: 8 (Leistung auf dem Handy)
@@ -3805,7 +3805,7 @@ function torchLights(dt){
   for(let i=0;i<n;i++){ const l=G.tl[i], b=G.tlSrc&&G.tlSrc[i];
     if(!b||b.dead){ l.intensity=0; continue; }
     const fx=b.mesh.fireFx; fx.getWorldPosition(l.position); l.position.y+=.25;
-    const t=G.t+b.x*1.7+b.z; l.intensity = nk*TL_I*(.86+Math.sin(t*17)*.07+Math.sin(t*5.3)*.06+Math.sin(t*31)*.03); } }
+    const t=G.t+b.x*1.7+b.z; l.intensity = nk*TL_I*(1-.55*(G.snowAcc||0))*(.86+Math.sin(t*17)*.07+Math.sin(t*5.3)*.06+Math.sin(t*31)*.03); } }
 function makeTorch(){
   geos();
   const g = new T.Group();
@@ -3821,10 +3821,10 @@ function animateTorch(b, dt){
   const nk = G.dn ? G.dn.night : 0;
   // V2.98: Fackeln leuchten nur ihre Umgebung an (kleinerer, schwächerer Lichtkreis – vorher überstrahlten sich die Kreise gegenseitig)
   if(nk>.05 && !m.pool && (G.gfx|0)<2){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:TPOOL_TEX||(TPOOL_TEX=radialTex('rgba(255,150,60,.6)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
-    pm.rotation.x=-Math.PI/2; pm.position.y=.3; pm.scale.set(7,7,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
-  if(m.pool){ m.pool.visible = nk>.05 && (G.gfx|0)<2; m.pool.material.opacity = nk*(.32+Math.sin(G.t*13+b.x)*.03+Math.sin(G.t*4.1+b.z)*.02); }
+    pm.rotation.x=-Math.PI/2; pm.position.y=.3; pm.scale.set(5,5,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
+  if(m.pool){ m.pool.visible = nk>.05 && (G.gfx|0)<2; m.pool.material.opacity = nk*(1-.6*(G.snowAcc||0))*(.16+Math.sin(G.t*13+b.x)*.02+Math.sin(G.t*4.1+b.z)*.015); }   // V2.99: nur ein Schimmer, auf Schnee noch schwächer
   // V2.95: am Tag nur ein kleiner, schwacher Schein (vorher große weiße Leuchtkugeln), nachts wärmer und weiter
-  fx.glow.scale.setScalar(1.6+nk*1.6); fx.glow.material.opacity *= (.28+.3*nk);
+  fx.glow.scale.setScalar(1.4+nk*.8); fx.glow.material.opacity *= (.25+.15*nk);
 }
 // kleiner Fellwimpel in der Volksfarbe (Steinzeit)
 function teamHideTex(color){ const key='H'+color; if(civTexCache[key]) return civTexCache[key];
