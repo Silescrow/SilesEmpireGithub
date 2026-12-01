@@ -3820,9 +3820,9 @@ function animateTorch(b, dt){
   animateFire(fx, G.t+b.x*1.7+b.z, dt);
   const nk = G.dn ? G.dn.night : 0;
   // V2.98: Fackeln leuchten nur ihre Umgebung an (kleinerer, schwächerer Lichtkreis – vorher überstrahlten sich die Kreise gegenseitig)
-  if(nk>.05 && !m.pool){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:TPOOL_TEX||(TPOOL_TEX=radialTex('rgba(255,150,55,.55)','rgba(255,120,40,0)')), blending:T.NormalBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
+  if(nk>.05 && !m.pool){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:TPOOL_TEX||(TPOOL_TEX=radialTex('rgba(255,170,80,.5)','rgba(255,130,50,0)')), blending:T.NormalBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
     pm.rotation.x=-Math.PI/2; pm.position.y=.3; pm.scale.set(5.5,5.5,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
-  if(m.pool){ m.pool.visible = nk>.05; m.pool.material.opacity = nk*(.6+Math.sin(G.t*13+b.x)*.04+Math.sin(G.t*4.1+b.z)*.03); }   // V3.03: normale Mischung statt „addieren“ – kann nie weiß werden, auch wenn sich Kreise überlappen   // V2.99: nur ein Schimmer, auf Schnee noch schwächer
+  if(m.pool){ m.pool.visible = nk>.05; m.pool.material.opacity = nk*(.6+Math.sin(G.t*13+b.x)*.03+Math.sin(G.t*4.1+b.z)*.02); }   // V3.04: durchsichtiger – der Weg bleibt erkennbar   // V3.03: normale Mischung statt „addieren“ – kann nie weiß werden, auch wenn sich Kreise überlappen   // V2.99: nur ein Schimmer, auf Schnee noch schwächer
   // V2.95: am Tag nur ein kleiner, schwacher Schein (vorher große weiße Leuchtkugeln), nachts wärmer und weiter
   fx.glow.scale.setScalar(1.9+nk*1.1); fx.glow.material.opacity *= (.3+.35*nk);   // V3.02: Fackelspitze leuchtet nachts sichtbar (warm-orange, keine weiße Kugel)
 }
