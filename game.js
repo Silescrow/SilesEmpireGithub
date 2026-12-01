@@ -1308,15 +1308,14 @@ function action(a){
     if(!us.length){ EE.toast('Keine '+JOBS[j].pl+' – bilde sie aus'); return; } if(room<=0){ EE.toast(BUILD[b.kind].name+' ist voll ('+MINE_CAP+')'); return; }
     let n=0; for(const u of us){ if(room<=0) break; if(cmdGather(u,r)!==false){ n++; room--; } } EE.toast(n+' '+(n===1?JOBS[j].name:JOBS[j].pl)+' '+(n===1?'geht':'gehen')+' zum '+BUILD[b.kind].name); updateHUD(); drawPanel();
   } else if(a.startsWith('jo-')){ const [,j,d]=a.split('-'); if(!JOBS[j]) return; G.jo=G.jo||{}; const n=jobNow(j), wait=Math.max(0,jobWant(j)-n.have-n.tr);
-    if(d==='m' && jobOrd(j)<=0 && wait>0){ G.jw[j]=jobWant(j)-1; EE.toast('⏳ 1 vorgemerkter '+JOBS[j].name+' gestrichen'); drawPanel(); return; } G.jo[j]=Math.max(0, jobOrd(j)+(d==='p'?1:-1)); drawPanel(); return;
+    if(d==='m' && jobOrd(j)<=0 && wait>0){ G.jw[j]=jobWant(j)-1; EE.toast('⏳ 1 vorgemerkter '+JOBS[j].name+' gestrichen'); drawPanel(); return; } G.jo[j]=Math.max(-n.have, jobOrd(j)+(d==='p'?1:-1)); drawPanel(); return;   // V3.09: unter 0 = so viele werden wieder Bauern
   } else if(a.startsWith('jok-')){ const j=a.slice(4), J=JOBS[j], o=jobOrd(j); if(!J || !o) return; G.jo[j]=0; G.jw=G.jw||{};
     if(o>0){ const before=jobNow(j); G.jw[j]=jobWant(j)+o; fillJobWants(); const now=jobNow(j), went=now.have+now.tr-before.have-before.tr, rest=o-went;
       G.jo[j]=0;   // V2.76: Rest bleibt vorgemerkt (G.jw) und startet von selbst, sobald es geht
       EE.toast((went?'🎓 '+went+' '+(went===1?'Bauer geht':'Bauern gehen')+' zur Ausbildung als '+(went===1?J.name:J.pl):'')+(rest>0?(went?' · ':'')+'⏳ '+rest+' vorgemerkt – starten von selbst, sobald '+(G.jwWhy==='farmers'||!freeFarmers(0).length?'freie Bauern da sind':'Rohstoffe da sind'):''));
     } else { let k=-o; const n=jobNow(j), wait=Math.max(0,jobWant(j)-n.have-n.tr); G.jw[j]=Math.max(0,jobWant(j)+o);
       let cut=Math.min(k,wait); k-=cut;   // zuerst Wartende streichen
-      const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.inside&&u.kind==='worker'&&u.job===j&&!u.train); let back=0;
-      for(const u of us.slice(0,k)){ u.job=null; u.auto=true; if(u.mesh.weapon){ if(u.mesh.weapon.parent) u.mesh.weapon.parent.remove(u.mesh.weapon); u.mesh.weapon=null; u.mesh.bowInHand=undefined; if(u.mesh.club) u.mesh.club.visible=true; } u.state='idle'; u.target=null; autoJob(u); back++; }
+      const back=jobRelease(j,k);
       EE.toast('✓ '+(back?back+' '+(back===1?'ist':'sind')+' wieder Bauer'+(back===1?'':'n'):'')+(cut?(back?' · ':'')+cut+' Wartende gestrichen':'')); }
     EE.vib(15); EE.sfx('confirm',.5); updateHUD(); drawPanel(); return;
   } else if(a.startsWith('cv-') && a.endsWith('-1')){ const j=a.split('-')[1], J=JOBS[j]; if(!J) return; G.jw=G.jw||{};
@@ -1338,11 +1337,12 @@ function action(a){
     u.state='idle'; u.target=null; autoJob(u); EE.toast('1 '+JOBS[j].name+' ist wieder Bauer'); updateHUD(); drawPanel();
   } else if(a.startsWith('qs-')){ const b=G.selB; if(!b) return; G.qk=G.qk||{}; G.qk[b.id]=a.slice(3); drawPanel(); return;
   } else if(a.startsWith('qo-')){ const b=G.selB, [,k,d]=a.split('-'); if(!b) return; G.qo=G.qo||{}; const key=b.id+':'+k; if(d==='m' && !(G.qo[key]>0) && b.pend && b.pend[k]>0){ b.pend[k]--; EE.toast('⏳ 1 vorgemerkte'+(k==='worker'?'r Bauer':'s '+qName(k,1))+' gestrichen'); drawPanel(); return; } G.qo[key]=Math.max(0,(G.qo[key]||0)+(d==='p'?1:-1)); drawPanel(); return;
-  } else if(a==='qall'){ const b=G.selB; if(!b) return; const items=qItemsFor(b), P=qPlan(b,items), J1=j=>JOBS[j].name; let tot=0; const parts=[], pw=[]; G.jo=G.jo||{}; G.qo=G.qo||{};
-    items.forEach((it,i)=>{ if(it.job){ const j=it.job, o=it.o; if(!o) return; G.jo[j]=0; G.jw=G.jw||{}; const before=jobNow(j); G.jw[j]=jobWant(j)+o; fillJobWants(); const now=jobNow(j), went=now.have+now.tr-before.have-before.tr;
+  } else if(a==='qall'){ const b=G.selB; if(!b) return; const items=qItemsFor(b), P=qPlan(b,items), J1=j=>JOBS[j].name; let tot=0; const parts=[], pw=[], rel=[]; G.jo=G.jo||{}; G.qo=G.qo||{};
+    items.forEach((it,i)=>{ if(it.job && it.o<0){ const j=it.job; G.jo[j]=0; const back=jobRelease(j,-it.o); if(back) rel.push(back+' '+(back===1?J1(j)+' ist wieder Bauer':JOBS[j].pl+' sind wieder Bauern')); return; }
+      if(it.job){ const j=it.job, o=it.o; if(!o) return; G.jo[j]=0; G.jw=G.jw||{}; const before=jobNow(j); G.jw[j]=jobWant(j)+o; fillJobWants(); const now=jobNow(j), went=now.have+now.tr-before.have-before.tr;
         if(went){ tot+=went; parts.push(went+' '+(went===1?J1(j):JOBS[j].pl)); } if(o-went>0) pw.push((o-went)+' '+JOBS[j].pl); return; }
       const n=P.n[i]; for(let j=0;j<n;j++){ pay(p,it.cost); b.queue.push(it.k); } if(n){ tot+=n; parts.push(n+' '+qName(it.k,n)); } const rest=it.o-n; G.qo[b.id+':'+it.k]=0; if(rest>0){ b.pend=b.pend||{}; b.pend[it.k]=(b.pend[it.k]||0)+rest; pw.push(rest+' '+qName(it.k,rest)); } });
-    EE.toast((tot ? '✓ In der Warteschlange: '+parts.join(', ') : '')+(pw.length?(tot?' · ':'')+'⏳ vorgemerkt: '+pw.join(', ')+' – startet von selbst, sobald es geht (fehlt: '+P.why.join(' · ')+')':'')); EE.sfx(tot?'confirm':'error',.5); EE.vib(15); updateHUD(); drawPanel(); return;
+    EE.toast((rel.length?'✓ '+rel.join(', ')+(tot||pw.length?' · ':''):'')+(tot ? '✓ In der Warteschlange: '+parts.join(', ') : '')+(pw.length?(tot?' · ':'')+'⏳ vorgemerkt: '+pw.join(', ')+' – startet von selbst, sobald es geht (fehlt: '+P.why.join(' · ')+')':'')); EE.sfx(tot||rel.length?'confirm':'error',.5); EE.vib(15); updateHUD(); drawPanel(); return;
   } else if(a.startsWith('qok-')){ const b=G.selB, k=a.slice(4); if(!b) return; const o=qOrd(b,k); if(!o) return;
     if(k==='boat' && !boatDock(b)){ EE.toast('Kein Wasser in der Nähe'); return; }
     const n=Math.min(o, qAfford(k)); for(let i=0;i<n;i++){ pay(p,qCost(k)); b.queue.push(k); } G.qo[b.id+':'+k]=0;
@@ -4313,11 +4313,17 @@ function qPlan(b, items){ const p=G.players[0], av={...p.res}; let room=qRoom(),
 // V2.84: Bestätigen wie die anderen Karten: runder grüner Haken als Bild, Name, Kosten (überall gleich)
 const QOK_SVG='<svg viewBox="0 0 24 24"><defs><linearGradient id="qokg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6e676"/><stop offset="1" stop-color="#3b8424"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#qokg)" stroke="#1d3a12" stroke-width="1.2"/><path d="M6.5 12.5l3.6 3.6 7.4-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const QOK_WAIT='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#5a2a14" stroke="#d9542e" stroke-width="1.4"/><path d="M8 6h8M8 18h8M9 6c0 4 6 4 6 6s-6 2-6 6M15 6c0 4-6 4-6 6s6 2 6 6" fill="none" stroke="#ffd9b0" stroke-width="1.5" stroke-linecap="round"/></svg>';
-function qCards(b, items, okAction){ const P=qPlan(b, items), any=items.some(it=>it.o>0); let h='';
+// V3.09: Leute eines Berufs wieder zu Bauern machen (Werkzeug weg, Ladung ins Lager, sie suchen sich gleich Arbeit als Bauer)
+function jobRelease(j,k){ const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.inside&&u.kind==='worker'&&u.job===j&&!u.train)
+    .sort((a,b)=>(a.state==='idle'?0:1)-(b.state==='idle'?0:1)); let back=0;
+  for(const u of us.slice(0,k)){ if(u.carry && u.carry.amt>0){ G.players[0].res[u.carry.type]+=u.carry.amt; u.carry.amt=0; }
+    u.job=null; u.auto=true; if(u.mesh.weapon){ if(u.mesh.weapon.parent) u.mesh.weapon.parent.remove(u.mesh.weapon); u.mesh.weapon=null; u.mesh.bowInHand=undefined; if(u.mesh.club) u.mesh.club.visible=true; } u.state='idle'; u.target=null; autoJob(u); back++; }
+  return back; }
+function qCards(b, items0, okAction){ const items=items0.map(it=>it.o<0?{...it,o:0,neg:-it.o}:it), P=qPlan(b, items), any=items.some(it=>it.o>0||it.neg); let h='';
   items.forEach((it,i)=>{ const red=it.o>P.n[i];
-    h += `<div class="qc${it.o?' set':''}"><span class="qpi">${it.pic}</span><b class="qnm">${it.name}</b><span class="qco">${costText(it.cost)}</span>${it.inQ?`<i class="q">▶${it.inQ}</i>`:''}${it.w?`<i class="qw">⏳${it.w}</i>`:''}
-      ${b && b.queue && b.queue[0]===it.k ? `<i class="qprog"><b style="width:${Math.min(100,(b.qT/(it.k==='boat'?BOAT.time:(it.k==='worker'||it.k.startsWith('j-'))?WORKER_TIME:UNIT[it.k]?UNIT[it.k].time:WORKER_TIME)*100))|0}%"></b></i>` : ''}<span class="qrow"><button class="qb" data-a="${it.m}" aria-label="einen weniger">−</button><b class="qn${red?' red':''}">${it.o}</b><button class="qb" data-a="${it.p}" aria-label="einen mehr">+</button></span></div>`; });
-  const tot={}; items.forEach((it,i)=>{ for(const r in it.cost) tot[r]=(tot[r]||0)+it.cost[r]*P.n[i]; });
+    h += `<div class="qc${it.o?' set':''}"><span class="qpi">${it.pic}</span><b class="qnm">${it.name}</b><span class="qco">${it.neg?'<span class="qnb">werden Bauern</span>':costText(it.cost)}</span>${it.inQ?`<i class="q">▶${it.inQ}</i>`:''}${it.w?`<i class="qw">⏳${it.w}</i>`:''}
+      ${b && b.queue && b.queue[0]===it.k ? `<i class="qprog"><b style="width:${Math.min(100,(b.qT/(it.k==='boat'?BOAT.time:(it.k==='worker'||it.k.startsWith('j-'))?WORKER_TIME:UNIT[it.k]?UNIT[it.k].time:WORKER_TIME)*100))|0}%"></b></i>` : ''}<span class="qrow"><button class="qb" data-a="${it.m}" aria-label="einen weniger">−</button><b class="qn${red?' red':''}${it.neg?' neg':''}">${it.neg?'−'+it.neg:it.o}</b><button class="qb" data-a="${it.p}" aria-label="einen mehr">+</button></span></div>`; });
+  const tot={}; items.forEach((it,i)=>{ for(const r in it.cost) if(it.cost[r]*P.n[i]>0) tot[r]=(tot[r]||0)+it.cost[r]*P.n[i]; });
   const W=items.filter(it=>it.w>0), WP=W.length?qPlan(b, items.map(it=>({...it,o:it.w}))):null;
   const why = any ? (P.why.length?'Fehlt: '+P.why.join(' · '):'\u00a0') : W.length ? '⏳ '+W.reduce((a,it)=>a+it.w,0)+' vorgemerkt'+(WP.why.length?' · fehlt: '+WP.why.join(' · '):' · startet gleich') : '\u00a0';
   const hasWhy=why && why!=='\u00a0', ico=!any&&W.length ? QOK_WAIT : QOK_SVG;
@@ -4333,7 +4339,7 @@ function qPendTick(){ const p=G.players[0], done=[];
 function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,pic,extra)=>({k, name, pic, cost:qCost(k), o:qOrd(b,k), inQ:qn(k), w:(b.pend&&b.pend[k])||0, m:'qo-'+k+'-m', p:'qo-'+k+'-p', pop:k!=='boat', ...extra});
   if(b.kind==='tc') return [it('worker','Bauer',unitPic({owner:0,kind:'worker',sex:'m'})), it('ox','Ochse','<img class="ic" src="ui/ic_ochse.png" alt="">')];
   if(b.kind==='barracks') return ['club','spear','bow'].map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1})));
-  const out=[]; const j=JOB_OF_B[b.kind]; if(j){ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
+  const out=[]; const j=JOB_OF_B[b.kind]; if(j){ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:jobOrd(j), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
   if(b.kind==='fisher' && boatDock(b)) out.push(it('boat','Floß','<img class="ic" src="ui/ic_einbaum.png" alt="">'));
   return out; }
 function qStepper(b,k,pic){ const o=qOrd(b,k), inQ=b.queue.filter(x=>x===k).length, aff=qAfford(k), room=k==='boat'?99:qRoom(), ok=Math.min(aff,room), short=o>ok;
