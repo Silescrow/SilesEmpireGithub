@@ -496,7 +496,7 @@ function drawPanel(){
   else if(G.selB){ G.volk=false;
     const b = G.selB, d = BUILD[b.kind];
     // V2.95: Kopfzeile über die ganze Breite – Name links, Leben und Bewohner daneben (kompakt, nichts leer)
-    let h = `<button class="pclose sx" aria-label="Schließen">✕</button><div class="info bhd"><b>${b.wallT?'Mauerturm':d.name}</b><small>${b.owner===0?(b.built<1?'Wird gebaut … '+Math.floor(b.built*100)+' %':'Leben '+Math.ceil(b.hp)+'/'+d.hp):NM(G.players[b.owner])}</small>${b.owner===0 && homeCap(b)?`<small>${residentsTxt(b)}</small>`:''}${b.owner===0 && b.kind==='barracks' && b.built>=1?`<small>Krieger ${milNow(0)}/${milCap(0)} · aus freien Bauern</small>`:''}</div>`;
+    let h = `<button class="pclose sx" aria-label="Schließen">✕</button><div class="info bhd"><b>${b.wallT?'Mauerturm':d.name}</b><small>${b.owner===0?(b.built<1?'Wird gebaut … '+Math.floor(b.built*100)+' %':'Leben '+Math.ceil(b.hp)+'/'+d.hp):NM(G.players[b.owner])}</small>${b.owner===0 && homeCap(b)?`<small>${residentsTxt(b)}</small>`:''}${b.owner===0 && b.kind==='barracks' && b.built>=1?`<small>${milNow(0)} Krieger · ausgebildet aus freien Bauern</small>`:''}</div>`;
     { const I=SPECIAL_INFO[b.kind]; if(I && b.owner===0) h += `<div class="info fn"><small>${I.long}</small>${b.built>=1?`<small class="st">✦ ${I.stat(b)}</small>`:''}</div>`; }
     if((b.kind==='quarry'||b.kind==='goldmine') && b.owner===0 && b.built>=1){ const j=b.kind==='quarry'?'stein':'gold', fr=G.units.filter(u=>u.owner===0&&!u.dead&&u.job===j&&u.target!==b.mineR).length;
       h += `<button class="ab${fr?'':' off'}" data-a="mineFill"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>${JOBS[j].pl} hierher<span class="ac">${fr} frei</span></button>`;
@@ -1123,7 +1123,7 @@ function hit(u,t){
 function killUnit(u, natural){
   if(!natural) bloodFx(u.x,u.z,10,.8);
   u.dead=true; u.hp=0; const i=G.units.indexOf(u); if(i>=0) G.units.splice(i,1);
-  if(!isSoldier(u)) G.players[u.owner].pop = Math.max(0, G.players[u.owner].pop-1);
+  G.players[u.owner].pop = Math.max(0, G.players[u.owner].pop-1);
   if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); drawPanelSoon(); }
   u.ring.visible=false; if(u.bar) u.bar.visible=false;
   const m=u.mesh, sl=natural?.35:1; let t=0; const fall=()=>{ if(!G) return; t+=.016*sl; m.rotation.x=-Math.min(1,t*2.2)*Math.PI/2; m.position.y = getH(u.x,u.z)+.12 - Math.max(0,t-1.6)*.6;
@@ -4094,7 +4094,7 @@ function spawnWorker(owner,x,z,kind){
   if(kind!=='worker' && kind!=='kid' && kind!=='ox' && hasTech(owner,'paint')){ u.maxHp=Math.round(u.maxHp*1.15); u.hp=u.maxHp; }
   if(G.farView) m.visible=false;
   G.units.push(u);
-  if(!isSoldier(u)) G.players[owner].pop++;
+  G.players[owner].pop++;
   return u;
 }
 function footprint(kind,x,z){
@@ -4345,10 +4345,10 @@ function qRoom(k){ if(isSolK(k)) return milRoom(0); const p=G.players[0], qAll=G
 /* V3.16: Krieger werden aus freien Bauern ausgebildet und wohnen in der Kriegerhütte (je Hütte 10 Plätze) – sie zählen nicht zur Bevölkerung der Hütten */
 const MIL_PER_B = 10;
 const isSolK = k => !!(k && UNIT[k] && k!=='worker' && k!=='kid' && k!=='ox');
-const milCap = o => G.builds.filter(b=>b.owner===o&&b.kind==='barracks'&&b.built>=1&&!b.dead).length*MIL_PER_B;
+const milCap = o => 1e9;   // V3.18: kein eigenes Krieger-Limit mehr – Krieger wohnen in normalen Hütten und zählen zur Bevölkerung
 const milNow = o => G.units.filter(u=>u.owner===o&&!u.dead&&isSoldier(u)).length;
 function milRoom(o){ const q=G.builds.filter(b=>b.owner===o&&!b.dead&&b.queue).reduce((a,b)=>a+b.queue.filter(isSolK).length,0); return Math.max(0, milCap(o)-milNow(o)-q); }
-function popRecount(){ for(const p of G.players){ p.pop=G.units.filter(u=>u.owner===p.id&&!u.dead&&!isSoldier(u)).length; } }
+function popRecount(){ for(const p of G.players){ p.pop=G.units.filter(u=>u.owner===p.id&&!u.dead).length; } }
 function quietRemoveUnit(u){ u.dead=true; const i=G.units.indexOf(u); if(i>=0) G.units.splice(i,1); if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); drawPanelSoon(); } G.scene.remove(u.mesh); G.scene.remove(u.ring); if(u.bar) G.scene.remove(u.bar); }
 /* V2.76: EIN Karten-System für alles Ausbilden (Bauern, Ochsen, Krieger, Floß, Spezialisten):
    jede Sorte eine Karte mit Bild, Kosten und − Zahl +; ein gemeinsamer Knopf „Bestätigen“.
@@ -4402,7 +4402,7 @@ function qPendTick(){ const p=G.players[0], done=[];
   if(done.length){ EE.toast('⏳→✓ Vorgemerkt, jetzt gestartet: '+done.join(', ')); updateHUD(); if(G.selB) drawPanelSoon(); } }
 function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,pic,extra)=>({k, name, pic, cost:qCost(k), o:qOrd(b,k), inQ:qn(k), w:(b.pend&&b.pend[k])||0, m:'qo-'+k+'-m', p:'qo-'+k+'-p', pop:k!=='boat', ...extra});
   if(b.kind==='tc') return [it('worker','Bauer',unitPic({owner:0,kind:'worker',sex:'m'})), it('ox','Ochse','<img class="ic" src="ui/ic_ochse.png" alt="">')];
-  if(b.kind==='barracks') return ['club','spear','bow'].map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1}),{pop:false, mil:true, farmer:true}));
+  if(b.kind==='barracks') return ['club','spear','bow'].map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1}),{pop:false, farmer:true}));
   const out=[]; const j=JOB_OF_B[b.kind]; if(j){ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
   if(b.kind==='fisher' && boatDock(b)) out.push(it('boat','Floß','<img class="ic" src="ui/ic_einbaum.png" alt="">'));
   return out; }
@@ -5033,8 +5033,8 @@ function updateBuilding(b,dt){
     if(!f.train.arr) return;
     b.qT += dt;
     if(b.qT>=UNIT[b.queue[0]].time){ const qk=b.queue.shift(); b.qT=0; const x=f.x, z=f.z; quietRemoveUnit(f); b.trU=null;
-      const u=spawnWorker(b.owner, x, z, qk); popRecount();
-      if(b.owner===0){ updateHUD(); EE.vib(15); EE.sfx('trained',.8); EE.toast('⚔️ '+UNIT[qk].name+' ausgebildet ('+milNow(0)+'/'+milCap(0)+')'); }
+      const home=f.home; const u=spawnWorker(b.owner, x, z, qk); if(home) u.home=home; popRecount();
+      if(b.owner===0){ updateHUD(); EE.vib(15); EE.sfx('trained',.8); EE.toast('⚔️ '+UNIT[qk].name+' ausgebildet'); }
       if(b.rally) cmdMove(u, b.rally.x, b.rally.z); }
     if(G.selB===b) drawPanelSoon(); return; }
   if(p.pop>=p.popCap){ if(b.owner===0 && !b.warned){ EE.toast('Zu wenig Platz – baue eine Hütte'); b.warned=true; } return; }
