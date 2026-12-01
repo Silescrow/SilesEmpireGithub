@@ -2422,8 +2422,8 @@ function genChunk(ci,cj){
     else if(mt>.2 && cold<.85 && r<.16 && getH(x,z)>WATER_Y+3.5 && getH(x,z)<WATER_Y+snowLineAt(x,z)-7) placeCluster('tree',x,z,G.gfx===0&&!G.online?2+(R()*3|0):4+(R()*4|0),5);   // Bergwald
     else if(bd>18 && r<.008 && cold<.85 && getH(x,z)<WATER_Y+snowLineAt(x,z)-7) placeCluster('tree',x,z,1,3);
     else if(r<.05) placeCluster('bush',x,z,3,1.6);
-    else if(r<.075 && mt>.4) placeCluster('stone',x,z,3,1.5);
-    else if(r<.085) placeCluster('gold',x,z,2,1.2);
+    else if(r<.075 && (mt>.25 || r<.062)) placeCluster('stone',x,z,3,1.5);   // V3.13: Stein überall häufiger (vorher nur im Gebirge)
+    else if(r<.078 && mt>.3) placeCluster('gold',x,z,2,1.2);   // V3.13: Gold seltener und nur in Bergen
     else if(r<.13 && cold<.9){ if(!(G.gfx===0 && !G.online && R()<.5)) spawnDeer(x,z); }   // Niedrig: halb so viele Tiere
     else if(r<.1307 && bd>45 && !(G.gfx===0 && !G.online && R()<.5)){ const al=Math.abs(lat), jg=jungleAt(lon,lat), africa=lon>-20&&lon<55&&lat<20;
       if(al>35 && al<70 && cold<.9 && ds<.4 && (lon<-50 || lon>-15) && R()<.55) spawnPack(x,z,'wolf',3+(R()*4|0));                 // Wölfe: Nordamerika, Europa, Asien
@@ -2511,8 +2511,8 @@ function genWorld(){
     for(let k=0;k<4;k++){ const a=k/4*Math.PI*2+.4; G.nextSex=k%2?'f':'m'; spawnWorker(i, b.x+Math.cos(a)*4.2, b.z+Math.sin(a)*4.2).home=p.tc; }
     const ang = R()*Math.PI*2;
     placeCluster('bush', b.x+Math.cos(ang)*8, b.z+Math.sin(ang)*8, 6, 2.6, 6.5);
-    placeCluster('stone', b.x+Math.cos(ang+2)*10, b.z+Math.sin(ang+2)*10, 3, 1.6, 6.5);
-    placeCluster('gold', b.x+Math.cos(ang+3.3)*11, b.z+Math.sin(ang+3.3)*11, 3, 1.6, 6.5);
+    placeCluster('stone', b.x+Math.cos(ang+2)*10, b.z+Math.sin(ang+2)*10, 4, 1.8, 6.5);
+    placeCluster('gold', b.x+Math.cos(ang+3.3)*16, b.z+Math.sin(ang+3.3)*16, 2, 1.2, 6.5);   // V3.13: am Start mehr Stein als Gold, Gold weiter weg
     placeCluster('tree', b.x+Math.cos(ang+4.6)*17, b.z+Math.sin(ang+4.6)*17, 22, 9, 8.5);
     for(let k=0;k<4;k++) spawnDeer(b.x+Math.cos(ang+1)*15+R()*4, b.z+Math.sin(ang+1)*15+R()*4);
   });
