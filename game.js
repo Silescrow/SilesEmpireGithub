@@ -3787,6 +3787,25 @@ function animateFire(fx, t, dt){
 /* ===== V2.58 Steinzeit-Fackel: Kronenstab (Meshy „Crowned Staff“) mit kleiner Flamme in der Krone.
    Brennt immer; nachts wirft sie einen warmen Lichtkreis auf den Boden (wie das Lagerfeuer, nur kleiner). ===== */
 const TORCH_H = 1.25;                      // V2.90: Steinzeit-Fackel etwa brusthoch (vorher 1,9 m – zu groß)
+let TPOOL_TEX=null;
+/* V2.98: Echtes Fackellicht (Grafik Hoch/Ultra): die 8 Fackeln nahe der Kamera sind richtige Lichtquellen –
+   Boden, Hütten, Menschen und Palisade werden zur Flamme hin warm angeleuchtet, das Licht wird nach außen schwächer.
+   Weiter entfernte Fackeln zeigen nur ihre Flamme. Feste Anzahl Lichter (kein Neu-Übersetzen der Shader beim Kamerafahren). */
+const TL_N = 8, TL_I = 22, TL_R = 10;
+function torchLights(dt){
+  const hi=(G.gfx|0)>=2, nk=G.dn?G.dn.night:0;
+  const n=(G.gfx|0)>=3?TL_N:5;   // Hoch: 5 echte Lichter, Ultra: 8 (Leistung auf dem Handy)
+  if(G.tl && (!hi || G.tl.length!==n)){ for(const l of G.tl) G.scene.remove(l); G.tl=null; }
+  if(!hi) return;
+  if(!G.tl){ G.tl=[]; for(let i=0;i<n;i++){ const l=new T.PointLight(0xff8034,0,TL_R,2); l.castShadow=false; G.scene.add(l); G.tl.push(l); } }
+  if(nk<.04){ for(const l of G.tl) l.intensity=0; return; }
+  G.tlT=(G.tlT||0)-dt;
+  if(G.tlT<=0){ G.tlT=.35; const cx=G.camS.x, cz=G.camS.z, far=Math.max(40,G.camS.dist*2.2);
+    G.tlSrc=G.builds.filter(b=>b.kind==='torch'&&!b.dead&&b.built>=1&&b.mesh&&b.mesh.fireFx).map(b=>[b,Math.hypot(b.x-cx,b.z-cz)]).filter(a=>a[1]<far).sort((a,b)=>a[1]-b[1]).slice(0,n).map(a=>a[0]); }
+  for(let i=0;i<n;i++){ const l=G.tl[i], b=G.tlSrc&&G.tlSrc[i];
+    if(!b||b.dead){ l.intensity=0; continue; }
+    const fx=b.mesh.fireFx; fx.getWorldPosition(l.position); l.position.y+=.25;
+    const t=G.t+b.x*1.7+b.z; l.intensity = nk*TL_I*(.86+Math.sin(t*17)*.07+Math.sin(t*5.3)*.06+Math.sin(t*31)*.03); } }
 function makeTorch(){
   geos();
   const g = new T.Group();
@@ -3800,11 +3819,12 @@ function animateTorch(b, dt){
   fx.visible = b.built>=1; if(!fx.visible) return;
   animateFire(fx, G.t+b.x*1.7+b.z, dt);
   const nk = G.dn ? G.dn.night : 0;
-  if(nk>.05 && !m.pool){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:POOL_TEX||(POOL_TEX=radialTex('rgba(255,160,70,.75)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
-    pm.rotation.x=-Math.PI/2; pm.position.y=.08; pm.scale.set(12,12,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
-  if(m.pool){ m.pool.visible = nk>.05; m.pool.material.opacity = nk*(.78+Math.sin(G.t*13+b.x)*.07+Math.sin(G.t*4.1+b.z)*.06); }
+  // V2.98: Fackeln leuchten nur ihre Umgebung an (kleinerer, schwächerer Lichtkreis – vorher überstrahlten sich die Kreise gegenseitig)
+  if(nk>.05 && !m.pool && (G.gfx|0)<2){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:TPOOL_TEX||(TPOOL_TEX=radialTex('rgba(255,150,60,.6)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
+    pm.rotation.x=-Math.PI/2; pm.position.y=.3; pm.scale.set(7,7,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
+  if(m.pool){ m.pool.visible = nk>.05 && (G.gfx|0)<2; m.pool.material.opacity = nk*(.32+Math.sin(G.t*13+b.x)*.03+Math.sin(G.t*4.1+b.z)*.02); }
   // V2.95: am Tag nur ein kleiner, schwacher Schein (vorher große weiße Leuchtkugeln), nachts wärmer und weiter
-  fx.glow.scale.setScalar(1.6+nk*3.2); fx.glow.material.opacity *= (.28+.5*nk);
+  fx.glow.scale.setScalar(1.6+nk*1.6); fx.glow.material.opacity *= (.28+.3*nk);
 }
 // kleiner Fellwimpel in der Volksfarbe (Steinzeit)
 function teamHideTex(color){ const key='H'+color; if(civTexCache[key]) return civTexCache[key];
@@ -5478,7 +5498,7 @@ function camResetStep(dt){
     if(Math.abs(dy)<.003){ S.yaw=0; G.camReset=false; } }
   if(n){ const deg=Math.round(S.yaw*57.3); if(deg!==G.needleDeg){ G.needleDeg=deg; n.setAttribute('transform','rotate('+deg+' 12 12)'); } }
 }
-function render(){ camResetStep(G.dtW||.016); updateDayNight(); updateCam(); updateWeather(G.dtW||.016); updateRegionOverlay(); updateBirds(G.dtW||.016); G.fr=(G.fr||0)+1; if(G.renderer.shadowMap.enabled && (G.follow ? G.fr%4===0 : (G.fr%2===0 || G.camMoved))) G.renderer.shadowMap.needsUpdate=true; G.camMoved=false; G.renderer.render(G.scene, G.cam); }
+function render(){ camResetStep(G.dtW||.016); updateDayNight(); updateCam(); updateWeather(G.dtW||.016); torchLights(G.dtW||.016); updateRegionOverlay(); updateBirds(G.dtW||.016); G.fr=(G.fr||0)+1; if(G.renderer.shadowMap.enabled && (G.follow ? G.fr%4===0 : (G.fr%2===0 || G.camMoved))) G.renderer.shadowMap.needsUpdate=true; G.camMoved=false; G.renderer.render(G.scene, G.cam); }
 
 /* ============================================================
    MINIKARTE
