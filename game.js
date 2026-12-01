@@ -6454,7 +6454,7 @@ function roadLightPlan(b){
   return out;
 }
 // V2.93: Abstand der Fackeln: alle 3 Kacheln eine (vorher jede zweite)
-const TORCH_EVERY = 3;
+const TORCH_EVERY = 5;   // V3.07: weniger Fackeln am Weg – alle 5 Kacheln eine (vorher 3)
 // V2.91: Wege bekommen beim Bau gleich ihre Beleuchtung – jede dritte Kachel eine Fackel, immer auf derselben Seite (gehört zum Weg, kostet nichts extra)
 function roadAutoLights(b){
   const pieces=G.builds.filter(o=>o.kind==='road' && o.wallId===b.wallId && !o.dead && o.seg);
