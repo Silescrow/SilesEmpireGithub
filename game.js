@@ -366,7 +366,7 @@ function buildUI(){
     G.camS.x=e.x; G.camS.z=e.z+3; G.sel=[]; G.buildMenu=false; select([],e); drawPanel(); };
   $('#bDip').onclick = () => { EE.click(); openDip(G.dipUI && G.dipUI.tab || 'rel'); };
   $('#r-pop').onclick = () => { EE.click(); openVolk(); };   // V2.66: Zufriedenheit & Steuern
-  $('#bPause').onclick = () => { EE.click(); G.paused = true; const k=$('#pKap'); k.classList.toggle('hidden', !canSurrender(0)); k.textContent='Kapitulieren'; k.dataset.arm=''; $('#pause').classList.remove('hidden'); };
+  $('#bPause').onclick = () => { EE.click(); G.paused = true; const k=$('#pKap'); k.classList.toggle('hidden', !!G.over); /* V3.11: Kapitulieren geht jederzeit (mit Sicherheitsfrage) */ k.textContent='Kapitulieren'; k.dataset.arm=''; $('#pause').classList.remove('hidden'); };
   $('#pKap').onclick = () => { EE.click(); const k=$('#pKap'); if(!k.dataset.arm){ k.dataset.arm='1'; k.textContent='Wirklich kapitulieren?'; return; } G.paused=false; $('#pause').classList.add('hidden'); surrender(0); };
   $('#pWeiter').onclick = $('#pX').onclick = () => { EE.click(); G.paused = false; $('#pause').classList.add('hidden'); };
   // Hauptmenü: Spiel bleibt im Hintergrund erhalten – dort „Weiterspielen“ oder ein neues Spiel
@@ -464,6 +464,7 @@ function drawPanel(){
   const el = $('#panel'); if(!el) return;
   const p = G.players[0];
   if(G.place){ el.innerHTML=''; el.className='hidden'; return; }
+  if(G.jpop && G.selB && G.selB===G.jpopB && JOB_OF_B[G.selB.kind]===G.jpop && G.selB.owner===0){ el.innerHTML=jobPopHTML(G.jpop); el.className='bwin'; fitPanel(el); el.querySelectorAll('.ab,.qb,.btab,.pclose[data-a]').forEach(b=>b.onclick=()=>action(b.dataset.a)); return; }
   if(G.selB && G.selBs && G.selBs.length>1){
     const bs=G.selBs.filter(o=>!o.dead), back={}; for(const o of bs){ const r=refundOf(o); for(const k in r) back[k]=(back[k]||0)+r[k]; }
     const isRoad=G.selB.kind==='road', pl=isRoad?[]:wallTowerPlan(G.selB), tot={}; for(const r in WT_COST) tot[r]=WT_COST[r]*pl.length;
@@ -494,8 +495,7 @@ function drawPanel(){
       const tr=G.units.filter(u=>u.owner===0 && !u.dead && u.train && u.train.b===b).length, free=freeFarmers(0).length;
       // V2.70: genaue Zahl einstellen – − gibt einen zurück zum Bauern, + bildet genau einen aus (kein versehentliches +10 mehr)
       h += qCards(b, qItemsFor(b), 'qall').html;
-      { const r=jobRest(j); h += `<button class="ab tool${r?' on':''}" data-a="jrest-${j}"><span class="ai"><svg class="rsti" viewBox="0 0 24 24">${r?'<path d="M7 4.5v15l12-7.5z" fill="#e8b64a" stroke="#5a3a10" stroke-width="1.2" stroke-linejoin="round"/>':'<rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2" fill="#e8b64a" stroke="#5a3a10" stroke-width="1.2"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2" fill="#e8b64a" stroke="#5a3a10" stroke-width="1.2"/>'}</svg></span>${r?'Weiter':'Ruhen'}</button>`; }
-      h += `<button class="ab tool" data-a="jsel-${j}"><span class="ai">${ICON.pop}</span>Alle ${J.pl}<span class="ac">${have}</span></button>`;
+      h += `<button class="ab tool" data-a="jpop-${j}"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>${J.pl}<span class="ac">${have}${jobRest(j)?' · ruhen':''}</span></button>`;   // V3.11: vorhandene Leute → Untermenü
       if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? '' : `<button class="ab off" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="fx">kein Wasser nah</span></button>`; }
       if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(qk==='boat'?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } } }
     if(b.owner===0 && b.built>=1 && d.drop){ const R=b.recv||{}, keys=d.drop.filter(k=>k in RES_DE);
@@ -1198,7 +1198,7 @@ function destroyBuilding(b){
 // V2.95: Kapitulation – ohne Stadtzentrum und ohne Bauern kann ein Volk aufgeben (du über das Menü, die KI von selbst).
 // Dann verschwindet alles, was dieses Volk in der Welt gebaut hat.
 function canSurrender(i){ return !G.over && !G.builds.some(b=>b.owner===i && b.kind==='tc' && !b.dead) && !G.units.some(u=>u.owner===i && u.kind==='worker' && !u.dead); }
-function surrender(i){ const p=G.players[i]; if(!p) return;
+function surrender(i,why){ const p=G.players[i]; if(!p) return;
   if(i===0) G.over=true; else p.out=true;
   // Wie in Empire Earth 2: Das Land des Verlierers (auch erobertes) gehört dem, der ihn besiegt hat
   const w=p.lastFoe, win=(w!=null && w!==i && G.players[w] && !G.players[w].out && !(w===0&&G.over)) ? w : null, ids=new Set();
@@ -1208,19 +1208,30 @@ function surrender(i){ const p=G.players[i]; if(!p) return;
   for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true);
   for(const id of ids){ if(win!=null) G.reg.owner.set(id,win); else G.reg.owner.delete(id); }
   if(win===0 && ids.size) setTimeout(()=>EE.toast('🚩 '+ids.size+' '+(ids.size===1?'Gebiet gehört':'Gebiete gehören')+' jetzt dir'),1800);
-  if(i===0){ try{localStorage.removeItem(SAVE_KEY)}catch(e){} select([],null); drawPanel(); EE.toast('🏳 Du hast kapituliert – dein Volk verlässt das Land'); EE.sfx('error'); }
-  else { EE.toast('🏳 '+CN(p)+' '+cv(p,'kapituliert','kapitulieren')+' – alle Bauten verschwinden'); EE.sfx('fanfare',.6); checkEnd(); } }
+  if(i===0){ try{localStorage.removeItem(SAVE_KEY)}catch(e){} select([],null); drawPanel(); EE.toast(why==='conq'?'💀 Niederlage – kein Stadtzentrum, keine Kriegerhütte und keine Krieger mehr':'🏳 Du hast kapituliert – dein Volk verlässt das Land'); EE.sfx('error'); }
+  else { EE.toast(why==='conq'?'⚔ '+CN(p)+' ist besiegt – alle Bauten verschwinden, das Land gehört dem Eroberer':'🏳 '+CN(p)+' '+cv(p,'kapituliert','kapitulieren')+' – alle Bauten verschwinden'); EE.sfx('fanfare',.6); checkEnd(); } }
 function surrenderTick(){ if(G.over) return;
+  // V3.11: Eroberung wie in Empire Earth 2 – ein Volk ist besiegt, wenn es keine Krieger und kein Gebäude mehr hat, das Leute hervorbringt
+  // (Stadtzentrum, Kriegerhütte). Dann werden alle seine Bauten zerstört und das Land geht an den Eroberer. Gilt für dich und die KI.
+  for(let i=0;i<G.players.length;i++){ const p=G.players[i]; if(!p || p.out) continue;
+    const prod=G.builds.some(b=>b.owner===i && (b.kind==='tc'||b.kind==='barracks') && !b.dead), mil=G.units.some(u=>u.owner===i && !u.dead && isSoldier(u));
+    if(prod || mil){ p.hadProd=true; continue; }
+    if(p.hadProd){ surrender(i,'conq'); if(i===0) return; } }
+  // Die KI kapituliert, wenn es aussichtslos ist: keine Krieger, keine Kriegerhütte, ihr Stadtzentrum stark beschädigt und Feinde davor
+  for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(!p || p.out) continue;
+    const tc=G.builds.find(b=>b.owner===i && b.kind==='tc' && !b.dead && b.built>=1); if(!tc){ p.giveT=0; continue; }
+    if(G.units.some(u=>u.owner===i && !u.dead && isSoldier(u)) || G.builds.some(b=>b.owner===i && b.kind==='barracks' && !b.dead)){ p.giveT=0; continue; }
+    const foes=G.units.filter(u=>!u.dead && u.owner!==i && isSoldier(u) && hostile(i,u.owner) && Math.hypot(u.x-tc.x,u.z-tc.z)<22).length;
+    if(foes>=3 && tc.hp<BUILD.tc.hp*.35){ p.giveT=(p.giveT||0)+2; if(p.giveT>=6) surrender(i); } else p.giveT=0; }
   if(!G.kapHint && canSurrender(0) && G.builds.some(b=>b.owner===0&&!b.dead)){ G.kapHint=1; EE.toast('🏳 Kein Stadtzentrum und keine Bauern mehr – im Menü ⚙ kannst du kapitulieren'); }
-  // KI ist hartnäckig: Sie gibt erst auf, wenn der letzte Bauer und der letzte Krieger tot sind und nur noch Gebäude stehen
-  for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(p.out) continue;
-    if(!G.units.some(u=>u.owner===i && !u.dead && (u.kind==='worker'||isSoldier(u))) && G.builds.some(b=>b.owner===i&&!b.dead)) surrender(i); } }
+}
 function checkEnd(){
   // V2.33: Ein Volk ist erst besiegt, wenn sein Hauptgebäude UND alle Nebengebäude zerstört sind (Straßen und Mauern zählen nicht).
   // Das Spiel endet erst, wenn nur noch du und deine Verbündeten übrig sind – alle anderen Völker müssen vernichtet sein.
   if(G.over) return;
   const has = i => G.builds.some(b=>b.owner===i && !b.dead && !isWallPart(b) && b.kind!=='road' && (b.built>=1 || b.kind==='tc'));
-  const fall = i => { for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true); };   // übrige Leute eines besiegten Volkes geben auf
+  const fall = i => { for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true);   // übrige Leute eines besiegten Volkes geben auf
+    for(const b of G.builds.slice()) if(b.owner===i && !b.dead){ b.quietRemove=true; destroyBuilding(b); } };   // V3.11: übrige Straßen und Mauern verschwinden auch
   if(!has(0)){ G.over=true; fall(0); try{localStorage.removeItem(SAVE_KEY)}catch(e){} setTimeout(()=>{ EE.toast('Niederlage – alle deine Gebäude sind zerstört'); EE.sfx('error'); }, 400); return; }
   for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(!p.out && !has(i)){ p.out=true; fall(i); EE.toast(CN(p)+' '+cv(p,'ist','sind')+' besiegt!'); EE.sfx('fanfare',.8); } }
   const rest = G.players.map((p,i)=>i).filter(i=>i>0 && !G.players[i].out && !(G.dip[i] && G.dip[i].state==='ally'));
@@ -1308,7 +1319,12 @@ function action(a){
     if(!us.length){ EE.toast('Keine '+JOBS[j].pl+' – bilde sie aus'); return; } if(room<=0){ EE.toast(BUILD[b.kind].name+' ist voll ('+MINE_CAP+')'); return; }
     let n=0; for(const u of us){ if(room<=0) break; if(cmdGather(u,r)!==false){ n++; room--; } } EE.toast(n+' '+(n===1?JOBS[j].name:JOBS[j].pl)+' '+(n===1?'geht':'gehen')+' zum '+BUILD[b.kind].name); updateHUD(); drawPanel();
   } else if(a.startsWith('jo-')){ const [,j,d]=a.split('-'); if(!JOBS[j]) return; G.jo=G.jo||{}; const n=jobNow(j), wait=Math.max(0,jobWant(j)-n.have-n.tr);
-    if(d==='m' && jobOrd(j)<=0 && wait>0){ G.jw[j]=jobWant(j)-1; EE.toast('⏳ 1 vorgemerkter '+JOBS[j].name+' gestrichen'); drawPanel(); return; } G.jo[j]=Math.max(-n.have, jobOrd(j)+(d==='p'?1:-1)); drawPanel(); return;   // V3.09: unter 0 = so viele werden wieder Bauern
+    if(d==='m' && jobOrd(j)<=0 && wait>0){ G.jw[j]=jobWant(j)-1; EE.toast('⏳ 1 vorgemerkter '+JOBS[j].name+' gestrichen'); drawPanel(); return; } G.jo[j]=Math.max(0, jobOrd(j)+(d==='p'?1:-1)); drawPanel(); return;
+  } else if(a.startsWith('jh-')){ const [,j,d]=a.split('-'); if(!JOBS[j]) return; G.jh=G.jh||{}; const have=jobNow(j).have; G.jh[j]=Math.max(0,Math.min(have,(G.jh[j]||0)+(d==='p'?1:-1))); drawPanel(); return;   // V3.11: Untermenü „vorhandene Leute“ – wie viele wieder Bauern werden
+  } else if(a.startsWith('jpop-')){ G.jpop=a.slice(5); G.jpopB=G.selB; G.jh=G.jh||{}; G.jh[G.jpop]=0; drawPanel(); return;
+  } else if(a==='jpopx'){ G.jpop=null; drawPanel(); return;
+  } else if(a.startsWith('jrelok-')){ const j=a.slice(7), k=(G.jh&&G.jh[j])||0; if(!JOBS[j]||!k) return; G.jh[j]=0; const back=jobRelease(j,k);
+    EE.toast(back?'✓ '+back+' '+(back===1?JOBS[j].name+' ist wieder Bauer':JOBS[j].pl+' sind wieder Bauern'):'Gerade niemand frei'); EE.sfx(back?'confirm':'error',.5); EE.vib(15); updateHUD(); drawPanel(); return;
   } else if(a.startsWith('jok-')){ const j=a.slice(4), J=JOBS[j], o=jobOrd(j); if(!J || !o) return; G.jo[j]=0; G.jw=G.jw||{};
     if(o>0){ const before=jobNow(j); G.jw[j]=jobWant(j)+o; fillJobWants(); const now=jobNow(j), went=now.have+now.tr-before.have-before.tr, rest=o-went;
       G.jo[j]=0;   // V2.76: Rest bleibt vorgemerkt (G.jw) und startet von selbst, sobald es geht
@@ -1338,7 +1354,7 @@ function action(a){
   } else if(a.startsWith('qs-')){ const b=G.selB; if(!b) return; G.qk=G.qk||{}; G.qk[b.id]=a.slice(3); drawPanel(); return;
   } else if(a.startsWith('qo-')){ const b=G.selB, [,k,d]=a.split('-'); if(!b) return; G.qo=G.qo||{}; const key=b.id+':'+k; if(d==='m' && !(G.qo[key]>0) && b.pend && b.pend[k]>0){ b.pend[k]--; EE.toast('⏳ 1 vorgemerkte'+(k==='worker'?'r Bauer':'s '+qName(k,1))+' gestrichen'); drawPanel(); return; } G.qo[key]=Math.max(0,(G.qo[key]||0)+(d==='p'?1:-1)); drawPanel(); return;
   } else if(a==='qall'){ const b=G.selB; if(!b) return; const items=qItemsFor(b), P=qPlan(b,items), J1=j=>JOBS[j].name; let tot=0; const parts=[], pw=[], rel=[]; G.jo=G.jo||{}; G.qo=G.qo||{};
-    items.forEach((it,i)=>{ if(it.job && it.o<0){ const j=it.job; G.jo[j]=0; const back=jobRelease(j,-it.o); if(back) rel.push(back+' '+(back===1?J1(j)+' ist wieder Bauer':JOBS[j].pl+' sind wieder Bauern')); return; }
+    items.forEach((it,i)=>{ 
       if(it.job){ const j=it.job, o=it.o; if(!o) return; G.jo[j]=0; G.jw=G.jw||{}; const before=jobNow(j); G.jw[j]=jobWant(j)+o; fillJobWants(); const now=jobNow(j), went=now.have+now.tr-before.have-before.tr;
         if(went){ tot+=went; parts.push(went+' '+(went===1?J1(j):JOBS[j].pl)); } if(o-went>0) pw.push((o-went)+' '+JOBS[j].pl); return; }
       const n=P.n[i]; for(let j=0;j<n;j++){ pay(p,it.cost); b.queue.push(it.k); } if(n){ tot+=n; parts.push(n+' '+qName(it.k,n)); } const rest=it.o-n; G.qo[b.id+':'+it.k]=0; if(rest>0){ b.pend=b.pend||{}; b.pend[it.k]=(b.pend[it.k]||0)+rest; pw.push(rest+' '+qName(it.k,rest)); } });
@@ -4314,6 +4330,14 @@ function qPlan(b, items){ const p=G.players[0], av={...p.res}; let room=qRoom(),
 const QOK_SVG='<svg viewBox="0 0 24 24"><defs><linearGradient id="qokg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6e676"/><stop offset="1" stop-color="#3b8424"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#qokg)" stroke="#1d3a12" stroke-width="1.2"/><path d="M6.5 12.5l3.6 3.6 7.4-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const QOK_WAIT='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#5a2a14" stroke="#d9542e" stroke-width="1.4"/><path d="M8 6h8M8 18h8M9 6c0 4 6 4 6 6s-6 2-6 6M15 6c0 4-6 4-6 6s6 2 6 6" fill="none" stroke="#ffd9b0" stroke-width="1.5" stroke-linecap="round"/></svg>';
 // V3.09: Leute eines Berufs wieder zu Bauern machen (Werkzeug weg, Ladung ins Lager, sie suchen sich gleich Arbeit als Bauer)
+// V3.11: Untermenü einer Arbeitshütte für die vorhandenen Leute: wie viele wieder Bauern werden, Ruhen/Weiter, alle auswählen
+function jobPopHTML(j){ const J=JOBS[j], n=jobNow(j), rel=Math.min((G.jh&&G.jh[j])||0, n.have), r=jobRest(j), pic=`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`;
+  let h=`<button class="pclose" data-a="jpopx" aria-label="Zurück">✕</button><div class="info bhd"><b>${J.pl}</b><small>${n.have} ausgebildet${n.tr?' · '+n.tr+' in Ausbildung':''}</small><small>Wieder zu Bauern machen – Menge wählen</small></div>`;
+  h += `<div class="qset"><div class="qc${rel?' set':''}"><span class="qpi">${pic}</span><b class="qnm">Zu Bauern</b><span class="qco"><span class="qhv">${rel?rel+' werden Bauer'+(rel>1?'n':''):'Menge wählen'}</span></span><span class="qrow"><button class="qb" data-a="jh-${j}-m" aria-label="einen weniger">−</button><b class="qn${rel?' neg':''}">${rel}</b><button class="qb" data-a="jh-${j}-p" aria-label="einen mehr">+</button></span></div>`;
+  h += `<button class="ab qok${rel?'':' off'}" data-a="jrelok-${j}"><span class="qoki">${QOK_SVG}</span><b class="qokt">Bestätigen</b>${rel?`<span class="ac">${n.have-rel} bleiben</span>`:''}</button></div>`;
+{ h += `<button class="ab tool${r?' on':''}" data-a="jrest-${j}"><span class="ai"><svg class="rsti" viewBox="0 0 24 24">${r?'<path d="M7 4.5v15l12-7.5z" fill="#e8b64a" stroke="#5a3a10" stroke-width="1.2" stroke-linejoin="round"/>':'<rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2" fill="#e8b64a" stroke="#5a3a10" stroke-width="1.2"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2" fill="#e8b64a" stroke="#5a3a10" stroke-width="1.2"/>'}</svg></span>${r?'Weiter':'Ruhen'}</button>`; }
+  h += `<button class="ab tool" data-a="jsel-${j}"><span class="ai">${ICON.pop}</span>Wählen<span class="ac">${n.have}</span></button>`;
+  return h; }
 function jobRelease(j,k){ const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.inside&&u.kind==='worker'&&u.job===j&&!u.train)
     .sort((a,b)=>(a.state==='idle'?0:1)-(b.state==='idle'?0:1)); let back=0;
   for(const u of us.slice(0,k)){ if(u.carry && u.carry.amt>0){ G.players[0].res[u.carry.type]+=u.carry.amt; u.carry.amt=0; }
@@ -4341,7 +4365,7 @@ function qPendTick(){ const p=G.players[0], done=[];
 function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,pic,extra)=>({k, name, pic, cost:qCost(k), o:qOrd(b,k), inQ:qn(k), w:(b.pend&&b.pend[k])||0, m:'qo-'+k+'-m', p:'qo-'+k+'-p', pop:k!=='boat', ...extra});
   if(b.kind==='tc') return [it('worker','Bauer',unitPic({owner:0,kind:'worker',sex:'m'})), it('ox','Ochse','<img class="ic" src="ui/ic_ochse.png" alt="">')];
   if(b.kind==='barracks') return ['club','spear','bow'].map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1})));
-  const out=[]; const j=JOB_OF_B[b.kind]; if(j){ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:jobOrd(j), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
+  const out=[]; const j=JOB_OF_B[b.kind]; if(j){ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
   if(b.kind==='fisher' && boatDock(b)) out.push(it('boat','Floß','<img class="ic" src="ui/ic_einbaum.png" alt="">'));
   return out; }
 function qStepper(b,k,pic){ const o=qOrd(b,k), inQ=b.queue.filter(x=>x===k).length, aff=qAfford(k), room=k==='boat'?99:qRoom(), ok=Math.min(aff,room), short=o>ok;
@@ -6131,7 +6155,7 @@ function boxSelect(x0,y0,x1,y1){
   select(us,null); if(us.length) EE.click();
 }
 function select(us,b){
-  us = us.filter(u=>!u.inside); G.buildMenu=false; G.volk=false; G.selAll=false;
+  us = us.filter(u=>!u.inside); G.buildMenu=false; G.volk=false; G.selAll=false; G.jpop=null;
   for(const u of G.sel) u.ring.visible=false;
   if(G.selB){ G.selB.ring.visible=false; hlRoad(G.selB,false); }
   if(G.selBs){ for(const o of G.selBs){ if(o.ring) o.ring.visible=false; hlRoad(o,false); } G.selBs=null; }
