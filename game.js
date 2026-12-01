@@ -2619,6 +2619,7 @@ function terrainMat(coarse){
   mt.onBeforeCompile = sh => {
     for(const k in tex) sh.uniforms['t_'+k] = {value:tex[k]};
     sh.uniforms.uTime = TERRAIN_T; sh.uniforms.uYear = YEAR_U; sh.uniforms.uNZ = NZ_U; sh.uniforms.uSnow = SNOW_U;
+    torchLitShader(sh);
     if(coarse){ sh.uniforms.tCov={value:G.covTex}; sh.uniforms.uCov={value:new T.Vector4(G.tnx,G.tnz,G.NX,G.NZ)}; }
     sh.vertexShader = 'attribute vec4 aW;\nattribute float aS;\nvarying vec4 vW;\nvarying float vS;\nvarying vec3 vWP;\nvarying vec3 vWN;\n' + sh.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=aW; vS=aS; vWP=position; vWN=normalize(objectNormal);');
@@ -3195,6 +3196,7 @@ function makeTC(color, civ, owner){
     addDecor(g,'fishrack', -4.7, 3.4, 1.5, .6, true); addDecor(g,'bushes', 4.9, 3.6, .8, -.5, true); addDecor(g,'blooms', -.6, -4.9, .6, .2, true); } else addDecor(g,'banner', -2.7, 2.9, 2.3, .3, true);
     g.flag = civ ? civFlag(g, civ, color, 2.2, 0, 2.0, 4.2) : teamFlag(g, color, 2.2, 0, 2.0, 3.6);
     const fire = makeCampfire(); fire.position.set(0,0,3.9);
+    fire.noPool=true;   // V3.05: Licht kommt aus dem Boden-Shader
     g.add(fire); g.fire=fire.flames; g.fireFx=fire;
     return g;
   }
@@ -3788,6 +3790,27 @@ function animateFire(fx, t, dt){
    Brennt immer; nachts wirft sie einen warmen Lichtkreis auf den Boden (wie das Lagerfeuer, nur kleiner). ===== */
 const TORCH_H = 1.25;                      // V2.90: Steinzeit-Fackel etwa brusthoch (vorher 1,9 m – zu groß)
 let TPOOL_TEX=null;
+/* V3.05: Fackellicht direkt im Boden- und Weg-Shader: der Untergrund wird um die Fackel herum heller
+   (Licht × Bodenfarbe) – der Weg behält seine Struktur, nichts liegt als Folie darüber, es kann nicht weiß werden. */
+const TLS_N = 16, TLS_U = {value: Array.from({length:TLS_N}, ()=>new T.Vector4(0,0,1,0))};
+function torchLitShader(sh){
+  sh.uniforms.uTL = TLS_U;
+  sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vTW = (modelMatrix*vec4(transformed,1.0)).xyz;');
+  sh.fragmentShader = 'uniform vec4 uTL['+TLS_N+'];\nvarying vec3 vTW;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>',
+    '{ float k=0.0; for(int i=0;i<'+TLS_N+';i++){ vec4 L=uTL[i]; if(L.w>0.0){ float d=length(vTW.xz-L.xy)/L.z; float f=max(0.0,1.0-d); k+=L.w*f*f; } }\n'+
+    '  gl_FragColor.rgb += diffuseColor.rgb*vec3(1.0,.55,.22)*min(k,1.1); }\n#include <tonemapping_fragment>');
+}
+function updateTorchShaderLight(){
+  const nk=G.dn?G.dn.night:0, A=TLS_U.value;
+  if(nk<.04 || G.farView){ for(const v of A) v.w=0; return; }
+  G.tlsT=(G.tlsT||0)-(G.dtW||.016);
+  if(G.tlsT<=0){ G.tlsT=.3; const cx=G.camS.x, cz=G.camS.z;
+    G.tlsSrc=G.builds.filter(b=>!b.dead&&b.built>=1&&(b.kind==='torch'||(b.kind==='tc'&&b.mesh&&b.mesh.fireFx))).map(b=>[b,Math.hypot(b.x-cx,b.z-cz)]).filter(a=>a[1]<Math.max(50,G.camS.dist*2.4)).sort((a,b)=>a[1]-b[1]).slice(0,TLS_N).map(a=>a[0]); }
+  for(let i=0;i<TLS_N;i++){ const b=G.tlsSrc&&G.tlsSrc[i], v=A[i];
+    if(!b||b.dead){ v.w=0; continue; }
+    const t=G.t+b.x*1.7+b.z, fl=.9+Math.sin(t*13)*.05+Math.sin(t*4.1)*.05, tc=b.kind==='tc';
+    if(tc){ b.mesh.fireFx.getWorldPosition(_tlv); v.set(_tlv.x, _tlv.z, 8, nk*1.1*fl); } else v.set(b.x, b.z, 5, nk*.95*fl); } }
+const _tlv = new T.Vector3();
 /* V2.98: Echtes Fackellicht (Grafik Hoch/Ultra): die 8 Fackeln nahe der Kamera sind richtige Lichtquellen –
    Boden, Hütten, Menschen und Palisade werden zur Flamme hin warm angeleuchtet, das Licht wird nach außen schwächer.
    Weiter entfernte Fackeln zeigen nur ihre Flamme. Feste Anzahl Lichter (kein Neu-Übersetzen der Shader beim Kamerafahren). */
@@ -3811,7 +3834,7 @@ function makeTorch(){
   const g = new T.Group();
   // V2.91: Steinzeit-Fackel – Holzstab mit umwickeltem Kopf, leicht schräg in den Boden gesteckt
   if(MODELS.torchSt){ const m=modelByHeight('torchSt', TORCH_H); m.rotation.z=.06; g.add(m); } else if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
-  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.26); if(fx.glow) fx.glow.material.color.setHex(0xff9a40); /* V3.00: Schein orange statt weiß */ fx.position.y=TORCH_H-.06; if(MODELS.torchSt) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
+  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.26); if(fx.glow) fx.glow.material.color.setHex(0xff9a40); /* V3.00: Schein orange statt weiß */ fx.traverse(o=>{ o.renderOrder=6; }); /* V3.05: Flamme nach dem Weg zeichnen, sonst verdeckt der Weg sie */ fx.position.y=TORCH_H-.06; if(MODELS.torchSt) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
   return g;
 }
 function animateTorch(b, dt){
@@ -3820,9 +3843,9 @@ function animateTorch(b, dt){
   animateFire(fx, G.t+b.x*1.7+b.z, dt);
   const nk = G.dn ? G.dn.night : 0;
   // V2.98: Fackeln leuchten nur ihre Umgebung an (kleinerer, schwächerer Lichtkreis – vorher überstrahlten sich die Kreise gegenseitig)
-  if(nk>.05 && !m.pool){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:TPOOL_TEX||(TPOOL_TEX=radialTex('rgba(255,170,80,.5)','rgba(255,130,50,0)')), blending:T.NormalBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
+  if(false && nk>.05 && !m.pool){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:TPOOL_TEX||(TPOOL_TEX=radialTex('rgba(255,170,80,.5)','rgba(255,130,50,0)')), blending:T.NormalBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
     pm.rotation.x=-Math.PI/2; pm.position.y=.3; pm.scale.set(5.5,5.5,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
-  if(m.pool){ m.pool.visible = nk>.05; m.pool.material.opacity = nk*(.6+Math.sin(G.t*13+b.x)*.03+Math.sin(G.t*4.1+b.z)*.02); }   // V3.04: durchsichtiger – der Weg bleibt erkennbar   // V3.03: normale Mischung statt „addieren“ – kann nie weiß werden, auch wenn sich Kreise überlappen   // V2.99: nur ein Schimmer, auf Schnee noch schwächer
+  if(m.pool){ m.pool.visible = false; m.pool.material.opacity = nk*(.6+Math.sin(G.t*13+b.x)*.03+Math.sin(G.t*4.1+b.z)*.02); }   // V3.04: durchsichtiger – der Weg bleibt erkennbar   // V3.03: normale Mischung statt „addieren“ – kann nie weiß werden, auch wenn sich Kreise überlappen   // V2.99: nur ein Schimmer, auf Schnee noch schwächer
   // V2.95: am Tag nur ein kleiner, schwacher Schein (vorher große weiße Leuchtkugeln), nachts wärmer und weiter
   fx.glow.scale.setScalar(1.9+nk*1.1); fx.glow.material.opacity *= (.3+.35*nk);   // V3.02: Fackelspitze leuchtet nachts sichtbar (warm-orange, keine weiße Kugel)
 }
@@ -5498,7 +5521,7 @@ function camResetStep(dt){
     if(Math.abs(dy)<.003){ S.yaw=0; G.camReset=false; } }
   if(n){ const deg=Math.round(S.yaw*57.3); if(deg!==G.needleDeg){ G.needleDeg=deg; n.setAttribute('transform','rotate('+deg+' 12 12)'); } }
 }
-function render(){ camResetStep(G.dtW||.016); updateDayNight(); updateCam(); updateWeather(G.dtW||.016);  updateRegionOverlay(); updateBirds(G.dtW||.016); G.fr=(G.fr||0)+1; if(G.renderer.shadowMap.enabled && (G.follow ? G.fr%4===0 : (G.fr%2===0 || G.camMoved))) G.renderer.shadowMap.needsUpdate=true; G.camMoved=false; G.renderer.render(G.scene, G.cam); }
+function render(){ camResetStep(G.dtW||.016); updateDayNight(); updateCam(); updateWeather(G.dtW||.016); updateTorchShaderLight(); updateRegionOverlay(); updateBirds(G.dtW||.016); G.fr=(G.fr||0)+1; if(G.renderer.shadowMap.enabled && (G.follow ? G.fr%4===0 : (G.fr%2===0 || G.camMoved))) G.renderer.shadowMap.needsUpdate=true; G.camMoved=false; G.renderer.render(G.scene, G.cam); }
 
 /* ============================================================
    MINIKARTE
@@ -6214,6 +6237,7 @@ function roadMat(){
       x.putImageData(d,0,0); ROAD_TEX.needsUpdate=true; }catch(e){} };
   { const rn=ROADS[clamp(G.era|0,0,9)]; im.src=(window.EE_ROADS&&window.EE_ROADS[rn]) || 'ui/strasse_'+rn+'.jpg'; }
   ROAD_MAT=new T.MeshLambertMaterial({map:ROAD_TEX, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
+  ROAD_MAT.onBeforeCompile = torchLitShader; ROAD_MAT.customProgramCacheKey = () => 'roadTL';
   return ROAD_MAT;
 }
 function makeRoadPiece(cx,cz,len,ang){
@@ -6225,7 +6249,8 @@ function makeRoadPiece(cx,cz,len,ang){
   }
   for(let a=0;a<nL;a++) for(let b=0;b<2;b++){ const i=a*3+b; I.push(i,i+1,i+3, i+1,i+4,i+3); }
   const geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(P,3)); geo.setAttribute('uv',new T.Float32BufferAttribute(U,2)); geo.setIndex(I); geo.computeVertexNormals();
-  const m=new T.Mesh(geo, roadMat().clone()); m.receiveShadow=true; m.renderOrder=1;
+  const rm=roadMat().clone(); rm.onBeforeCompile=torchLitShader; rm.customProgramCacheKey=()=>'roadTL';   // V3.05: Weg wird von Fackeln beleuchtet
+  const m=new T.Mesh(geo, rm); m.receiveShadow=true; m.renderOrder=1;
   const g=new T.Group(); g.add(m); g.position.set(cx,h0,cz); g.isRoad=true; return g;
 }
 // V2.61: Zurück-Pfeil beim Ziehen: nimmt den letzten angetippten Punkt weg, sonst die ganze gezogene Linie
@@ -6498,7 +6523,7 @@ function addWall(owner, c, ang, id, road){
   ring.rotation.x=-Math.PI/2; ring.position.set(c.x, m.position.y+.08, c.z); ring.visible=false; G.scene.add(ring);
   const b = {kind, owner, x:c.x, z:c.z, size:1, mesh:m, ring, cells:(c.gate||road)?[]:c.ks.filter(k=>k>=0), roadCells:road?c.ks.filter(k=>k>=0):null, built:0, hp:1, queue:[], qT:0, wallId:id, seg:{ks:c.ks, x:c.x, z:c.z, len:c.len, gate:!!c.gate, ang}};
   if(!road) m.scale.y=.25;
-  m.traverse(o=>{ if(o.material && o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=road?.35:.55; } });
+  m.traverse(o=>{ if(o.material && o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=road?.35:.55; if(road){ o.material.onBeforeCompile=torchLitShader; o.material.customProgramCacheKey=()=>'roadTL'; } } });
   if(c.gate && !road) for(const k of c.ks) if(k>=0) G.gateAt[k]=b;
   G.builds.push(b);
   return b;
