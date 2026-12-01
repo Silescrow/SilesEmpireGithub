@@ -168,7 +168,7 @@ async function start(sv){
   }
   const others = sv ? sv.civs.slice(1).map(byName) : chosen.slice(1);
   const gfx = S.gfx|0;
-  G = { jrest: sv && sv.jrest ? sv.jrest : undefined, jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false||S.tut===0?99:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
+  G = { tt5: !sv, jrest: sv && sv.jrest ? sv.jrest : undefined, jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false||S.tut===0?99:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
         players:[], sel:[], selB:null, place:null, running:true, raf:0, msgT:0 };
   G.rand = rng(G.seed);
   [civ, ...others.slice(0,foes)].forEach((c,i)=>{ const pk=sv?null:pickOf[c[0]], dS=S.diff|0;
@@ -233,7 +233,7 @@ function saveGame(){
     const res = Object.assign({}, G.resMod||{});
     for(const r of G.res) if(!r.deer && !r.mine && (r.amt<r.max || !r.alive)) res[resKey(r.x,r.z)] = r.alive ? Math.round(r.amt) : 0;
     const liveB = G.builds.filter(b=>!b.dead);
-    const sv = { v:1, date:Date.now(), map:G.map, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd, tut:G.tut, tv:2, cen:G.cen?1:undefined, jw:G.jw||undefined, volkSeen:G.volkSeen?1:undefined, jrest:G.jrest||undefined, rg:G.reg&&G.reg.owner.size?[...G.reg.owner]:undefined,
+    const sv = { v:1, date:Date.now(), map:G.map, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd, tut:G.tut, tv:2, cen:G.cen?1:undefined, jw:G.jw||undefined, volkSeen:G.volkSeen?1:undefined, jrest:G.jrest||undefined, rg:G.reg&&G.reg.owner.size?[...G.reg.owner]:undefined, tt5:G.tt5?1:undefined,
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{}), tax:p.tax, happy:p.happy!=null?Math.round(p.happy):undefined})),
       dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0), gr:d.grudge>G.t?Math.round(d.grudge-G.t):undefined, bt:d.betray||undefined}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
@@ -264,6 +264,7 @@ function applySave(sv){
     made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; } if(s.ml!=null) b.mineLeft=s.ml; for(let i=0;i<(s.bt|0);i++) spawnBoat(b);
   }
   WALL_ID = Math.max(WALL_ID, maxW+1);
+  G.tt5=!!sv.tt5; if(!G.tt5){ thinRoadTorches(); G.tt5=true; }   // V3.08: alte Spielstände – Fackeln am Weg auf alle 5 Kacheln ausdünnen (einmalig)
   if(sv.rg) for(const [id,o] of sv.rg) if(!G.reg.owner.has(id) && G.players[o] && !G.players[o].out) G.reg.owner.set(id,o);   // V2.95: geschenkte/eroberte Gebiete
   for(const s of sv.units){ G.nextSex = s.sx; const u = spawnWorker(s.o, s.x, s.z, s.k); u.hp = s.hp; if(s.j){ u.job=s.j; if(s.j==='jagd') attachWeapon(u.mesh,'bow'); } if(s.au && s.o!==0) u.auto=true;   /* eigene Bauern laden ohne Automatik */ if(s.sk) u.seek=true; if(s.lt) u.lastType=s.lt; if(s.g){ u.grow=s.g[1]; setStage(u,s.g[0]); } if(s.c) u.carry = {type:s.c[0], amt:s.c[1]}; if(s.i!=null && s.i>=0 && made[s.i]){ u.inside=made[s.i]; u.slot=s.sl|0; if(s.ht){ u.inHut=true; u.hutT=s.ht; } } if(s.ag!=null){ u.age=s.ag; if(s.dz!=null) u.dieAt=s.dz; if(u.kind==='worker'){ if(u.age>AGE_VOLD) setAgeStage(u,'greis'); else if(u.age>AGE_OLD) setAgeStage(u,'alt'); } } if(s.hd) u.hold=true; if(s.ps) u.post={x:s.ps[0],z:s.ps[1]}; if(s.pn) setPin(u,true); }
   G.t = sv.t||0;
@@ -6456,6 +6457,15 @@ function roadLightPlan(b){
 // V2.93: Abstand der Fackeln: alle 3 Kacheln eine (vorher jede zweite)
 const TORCH_EVERY = 5;   // V3.07: weniger Fackeln am Weg – alle 5 Kacheln eine (vorher 3)
 // V2.91: Wege bekommen beim Bau gleich ihre Beleuchtung – jede dritte Kachel eine Fackel, immer auf derselben Seite (gehört zum Weg, kostet nichts extra)
+// V3.08: Fackeln direkt am Wegrand ausdünnen, sodass nur noch etwa alle TORCH_EVERY Wegstücke eine steht (einmalig für alte Spielstände)
+function thinRoadTorches(){
+  const torches=G.builds.filter(o=>o.kind==='torch' && !o.dead), gone=new Set(), kept=[]; let n=0;
+  const rs=G.builds.filter(r=>r.kind==='road' && !r.dead && r.seg); if(!rs.length) return 0;
+  const len=rs.reduce((a,r)=>a+(r.seg.len||1),0)/rs.length, minD=len*(TORCH_EVERY-.6);
+  for(const r of rs){ for(const t of torches){ if(gone.has(t) || kept.includes(t) || t.owner!==r.owner || Math.hypot(t.x-r.x,t.z-r.z)>1.4) continue;
+      if(kept.some(k=>k.owner===t.owner && Math.hypot(t.x-k.x,t.z-k.z)<minD)) gone.add(t); else kept.push(t); } }
+  for(const t of gone){ t.quietRemove=true; destroyBuilding(t); n++; }
+  return n; }
 function roadAutoLights(b){
   const pieces=G.builds.filter(o=>o.kind==='road' && o.wallId===b.wallId && !o.dead && o.seg);
   const have=G.builds.filter(o=>o.kind==='torch' && !o.dead).map(o=>[o.x,o.z]); let pn=null;
