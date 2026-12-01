@@ -3791,7 +3791,7 @@ let TPOOL_TEX=null;
 /* V2.98: Echtes Fackellicht (Grafik Hoch/Ultra): die 8 Fackeln nahe der Kamera sind richtige Lichtquellen –
    Boden, Hütten, Menschen und Palisade werden zur Flamme hin warm angeleuchtet, das Licht wird nach außen schwächer.
    Weiter entfernte Fackeln zeigen nur ihre Flamme. Feste Anzahl Lichter (kein Neu-Übersetzen der Shader beim Kamerafahren). */
-const TL_N = 8, TL_I = 7, TL_R = 8;   // V2.99: deutlich schwächer (auf dem Handy war es zu hell)
+const TL_N = 8, TL_I = 18, TL_R = 10;   // V2.99: deutlich schwächer (auf dem Handy war es zu hell)
 function torchLights(dt){
   const hi=(G.gfx|0)>=2, nk=G.dn?G.dn.night:0;
   const n=(G.gfx|0)>=3?TL_N:5;   // Hoch: 5 echte Lichter, Ultra: 8 (Leistung auf dem Handy)
@@ -3804,14 +3804,14 @@ function torchLights(dt){
     G.tlSrc=G.builds.filter(b=>b.kind==='torch'&&!b.dead&&b.built>=1&&b.mesh&&b.mesh.fireFx).map(b=>[b,Math.hypot(b.x-cx,b.z-cz)]).filter(a=>a[1]<far).sort((a,b)=>a[1]-b[1]).slice(0,n).map(a=>a[0]); }
   for(let i=0;i<n;i++){ const l=G.tl[i], b=G.tlSrc&&G.tlSrc[i];
     if(!b||b.dead){ l.intensity=0; continue; }
-    const fx=b.mesh.fireFx; fx.getWorldPosition(l.position); l.position.y+=.25;
+    const fx=b.mesh.fireFx; fx.getWorldPosition(l.position); l.position.y+=1.4;   // V3.00: Licht etwas über der Flamme – sonst glüht der Fackelkopf selbst als weiße Kugel
     const t=G.t+b.x*1.7+b.z; l.intensity = nk*TL_I*(1-.55*(G.snowAcc||0))*(.86+Math.sin(t*17)*.07+Math.sin(t*5.3)*.06+Math.sin(t*31)*.03); } }
 function makeTorch(){
   geos();
   const g = new T.Group();
   // V2.91: Steinzeit-Fackel – Holzstab mit umwickeltem Kopf, leicht schräg in den Boden gesteckt
   if(MODELS.torchSt){ const m=modelByHeight('torchSt', TORCH_H); m.rotation.z=.06; g.add(m); } else if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
-  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.26); fx.position.y=TORCH_H-.06; if(MODELS.torchSt) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
+  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.26); if(fx.glow) fx.glow.material.color.setHex(0xff9a40);   // V3.00: Schein orange statt weiß fx.position.y=TORCH_H-.06; if(MODELS.torchSt) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
   return g;
 }
 function animateTorch(b, dt){
