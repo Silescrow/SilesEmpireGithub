@@ -5207,7 +5207,39 @@ window.EE_TEXTE = {
 "Bauen → Militär → Kriegerhütte": [
 "Build → Military → Warriors' hut",
 "İnşa → Askeri → Savaşçı kulübesi"
+],
+"Ruhen": [
+"Rest",
+"Dinlen"
+],
+"ruhen": [
+"resting",
+"dinleniyor"
+],
+"arbeiten": [
+"working",
+"çalışıyor"
+],
+"Kapitulieren": [
+"Surrender",
+"Teslim ol"
+],
+"Wirklich kapitulieren?": [
+"Really surrender?",
+"Gerçekten teslim ol?"
+],
+"🏳 Du hast kapituliert – dein Volk verlässt das Land": [
+"🏳 You surrendered – your people leave the land",
+"🏳 Teslim oldun – halkın topraklarını terk ediyor"
+],
+"🏳 Kein Stadtzentrum und keine Bauern mehr – im Menü ⚙ kannst du kapitulieren": [
+"🏳 No town center and no farmers left – you can surrender in the ⚙ menu",
+"🏳 Şehir merkezi ve çiftçi kalmadı – ⚙ menüsünden teslim olabilirsin"
+],
+"Bauern →": [
+"Farmers →",
+"Çiftçiler →"
 ]
 };
 /* Satzmuster: Deutsch (RegExp) → Englisch, Türkisch; $1 wird selbst übersetzt */
-window.EE_MUSTER = [["^🔨 (\\d+) Bauern gehen bauen: (.+)$", "🔨 $1 farmers go to build: $2", "🔨 $1 çiftçi inşa etmeye gidiyor: $2"], ["^🔨 1 Bauer geht bauen: (.+)$", "🔨 1 farmer goes to build: $1", "🔨 1 çiftçi inşa etmeye gidiyor: $1"], ["^⏳ (.+): Wartet auf freie Bauern$", "⏳ $1: Waiting for free farmers", "⏳ $1: Boş çiftçi bekleniyor"], ["^(.+) fertig gebaut$", "$1 finished", "$1 tamamlandı"], ["^(.+) ausbilden$", "Train $1", "$1 yetiştir"], ["^(.+) hierher$", "$1 here", "$1 buraya"], ["^100 (.+) verkaufen$", "Sell 100 $1", "100 $1 sat"], ["^100 (.+) kaufen$", "Buy 100 $1", "100 $1 satın al"], ["^Alle (.+)$", "All $1", "Tüm $1"], ["^(\\d+) frei$", "$1 free", "$1 boş"], ["^(\\d+) Bäume gepflanzt$", "$1 trees planted", "$1 ağaç dikildi"], ["^bisher (.+) abgegeben$", "so far $1 delivered", "şimdiye kadar $1 teslim edildi"], ["^Zurück zum Bauern$", "Back to worker", "Köylüye geri dön"]];
+window.EE_MUSTER = [["^⏸ (.+) ruhen – „Weiter“ in der Hütte$", "⏸ $1 are resting – “Resume” in the hut", "⏸ $1 dinleniyor – kulübede “Devam”"], ["^▶ (.+) arbeiten wieder$", "▶ $1 are working again", "▶ $1 yeniden çalışıyor"], ["^🏳 (.+) (kapituliert|kapitulieren) – alle Bauten verschwinden$", "🏳 $1 surrendered – all their buildings vanish", "🏳 $1 teslim oldu – tüm yapıları kayboluyor"], ["^🔨 (\\d+) Bauern gehen bauen: (.+)$", "🔨 $1 farmers go to build: $2", "🔨 $1 çiftçi inşa etmeye gidiyor: $2"], ["^🔨 1 Bauer geht bauen: (.+)$", "🔨 1 farmer goes to build: $1", "🔨 1 çiftçi inşa etmeye gidiyor: $1"], ["^⏳ (.+): Wartet auf freie Bauern$", "⏳ $1: Waiting for free farmers", "⏳ $1: Boş çiftçi bekleniyor"], ["^(.+) fertig gebaut$", "$1 finished", "$1 tamamlandı"], ["^(.+) ausbilden$", "Train $1", "$1 yetiştir"], ["^(.+) hierher$", "$1 here", "$1 buraya"], ["^100 (.+) verkaufen$", "Sell 100 $1", "100 $1 sat"], ["^100 (.+) kaufen$", "Buy 100 $1", "100 $1 satın al"], ["^Alle (.+)$", "All $1", "Tüm $1"], ["^(\\d+) frei$", "$1 free", "$1 boş"], ["^(\\d+) Bäume gepflanzt$", "$1 trees planted", "$1 ağaç dikildi"], ["^bisher (.+) abgegeben$", "so far $1 delivered", "şimdiye kadar $1 teslim edildi"], ["^Zurück zum Bauern$", "Back to worker", "Köylüye geri dön"]];

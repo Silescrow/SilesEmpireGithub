@@ -216,10 +216,10 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 #game.tpctrl #tpPrompt:empty{display:none}
 #game.fview #mini,#game.fview .minimap,#game.fview #panel{display:none!important}
 #panel .pclose{position:absolute;top:-13px;right:-13px;width:30px;height:30px;border-radius:50%;border:2px solid #f5d27a;background:#8a1c14;color:#fff;font-size:15px;font-weight:700;line-height:1;padding:0;cursor:pointer;box-shadow:0 2px 6px #000b;z-index:3}
-#game.fview #panel,#game.fview #bHome,#game.fview #bNorth,#game.fview #bBuild{display:none!important}
+#game.fview #panel,#game.fview #bHome,#game.fview #bNorth{display:none!important}
 #bNorth{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + clamp(150px,24vw,210px) + 60px);bottom:10px}
-#bBuild{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + clamp(150px,24vw,210px) + 112px);bottom:10px}
-#bBuild.tuthi{animation:tutp 1.2s infinite;border-color:#e8b64a}
+#kinds .kb.tuthi,#panel .ab.tool.tuthi{animation:tutp 1.2s infinite;border-color:#e8b64a!important}
+#panel .ab .rsti{display:block;font:900 20px/1 system-ui,sans-serif;color:#e8b64a;letter-spacing:-2px;text-align:center}
 #bNorth #needle{transition:none}   /* neben der Minikarte, nichts überlappt */
 #panel{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:10px;display:flex;align-items:stretch;gap:6px;
   padding:6px;border-radius:12px;background:#0b1130e6;border:2px solid #e8b64a90;max-width:calc(100vw - clamp(150px,24vw,210px) - 40px);flex-wrap:wrap;justify-content:flex-end}
@@ -558,7 +558,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 /* V2.73 Sprache */
 #menu .unused-langb{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:5;width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center}#menu .ico.langb svg{width:40px;height:40px;filter:drop-shadow(0 1px 2px #000a)}
 #menu .corner2{display:flex;gap:8px}
-#game.pfull #mini,#game.pfull #bHome,#game.pfull #bNorth,#game.pfull #bBuild,#game.pfull2 #kinds{visibility:hidden}
+#game.pfull #mini,#game.pfull #bHome,#game.pfull #bNorth,#game.pfull2 #kinds{visibility:hidden}
 #game #panel.pcomp .ab{min-height:0!important}#game #panel.pcomp{padding:6px 8px;gap:5px}#game #panel.pcomp .ab .ai{height:22px}#game #panel.pcomp .ab .ai .ic,#game #panel.pcomp .ab .ai img,#game #panel.pcomp .ab .ai svg{max-height:22px}
 @media (max-width:700px){#panel .vtax{flex-wrap:wrap}#panel .vtax>span{flex:1 0 100%;margin:0}#panel .vtax .ab.chip{flex:1 1 0}#panel .vn b{white-space:normal;font-size:11.5px;line-height:1.05}#panel .vbar span{width:56px}}
 #panel .btabs{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;padding-right:26px}
@@ -615,6 +615,18 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 #panel .qc .qprog{position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:2px;background:#0008;overflow:hidden}#panel .qc .qprog b{display:block;height:100%;background:linear-gradient(90deg,#fff3b0,#e8b64a)}
 #panel .pbrk{flex-basis:100%;height:0;margin:-3px 0}#panel .qset{display:flex;flex:none;flex-wrap:nowrap;gap:inherit;align-items:stretch;column-gap:6px}
 body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bigmap:not(.hidden)) #tut{display:none!important}
+
+/* V2.95: Gebäudefenster ordentlich – Kopfzeile über volle Breite, Inhalt mittig, nichts hängt am Rand */
+#panel.bwin{justify-content:center;align-content:flex-start}
+#panel.bwin .info.bhd{order:-1;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:flex-start;column-gap:14px;row-gap:0;padding:0 34px 2px 6px;min-width:0;border-bottom:1px solid rgba(217,185,138,.22);margin-bottom:2px}
+#panel.bwin .info.bhd b{font-size:16px;margin-right:4px}
+#panel.bwin .info.bhd small{white-space:nowrap;font-size:12.5px;opacity:.92}
+#panel.bwin .info.bhd small+small::before{content:"·";margin-right:12px;opacity:.6}
+#panel.bwin .store{flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:3px 18px;padding:4px 10px}
+#panel.bwin .store div{gap:8px}
+#panel .ab.qok .qokt{hyphens:none;-webkit-hyphens:none;white-space:nowrap;font-size:11.5px;letter-spacing:0}
+#panel.bwin .ab .fx{white-space:nowrap}
+@media (max-height:440px){#panel.bwin .qc{width:70px}#panel.bwin .ab:not(.qok){width:64px!important}#panel.bwin .ab.qok{width:80px!important}#panel.bwin .store{flex-wrap:nowrap;gap:2px 14px}#panel.bwin .store div{gap:6px}#panel.bwin .store small{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -624,7 +636,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 2.94</div>
+    <div class="ver2">Version 2.95</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -645,7 +657,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V2.94</div>
+  <div class="ver">Siles Empire · V2.95</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <h2>Freies Spiel</h2>
@@ -679,9 +691,9 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=2.94"></script>
-<script src="i18n.js?v=2.94"></script>
-<script src="audio.js?v=2.94"></script>
+<script src="i18n_texte.js?v=2.95"></script>
+<script src="i18n.js?v=2.95"></script>
+<script src="audio.js?v=2.95"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -962,7 +974,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.94',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.95',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -987,10 +999,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=2.94"></script>
-<script src="game.js?v=2.94"></script>
-<script src="silescrow.js?v=2.94"></script>
-<script src="online.js?v=2.94"></script>
+<script src="three.min.js?v=2.95"></script>
+<script src="game.js?v=2.95"></script>
+<script src="silescrow.js?v=2.95"></script>
+<script src="online.js?v=2.95"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,

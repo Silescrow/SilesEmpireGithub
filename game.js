@@ -168,7 +168,7 @@ async function start(sv){
   }
   const others = sv ? sv.civs.slice(1).map(byName) : chosen.slice(1);
   const gfx = S.gfx|0;
-  G = { jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false||S.tut===0?99:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
+  G = { jrest: sv && sv.jrest ? sv.jrest : undefined, jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false||S.tut===0?99:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
         players:[], sel:[], selB:null, place:null, running:true, raf:0, msgT:0 };
   G.rand = rng(G.seed);
   [civ, ...others.slice(0,foes)].forEach((c,i)=>{ const pk=sv?null:pickOf[c[0]], dS=S.diff|0;
@@ -233,7 +233,7 @@ function saveGame(){
     const res = Object.assign({}, G.resMod||{});
     for(const r of G.res) if(!r.deer && !r.mine && (r.amt<r.max || !r.alive)) res[resKey(r.x,r.z)] = r.alive ? Math.round(r.amt) : 0;
     const liveB = G.builds.filter(b=>!b.dead);
-    const sv = { v:1, date:Date.now(), map:G.map, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd, tut:G.tut, tv:2, cen:G.cen?1:undefined, jw:G.jw||undefined, volkSeen:G.volkSeen?1:undefined,
+    const sv = { v:1, date:Date.now(), map:G.map, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd, tut:G.tut, tv:2, cen:G.cen?1:undefined, jw:G.jw||undefined, volkSeen:G.volkSeen?1:undefined, jrest:G.jrest||undefined, rg:G.reg&&G.reg.owner.size?[...G.reg.owner]:undefined,
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{}), tax:p.tax, happy:p.happy!=null?Math.round(p.happy):undefined})),
       dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0), gr:d.grudge>G.t?Math.round(d.grudge-G.t):undefined, bt:d.betray||undefined}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
@@ -264,6 +264,7 @@ function applySave(sv){
     made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; } if(s.ml!=null) b.mineLeft=s.ml; for(let i=0;i<(s.bt|0);i++) spawnBoat(b);
   }
   WALL_ID = Math.max(WALL_ID, maxW+1);
+  if(sv.rg) for(const [id,o] of sv.rg) if(!G.reg.owner.has(id) && G.players[o] && !G.players[o].out) G.reg.owner.set(id,o);   // V2.95: geschenkte/eroberte Gebiete
   for(const s of sv.units){ G.nextSex = s.sx; const u = spawnWorker(s.o, s.x, s.z, s.k); u.hp = s.hp; if(s.j){ u.job=s.j; if(s.j==='jagd') attachWeapon(u.mesh,'bow'); } if(s.au && s.o!==0) u.auto=true;   /* eigene Bauern laden ohne Automatik */ if(s.sk) u.seek=true; if(s.lt) u.lastType=s.lt; if(s.g){ u.grow=s.g[1]; setStage(u,s.g[0]); } if(s.c) u.carry = {type:s.c[0], amt:s.c[1]}; if(s.i!=null && s.i>=0 && made[s.i]){ u.inside=made[s.i]; u.slot=s.sl|0; if(s.ht){ u.inHut=true; u.hutT=s.ht; } } if(s.ag!=null){ u.age=s.ag; if(s.dz!=null) u.dieAt=s.dz; if(u.kind==='worker'){ if(u.age>AGE_VOLD) setAgeStage(u,'greis'); else if(u.age>AGE_OLD) setAgeStage(u,'alt'); } } if(s.hd) u.hold=true; if(s.ps) u.post={x:s.ps[0],z:s.ps[1]}; if(s.pn) setPin(u,true); }
   G.t = sv.t||0;
   if(sv.cam) G.loadCam = sv.cam;
@@ -344,7 +345,6 @@ function buildUI(){
   <button id="bRun" aria-label="Rennen">🏃</button>
   <button id="bFollowOff" aria-label="Kamera zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Zurück</button>
   <button class="hb" id="bNorth" aria-label="Kameradrehung zurücksetzen"><img class="ic" src="ui/ic_norden.png" alt=""></button>
-  <button class="hb" id="bBuild" aria-label="Bauen"><img class="ic" src="ui/ic_bauen.png" alt=""></button>
   <div id="panel"></div>
   <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb undo hidden" id="pUndo" aria-label="Letzten Schritt zurück">↶</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
   <div id="fps" class="hidden"></div>
@@ -355,6 +355,7 @@ function buildUI(){
   <div id="pause" class="hidden"><div class="pcard"><button class="winx" id="pX" aria-label="Schließen">✕</button><h2>Pause</h2>
     <button class="btn main small" id="pWeiter">Weiter</button>
     <button class="btn small" id="pSet">Einstellungen</button>
+    <button class="btn small hidden" id="pKap">Kapitulieren</button>
     <button class="btn small" id="pNeu">Neu starten</button>
     <button class="btn small" id="pMenu">Zum Hauptmenü</button></div></div>`;
   $('#bSOS').onclick = () => sosOpen();
@@ -364,7 +365,8 @@ function buildUI(){
     G.camS.x=e.x; G.camS.z=e.z+3; G.sel=[]; G.buildMenu=false; select([],e); drawPanel(); };
   $('#bDip').onclick = () => { EE.click(); openDip(G.dipUI && G.dipUI.tab || 'rel'); };
   $('#r-pop').onclick = () => { EE.click(); openVolk(); };   // V2.66: Zufriedenheit & Steuern
-  $('#bPause').onclick = () => { EE.click(); G.paused = true; $('#pause').classList.remove('hidden'); };
+  $('#bPause').onclick = () => { EE.click(); G.paused = true; const k=$('#pKap'); k.classList.toggle('hidden', !canSurrender(0)); k.textContent='Kapitulieren'; k.dataset.arm=''; $('#pause').classList.remove('hidden'); };
+  $('#pKap').onclick = () => { EE.click(); const k=$('#pKap'); if(!k.dataset.arm){ k.dataset.arm='1'; k.textContent='Wirklich kapitulieren?'; return; } G.paused=false; $('#pause').classList.add('hidden'); surrender(0); };
   $('#pWeiter').onclick = $('#pX').onclick = () => { EE.click(); G.paused = false; $('#pause').classList.add('hidden'); };
   // Hauptmenü: Spiel bleibt im Hintergrund erhalten – dort „Weiterspielen“ oder ein neues Spiel
   $('#pMenu').onclick = () => { EE.click(); toMenu(); };
@@ -377,7 +379,6 @@ function buildUI(){
   $('#bFollowOff').onclick = () => stopFollow();
   initTP();
   $('#bNorth').onclick = () => { EE.click(); G.camReset = true; };
-  $('#bBuild').onclick = () => { EE.click(); if(G.place) return; if(G.buildMenu && !G.sel.length){ G.buildMenu=false; drawPanel(); return; } openBuild(); };
   $('#bHome').onclick = () => { EE.click(); const tc=G.players[0].tc; if(tc){ centerCamOn(tc.x,tc.z); } };
   $('#pOk').onclick = confirmPlace;
   $('#pGate').onclick = ()=>{ if(G.place&&G.place.kind==='wall'){ G.place.gate=!G.place.gate; $('#pGate').classList.toggle('on',G.place.gate); EE.click(); } };
@@ -410,10 +411,10 @@ const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='
 // und Minikarte/Home/Kompass werden so lange ausgeblendet (statt überdeckt). Reicht es dann noch nicht: kompakte Knöpfe.
 function fitPanel(el){ fitPanel0(el); if(window.EE_TOAST_FLUSH) EE_TOAST_FLUSH(); }
 function fitPanel0(el){ const g=$('#game'); if(!g) return; if(window.EE_I18N && EE_I18N.lang!=='de') EE_I18N.now(el); g.classList.remove('pfull','pfull2'); el.classList.remove('pcomp'); el.style.maxWidth='';
-  if(el.className==='tiphint'){ const bb=$('#bBuild'), r=bb&&bb.offsetParent?bb.getBoundingClientRect():null; if(r && el.getBoundingClientRect().left < r.right+8) el.style.visibility='hidden'; else el.style.visibility=''; return; }   // V2.94: kleiner Tipp nie über dem Bauen-Knopf
+  if(el.className==='tiphint'){ const bb=$('#bNorth'), r=bb&&bb.offsetParent?bb.getBoundingClientRect():null; if(r && el.getBoundingClientRect().left < r.right+8) el.style.visibility='hidden'; else el.style.visibility=''; return; }   // V2.94: kleiner Tipp nie über dem Bauen-Knopf
   el.style.visibility='';
   if(el.classList.contains('hidden') || !el.firstChild) return;
-  const w=el.querySelector('.rwin'), n=$('#bBuild')||$('#bNorth'), r=n&&n.offsetParent?n.getBoundingClientRect():null;
+  const w=el.querySelector('.rwin'), n=$('#bNorth'), r=n&&n.offsetParent?n.getBoundingClientRect():null;
   const limOf=qs=>{ let l=0; for(const q of qs){ const e=$(q); if(e && e.offsetParent){ const b=e.getBoundingClientRect(); if(b.height>0 && getComputedStyle(e).visibility!=='hidden') l=Math.max(l,b.bottom); } } return l+6; };
   const bt=el.querySelector('.btabs'), one=()=>{ if(!bt) return true; const k=[...bt.children]; return k.every(c=>Math.abs(c.offsetTop-k[0].offsetTop)<4); };   // V2.94: Reiter immer in einer Zeile
   const ok=lim=>el.getBoundingClientRect().top >= lim && one();
@@ -426,7 +427,7 @@ function fitPanel0(el){ const g=$('#game'); if(!g) return; if(window.EE_I18N && 
   if(ok(limOf(['#topbar','#wx']))) return;
   el.classList.add('pcomp'); }
 function fitRwin(el){ const w=el.querySelector('.rwin'); el.style.maxWidth='';
-  const n=document.getElementById('bBuild')||document.getElementById('bNorth'), r=n&&n.offsetParent?n.getBoundingClientRect():null, lz=r?r.right+10:10, room=innerWidth-lz-10;
+  const n=document.getElementById('bNorth'), r=n&&n.offsetParent?n.getBoundingClientRect():null, lz=r?r.right+10:10, room=innerWidth-lz-10;
   el.style.maxWidth=room+'px'; if(w) w.classList.toggle('narrow', room<720); }
 function updateKinds(){
   // V2.64 (wie Siedler/Anno): oben nur „freie Bauern“ und „Krieger“. Spezialisten wählt man über ihre Hütte aus.
@@ -443,7 +444,7 @@ function selectKind(k){
   G.kOpen=null;
   const us=G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && u.kind!=='kid' && (k==='army'?isSoldier(u):k==='allpeople'?u.kind==='worker':kindKey(u)===k));
   if(!us.length) return;
-  EE.click(); select(us,null);
+  EE.click(); select(us,null); G.selAll = k==='worker';
   EE.toast(us.length+' '+kindName(k)+' ausgewählt');
 }
 
@@ -477,8 +478,8 @@ function drawPanel(){
   if(G.selB && G.volk && G.selB.kind==='tc' && G.selB.owner===0){ el.innerHTML = volkPanel(); el.className='volkp'; }
   else if(G.selB){ G.volk=false;
     const b = G.selB, d = BUILD[b.kind];
-    let h = `<button class="pclose sx" aria-label="Schließen">✕</button><div class="info"><b>${b.wallT?'Mauerturm':d.name}</b><small>${b.owner===0?(b.built<1?'Wird gebaut … '+Math.floor(b.built*100)+' %':'Leben '+Math.ceil(b.hp)+'/'+d.hp):NM(G.players[b.owner])}</small></div>`;
-    if(b.owner===0 && homeCap(b)) h += `<div class="info"><small>${residentsTxt(b)}</small></div>`;
+    // V2.95: Kopfzeile über die ganze Breite – Name links, Leben und Bewohner daneben (kompakt, nichts leer)
+    let h = `<button class="pclose sx" aria-label="Schließen">✕</button><div class="info bhd"><b>${b.wallT?'Mauerturm':d.name}</b><small>${b.owner===0?(b.built<1?'Wird gebaut … '+Math.floor(b.built*100)+' %':'Leben '+Math.ceil(b.hp)+'/'+d.hp):NM(G.players[b.owner])}</small>${b.owner===0 && homeCap(b)?`<small>${residentsTxt(b)}</small>`:''}</div>`;
     { const I=SPECIAL_INFO[b.kind]; if(I && b.owner===0) h += `<div class="info fn"><small>${I.long}</small>${b.built>=1?`<small class="st">✦ ${I.stat(b)}</small>`:''}</div>`; }
     if((b.kind==='quarry'||b.kind==='goldmine') && b.owner===0 && b.built>=1){ const j=b.kind==='quarry'?'stein':'gold', fr=G.units.filter(u=>u.owner===0&&!u.dead&&u.job===j&&u.target!==b.mineR).length;
       h += `<button class="ab${fr?'':' off'}" data-a="mineFill"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>${JOBS[j].pl} hierher<span class="ac">${fr} frei</span></button>`;
@@ -489,6 +490,7 @@ function drawPanel(){
       const tr=G.units.filter(u=>u.owner===0 && !u.dead && u.train && u.train.b===b).length, free=freeFarmers(0).length;
       // V2.70: genaue Zahl einstellen – − gibt einen zurück zum Bauern, + bildet genau einen aus (kein versehentliches +10 mehr)
       h += qCards(b, qItemsFor(b), 'qall').html;
+      { const r=jobRest(j); h += `<button class="ab tool${r?' on':''}" data-a="jrest-${j}"><span class="ai"><b class="rsti">${r?'▶':'❚❚'}</b></span>${r?'Weiter':'Ruhen'}<span class="ac">${r?'ruhen':'arbeiten'}</span></button>`; }
       h += `<button class="ab tool" data-a="jsel-${j}"><span class="ai">${ICON.pop}</span>Alle ${J.pl}<span class="ac">${have}</span></button>`;
       if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? '' : `<button class="ab off" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="fx">kein Wasser nah</span></button>`; }
       if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(qk==='boat'?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } } }
@@ -497,9 +499,9 @@ function drawPanel(){
       h += `<div class="store"><div><small>Hier abgegeben</small><span class="ac">${chip(R)}</span></div><div><small>Vorrat deines Volkes</small><span class="ac">${chip(G.players[0].res)}</span></div></div>`; }
     if(b.owner===0 && b.built>=1 && b.kind==='tc'){
       const q = b.queue.length, hn=helpers(b).length, tm=Math.round((trainMul(b)-1)*100);
-      h += '<div class="pbrk"></div>'; { const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }   // V2.84: Ausbilden überall zuerst und gleich aufgebaut
-      h += `<button class="ab" data-a="volk"><span class="ai"><img class="ic" src="ui/${happyFace(G.players[0].happy)}.png" alt=""></span>${(G.era|0)?'Volk & Steuern':'Stamm & Abgaben'}<span class="ac">${Math.round(G.players[0].happy??60)} 🙂</span></button>`;
-      h += `<button class="ab" data-a="helpin"><span class="ai">${ICON.pop}</span>Helfer rein<span class="ac">${hn}/${HELP_MAX}${tm?' · +'+tm+' %':''}</span></button>`;
+      { const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }   // V2.84: Ausbilden überall zuerst und gleich aufgebaut
+      h += `<button class="ab" data-a="volk"><span class="ai"><img class="ic" src="ui/${happyFace(G.players[0].happy)}.png" alt=""></span>Volk & Steuern<span class="ac">${Math.round(G.players[0].happy??60)} 🙂</span></button>`;
+      h += `<button class="ab" data-a="helpin"><span class="ai">${ICON.pop}</span>Helfer rein${tm?`<span class="fx">+${tm}% Tempo</span>`:''}<span class="ac">${hn}/${HELP_MAX}</span></button>`;
       if(hn) h += `<button class="ab" data-a="helpout"><span class="ai">${ICON.pop}</span>Helfer raus<span class="ac">${hn}</span></button>`;
       // Diplomatie: jetzt über das Symbol oben in der Leiste (V2.42)
       { const n=techCount(0), ok=n>=AGE_NEED; h += `<button class="ab${ok?'':' lock'}" data-a="age"><span class="ai"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z" fill="#e8b64a"/></svg></span>Antike<span class="ac">${ok?costText({food:500,wood:300}):'Forschung '+n+'/'+AGE_NEED}</span></button>`; }
@@ -544,7 +546,7 @@ function drawPanel(){
       if(popQ){ const qAll=G.builds.filter(o=>o.owner===0&&!o.dead&&o.queue).reduce((a,o)=>a+o.queue.filter(k=>k!=='boat'&&!k.startsWith('j-')).length,0), lack=qAll-Math.max(0,P0.popCap-P0.pop), perHut=4+(hasTech(0,'fire')?1:0);
         if(lack>0){ const hh=Math.ceil(lack/perHut); h += `<div class="info"><small>⚠ Noch nötig: ${hh} ${hh===1?'Hütte':'Hütten'} für ${lack} ${lack===1?'Platz':'Plätze'} – sonst wartet die Schlange</small></div>`; } }
       h += `<button class="ab rep" data-a="qx"><span class="ai"><b class="qxi">✕</b></span>Abbrechen<span class="ac">${b.queue.length}</span></button>`; }
-    el.innerHTML = h; el.className='';
+    el.innerHTML = h; el.className='bwin';
   } else if(G.sel.length){
     const ws = G.sel.slice();
     const carry = ws.length===1 && ws[0].carry.amt>=1 ? ' · trägt '+Math.floor(ws[0].carry.amt)+' '+RES_DE[ws[0].carry.type] : '';
@@ -847,7 +849,7 @@ const UNIT = {
 UNIT_DE.club='Axtkrieger'; UNIT_DE.spear='Speerträger'; UNIT_DE.bow='Bogenschützen';
 const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox';
 UNIT.ox = {name:'Ochse', hp:140, atk:0, range:.9, cd:2, speed:2.3, bld:0, cost:{food:120}, time:25}; UNIT_DE.ox='Ochsen';
-const OX_CAP = 60;
+const OX_CAP = 150;   // V2.95: Ochse trägt viel mehr (15 Ladungen eines Menschen), Leute laufen seltener zum Lager
 UNIT.kid = {name:'Kind', hp:25, atk:0, range:.6, cd:2, speed:2.3, bld:0}; UNIT_DE.kid='Kinder';
 // V2.86: alle Menschen und Ochsen 30 % langsamer (wirkte zu hektisch); Schrittfolge passt sich an
 const WALK_K=.7; for(const k in UNIT) UNIT[k].speed*=WALK_K;
@@ -926,6 +928,7 @@ function damage(t, dmg, src){
   if(t.deer){ animalHit(t, dmg, src); return; }
   if(t.inside && t.inside.kind==='tower' && alive(t.inside)){ t=t.inside; dmg*=.35; }
   if(t.owner===0 || (src && src.owner===0)) G.fightT=G.t;   // Kampf mit uns: Kriegsmusik
+  if(src && src.owner!=null && t.owner!=null && src.owner!==t.owner && G.players[t.owner]) G.players[t.owner].lastFoe=src.owner;
   if(!t.size) bloodFx(t.x,t.z,5+(G.rand()*4|0), G.rand()<.35?.35:0);
   if(src && G.reg && friendlyLand(src.owner, src.x, src.z)) dmg *= 1.15; // Heimvorteil wie in EE2
   t.hp -= dmg;
@@ -1188,6 +1191,26 @@ function destroyBuilding(b){
   if(b.owner===0 && !b.quietRemove) EE.toast(d.name+' wurde zerstört');
   checkEnd();
 }
+// V2.95: Kapitulation – ohne Stadtzentrum und ohne Bauern kann ein Volk aufgeben (du über das Menü, die KI von selbst).
+// Dann verschwindet alles, was dieses Volk in der Welt gebaut hat.
+function canSurrender(i){ return !G.over && !G.builds.some(b=>b.owner===i && b.kind==='tc' && !b.dead) && !G.units.some(u=>u.owner===i && u.kind==='worker' && !u.dead); }
+function surrender(i){ const p=G.players[i]; if(!p) return;
+  if(i===0) G.over=true; else p.out=true;
+  // Wie in Empire Earth 2: Das Land des Verlierers (auch erobertes) gehört dem, der ihn besiegt hat
+  const w=p.lastFoe, win=(w!=null && w!==i && G.players[w] && !G.players[w].out && !(w===0&&G.over)) ? w : null, ids=new Set();
+  for(const [id,o] of G.reg.owner) if(o===i) ids.add(id);
+  for(const b of G.builds) if(b.owner===i && !b.dead && !isWallPart(b) && b.kind!=='road'){ const id=regionAt(b.x,b.z); if(id>=0 && regOwner(id)<0) ids.add(id); }
+  for(const b of G.builds.slice()) if(b.owner===i && !b.dead){ b.quietRemove=true; destroyBuilding(b); }
+  for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true);
+  for(const id of ids){ if(win!=null) G.reg.owner.set(id,win); else G.reg.owner.delete(id); }
+  if(win===0 && ids.size) setTimeout(()=>EE.toast('🚩 '+ids.size+' '+(ids.size===1?'Gebiet gehört':'Gebiete gehören')+' jetzt dir'),1800);
+  if(i===0){ try{localStorage.removeItem(SAVE_KEY)}catch(e){} select([],null); drawPanel(); EE.toast('🏳 Du hast kapituliert – dein Volk verlässt das Land'); EE.sfx('error'); }
+  else { EE.toast('🏳 '+CN(p)+' '+cv(p,'kapituliert','kapitulieren')+' – alle Bauten verschwinden'); EE.sfx('fanfare',.6); checkEnd(); } }
+function surrenderTick(){ if(G.over) return;
+  if(!G.kapHint && canSurrender(0) && G.builds.some(b=>b.owner===0&&!b.dead)){ G.kapHint=1; EE.toast('🏳 Kein Stadtzentrum und keine Bauern mehr – im Menü ⚙ kannst du kapitulieren'); }
+  // KI ist hartnäckig: Sie gibt erst auf, wenn der letzte Bauer und der letzte Krieger tot sind und nur noch Gebäude stehen
+  for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(p.out) continue;
+    if(!G.units.some(u=>u.owner===i && !u.dead && (u.kind==='worker'||isSoldier(u))) && G.builds.some(b=>b.owner===i&&!b.dead)) surrender(i); } }
 function checkEnd(){
   // V2.33: Ein Volk ist erst besiegt, wenn sein Hauptgebäude UND alle Nebengebäude zerstört sind (Straßen und Mauern zählen nicht).
   // Das Spiel endet erst, wenn nur noch du und deine Verbündeten übrig sind – alle anderen Völker müssen vernichtet sein.
@@ -1325,6 +1348,11 @@ function action(a){
     if(b.queue.length>=999){ EE.toast('Warteschlange voll'); return; }
     if(!canPay(p,BOAT.cost)){ EE.toast('Nicht genug Holz'); EE.sfx('error'); return; }
     pay(p,BOAT.cost); b.queue.push('boat'); EE.vib(15); updateHUD(); drawPanel();
+  } else if(a.startsWith('jrest-')){ const j=a.slice(6), J=JOBS[j]; if(!J) return; G.jrest=G.jrest||{}; G.jrest[j]=!G.jrest[j]; EE.click();
+    const us=G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && u.kind==='worker' && u.job===j && !u.train);
+    if(G.jrest[j]){ for(const u of us){ if(u.carry && u.carry.amt>0){ G.players[0].res[u.carry.type]+=u.carry.amt; u.carry.amt=0; } const h=nearestOwnB(0,J.b,u)||G.selB; u.auto=false; if(h) cmdMove(u, h.x+(G.rand()-.5)*4, h.z+(h.size||3)*.5+1.5); else u.state='idle'; }
+      EE.toast('⏸ '+J.pl+' ruhen – „Weiter“ in der Hütte'); }
+    else { us.forEach(u=>{ u.auto=true; jobWork(u); }); EE.toast('▶ '+J.pl+' arbeiten wieder'); }
   } else if(a.startsWith('jsel-')){ const j=a.slice(5), us=G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && u.kind==='worker' && u.job===j);
     if(!us.length){ EE.toast('Noch keine '+JOBS[j].pl+' – bilde sie hier aus'); return; } select(us,null); EE.toast(us.length+' '+JOBS[j].pl+' ausgewählt');
   } else if(a.startsWith('t-')){ const k=a.slice(2), b=G.selB, c=unitCost(0,k);
@@ -4255,7 +4283,7 @@ function qPendTick(){ const p=G.players[0], done=[];
   if(G.jw){ const before=Object.keys(JOBS).map(j=>jobNow(j).tr); fillJobWants(); Object.keys(JOBS).forEach((j,i)=>{ const d=jobNow(j).tr-before[i]; if(d>0) done.push(d+' '+(d===1?JOBS[j].name:JOBS[j].pl)); }); }
   if(done.length){ EE.toast('⏳→✓ Vorgemerkt, jetzt gestartet: '+done.join(', ')); updateHUD(); if(G.selB) drawPanelSoon(); } }
 function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,pic,extra)=>({k, name, pic, cost:qCost(k), o:qOrd(b,k), inQ:qn(k), w:(b.pend&&b.pend[k])||0, m:'qo-'+k+'-m', p:'qo-'+k+'-p', pop:k!=='boat', ...extra});
-  if(b.kind==='tc') return [it('worker','Bauer',unitPic({owner:0,kind:'worker',sex:'m'})), it('ox','Ochse',OX_SVG)];
+  if(b.kind==='tc') return [it('worker','Bauer',unitPic({owner:0,kind:'worker',sex:'m'})), it('ox','Ochse','<img class="ic" src="ui/ic_ochse.png" alt="">')];
   if(b.kind==='barracks') return ['club','spear','bow'].map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1})));
   const out=[]; const j=JOB_OF_B[b.kind]; if(j){ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
   if(b.kind==='fisher' && boatDock(b)) out.push(it('boat','Floß','<img class="ic" src="ui/ic_einbaum.png" alt="">'));
@@ -4306,13 +4334,14 @@ function nearestFor(u, maxD){ let best=null, bd=maxD||70;
     const d=Math.hypot(r.x-u.x,r.z-u.z); if(d<bd){ bd=d; best=r; } } return best; }
 function canGatherQuiet(u,r){ const need=jobFor(r); return (u.job||null)===need; }
 // Spezialist an die Arbeit schicken (nach Ausbildung oder „Arbeit suchen“)
-function jobWork(u){ if(u.job==='forst'){ u.state='plant'; u.plantT=0; u.spot=null; return true; }
+const jobRest = j => !!(G.jrest && G.jrest[j]);
+function jobWork(u){ if(jobRest(u.job)) return false; if(u.job==='forst'){ u.state='plant'; u.plantT=0; u.spot=null; return true; }
   let r=nearestFor(u, 90);
   // V2.85: nichts in der Nähe – dann rund um die eigene Hütte suchen (Spezialisten gehen immer von selbst zu ihrer Arbeit)
   if(!r && u.home && !u.home.dead){ const h={x:u.home.x, z:u.home.z, job:u.job, owner:u.owner}; r=nearestFor(h, 160); }
   if(r){ cmdGather(u,r); return true; } return false; }
 // V2.85: Spezialisten (Holzfäller, Steinhauer …) machen nur ihre Arbeit und gehen von selbst wieder hin, wenn sie stehen
-function specialistTick(){ for(const u of G.units){ if(u.owner!==0||u.dead||u.kind!=='worker'||!u.job||u.train||u.inside||u.pros||u.waitDep||u.ageSt==='greis'||u.fetch||u.escort) continue;
+function specialistTick(){ for(const u of G.units){ if(u.owner!==0||u.dead||u.kind!=='worker'||!u.job||jobRest(u.job)||u.train||u.inside||u.pros||u.waitDep||u.ageSt==='greis'||u.fetch||u.escort) continue;
     if(u.state==='idle'||u.state==='wait'){ u.auto=true; u.hold=false; u.site=null; jobWork(u); } } }
 // Förster: Platz zum Pflanzen beim eigenen Försterhaus suchen
 function foresterSpot(b){
@@ -4705,8 +4734,6 @@ function updateHints(dt){ if(G.t<45 || G.offer) return; const me=G.players[0];
   else if(me.res.wood<40 && jobsN('holz')<2) msg='🪵 Holz wird knapp – bilde Holzfäller aus';
   else if(me.res.food<adultsOf(0)*1.5 && jobsN('jagd')<2) msg='🍖 Nahrung wird knapp – Jäger ausbilden oder Beeren sammeln';
   if(msg){ EE.toast(msg); G.hintT=G.t+120; G.idleT=0; } }
-// Bauen-Knopf: Baumenü ohne Auswahl – sind Bauern gewählt, bauen diese, sonst gehen die nächsten freien Bauern
-function openBuild(){ const ws=G.sel.filter(u=>u.owner===0 && u.kind==='worker' && !u.job && !u.dead); if(G.selBs){ for(const o of G.selBs) hlRoad(o,false); G.selBs=null; } select(ws,null); G.volk=false; G.buildMenu=true; G.bTab=tutTab()||G.bTab||'wohnen'; drawPanel(); }
 function openVolk(){ const tc=G.players[0].tc; if(!tc||tc.dead) return; G.sel=[]; G.selB=tc; G.volk=true; G.buildMenu=false; drawPanel(); }
 function volkPanel(){ G.volkSeen=true; const p=G.players[0], h0=Math.round(p.happy==null?60:p.happy), a=adultsOf(0);
   let h = `<button class="pclose sx" aria-label="Schließen">✕</button><div class="vwin"><div class="vhead"><img src="ui/${(G.era|0)?'ic_krone':'ic_haeuptling'}.png" alt=""><div><b>${(G.era|0)?'Dein Volk, Majestät':'Dein Stamm, Häuptling'}</b><small>${a} Erwachsene · ${happyTxt(h0)}</small></div>
@@ -5155,7 +5182,7 @@ function updatePiles(){ if(!G.piles || !G.piles.length) return;
 // V2.66: Tutorial – der Stammesälteste führt Schritt für Schritt. Das Baumenü wächst mit (wie bei Anno), jeder Schritt gibt eine kleine Belohnung.
 const tutHas = k => G.builds.some(b=>b.owner===0&&b.kind===k&&!b.dead);
 const tutDone = k => G.builds.some(b=>b.owner===0&&b.kind===k&&!b.dead&&b.built>=1);
-const BH='<img class="icl" src="ui/ic_bauen.png" alt=""> Bauen';   // V2.94: Bauen-Knopf unten links
+const BH='<img class="icl" src="ui/ic_bauer.png" alt=""> Bauern → <img class="icl" src="ui/ic_bauen.png" alt=""> Bauen';   // V2.95: Bauern-Symbol oben links → Bauen
 const TUT = [
   {say:'Willkommen, Häuptling! Ohne Holz geht nichts.', t:'Baue eine Holzfällerhütte', h:BH+' → Wirtschaft → Holzfäller', ok:()=>tutHas('lumber'), hi:'lumber', gift:{wood:30}},
   {say:'Gut! Jetzt brauchen wir Leute, die Bäume fällen.', t:'Bilde 3 Holzfäller aus', h:'Holzfällerhütte antippen → +1 / +5', ok:()=>jobsN('holz')>=3, wait:()=>tutDone('lumber'), gift:{food:40}},
@@ -5177,7 +5204,9 @@ const TUT_FREE = TUT_BASE;
 const tutLocked = k => G.tut!=null && (G.tut|0)<TUT.length && !tutOpen(k);
 const tutLockTxt = k => 'kommt bald';
 const tutHi = k => (G.tut|0)<TUT.length && TUT[G.tut|0] && TUT[G.tut|0].hi===k;
-function tutBuildHi(){ const bb=$('#bBuild'); if(!bb) return; const S=G.tut!=null && (G.tut|0)<TUT.length && TUT[G.tut|0]; bb.classList.toggle('tuthi', !!(S && S.hi && !tutHas(S.hi) && !G.buildMenu && !G.place)); }
+function tutBuildHi(){ const S=G.tut!=null && (G.tut|0)<TUT.length && TUT[G.tut|0], want=!!(S && S.hi && !tutHas(S.hi) && !G.buildMenu && !G.place), hasW=G.sel.some(u=>u.owner===0&&u.kind==='worker'&&!u.job);
+  const kb=document.querySelector('#kinds .kb[data-k="worker"]'); if(kb) kb.classList.toggle('tuthi', want && !hasW);
+  const bm=document.querySelector('#panel [data-a="bmenu"]'); if(bm) bm.classList.toggle('tuthi', want && hasW); }
 function tutOff(){ G.tut=TUT.length; updateTut(); drawPanelSoon(); }
 function updateTut(){ tutBuildHi(); if(G.tut==null || G.tut>=TUT.length) { const e=$('#tut'); if(e) e.remove(); return; }
   if(G.tutH0==null) G.tutH0=G.builds.filter(b=>b.owner===0&&b.kind==='house'&&!b.dead).length;
@@ -5226,7 +5255,7 @@ function update(dt){
   updateBoats(dt);
   G.tutT=(G.tutT||0)-dt; if(G.tutT<0){ G.tutT=.25; updateTut(); }
   if(!G.tutNote && G.tut===0 && G.t>4){ G.tutNote=1; EE.toast('💡 Das Tutorial kannst du jederzeit ausschalten: „Ausschalten“ oder Einstellungen → Tutorial'); }
-  G.nbT=(G.nbT||0)-dt; if(G.nbT<0){ G.nbT=2; updateNeedB(); }
+  G.nbT=(G.nbT||0)-dt; if(G.nbT<0){ G.nbT=2; updateNeedB(); surrenderTick(); }
   G.mineT=(G.mineT||0)-dt; if(G.mineT<0){ G.mineT=2; for(const b of G.builds) if((b.kind==='quarry'||b.kind==='goldmine') && b.built>=1 && !b.dead && !b.mineR) mineRes(b); updateRespawn(); updateHappy(2); qPendTick(); specialistTick(); }   // V2.74: kein automatisches Nachbilden mehr – nur was du bestätigst
   G.pileT=(G.pileT||0)-dt; if(G.pileT<0){ G.pileT=1.5; updatePiles(); }
   G.trT=(G.trT||0)-dt; if(G.trT<0){ G.trT=1; for(const u of G.units) if(u.train && !u.dead && u.state!=='train'){ if(!u.train.b||u.train.b.dead) u.train=null; else if(u.state==='idle'){ u.state='train'; moveTo(u,u.train.b.x,u.train.b.z); } } }
@@ -5436,7 +5465,7 @@ function dynResOld(fps){
   if(sc<.75 && G.renderer.shadowMap.enabled && G.gfx<2){ G.renderer.shadowMap.enabled=false; G.noShadowDyn=true; G.scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); }); }
 }
 function fpsTick(now){ fpsN++; if(now-fpsT>=500){ dynRes(fpsN*1000/Math.max(1,now-fpsT)); const el=document.getElementById('fps'); if(el){ const on=!!(EE.S.fps|0); el.classList.toggle('hidden',!on); if(on){ G.fpsTxt=Math.round(fpsN*1000/(now-fpsT))+' FPS'; el.textContent=G.fpsTxt;   // V2.94: unten rechts, über dem Fenster falls offen
-      const P=document.getElementById('panel'), pr=P&&!P.classList.contains('hidden')&&P.offsetParent?P.getBoundingClientRect():null; el.style.bottom=(pr&&pr.height>2?Math.round(innerHeight-pr.top+6):6)+'px'; } } fpsN=0; fpsT=now; } }
+      const P=document.getElementById('panel'), pr=P&&!P.classList.contains('hidden')&&P.offsetParent?P.getBoundingClientRect():null; const bt=pr&&pr.height>2?Math.round(innerHeight-pr.top+6):6; el.style.bottom=bt+'px'; el.style.visibility=(innerHeight-bt-24<120)?'hidden':''; } } fpsN=0; fpsT=now; } }
 function camResetStep(dt){
   const S=G.camS, n=$('#needle');
   // Zurück zur Achse der Weltkarte: Norden oben, wie auf der Minikarte
@@ -6046,7 +6075,7 @@ function boxSelect(x0,y0,x1,y1){
   select(us,null); if(us.length) EE.click();
 }
 function select(us,b){
-  us = us.filter(u=>!u.inside); G.buildMenu=false; G.volk=false;
+  us = us.filter(u=>!u.inside); G.buildMenu=false; G.volk=false; G.selAll=false;
   for(const u of G.sel) u.ring.visible=false;
   if(G.selB){ G.selB.ring.visible=false; hlRoad(G.selB,false); }
   if(G.selBs){ for(const o of G.selBs){ if(o.ring) o.ring.visible=false; hlRoad(o,false); } G.selBs=null; }
@@ -6179,7 +6208,7 @@ function undoPlace(){ const pl=G.place; if(!pl || !pl.line) return; EE.click();
 function startWall(kind){
   kind = kind||'wall';
   const g = groundAtNDC(0,-.1) || {x:G.camS.x, z:G.camS.z};
-  G.place = {kind, line:true, ax:g.x, az:g.z, bx:g.x+4, bz:g.z, gate:false, ghosts:[], cells:[], ok:false, workers:G.sel.filter(u=>u.owner===0)};
+  G.place = {kind, line:true, ax:g.x, az:g.z, bx:g.x+4, bz:g.z, gate:false, ghosts:[], cells:[], ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll};
   $('#pTxt').textContent='Mit dem Finger eine Linie ziehen';
   $('#pGate').classList.toggle('hidden', kind!=='wall'); $('#pGate').classList.remove('on');
   $('#placebar').classList.remove('hidden');
@@ -6283,6 +6312,7 @@ function confirmWall(){
   p.res.wood -= pl.cost;
   const id = WALL_ID++, ang = pl.ang||0, segs=[];
   for(const c of pl.cells){ if(!c.ok) continue; segs.push(addWall(0, c, c.ang!=null?c.ang:ang, id, pl.kind==='road')); }
+  if(pl.all && segs.length) pl.workers=nearIn(pl.workers,segs[0].x,segs[0].z,Math.min(4,Math.max(1,Math.ceil(segs.length/4))));
   const auto=!pl.workers.length; if(auto && segs.length) pl.workers=nearFree(segs[0].x,segs[0].z,Math.min(4,Math.max(1,Math.ceil(segs.length/4))));
   const ws = pl.workers;
   ws.forEach((u,i)=>{ const seg = segs[Math.floor(i*segs.length/Math.max(1,ws.length))]; if(seg) cmdBuild(u,seg); });
@@ -6692,7 +6722,7 @@ function startPlace(kind){
   const pad = new T.Mesh(new T.PlaneGeometry(BUILD[kind].size,BUILD[kind].size), new T.MeshBasicMaterial({color:0x44ff66, transparent:true, opacity:.4, depthWrite:false}));
   pad.rotation.x=-Math.PI/2; G.scene.add(ghost); G.scene.add(pad);
   const g = groundAtNDC(0,-.1) || {x:G.camS.x, z:G.camS.z};
-  G.place = {kind, ghost, pad, x:g.x, z:g.z, ok:false, workers:G.sel.filter(u=>u.owner===0)}; $('#pUndo').classList.add('hidden');
+  G.place = {kind, ghost, pad, x:g.x, z:g.z, ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll}; $('#pUndo').classList.add('hidden');
   $('#placebar').classList.remove('hidden');
   drawPanel();
 }
@@ -6725,6 +6755,7 @@ function confirmPlace(){
   const pl=G.place, p=G.players[0];
   if(!pl.ok){ EE.toast(pl.why || 'Hier kann nicht gebaut werden'); EE.sfx('error'); return; }
   if(!canPay(p,bcost(0,pl.kind))){ EE.toast(BUILD[pl.kind].name+': '+missingTxt(p,bcost(0,pl.kind))); EE.sfx('error'); EE.vib(30); return; }
+  if(pl.all) pl.workers=nearIn(pl.workers,pl.x,pl.z,pl.kind==='tc'?4:2);   // alle freien Bauern gewählt: nur die nächsten gehen
   const auto=!pl.workers.length; if(auto) pl.workers=nearFree(pl.x,pl.z,pl.kind==='tc'?4:2);
   pay(p,bcost(0,pl.kind));
   const b = addBuilding(pl.kind,0,pl.x,pl.z,false);
@@ -6736,6 +6767,7 @@ function confirmPlace(){
 }
 // V2.94: die nächsten freien Bauern (ohne Beruf, nicht beschäftigt) gehen bauen
 function nearFree(x,z,n){ return freeFarmers(0).filter(u=>u.state==='idle'||u.state==='gather'||u.state==='explore').sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,n); }
+function nearIn(ws,x,z,n){ return ws.slice().sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,n); }
 function autoBuildMsg(b,n){ if(n) EE.toast('🔨 '+n+' '+(n===1?'Bauer geht':'Bauern gehen')+' bauen: '+BUILD[b.kind].name); else { b.needB=true; EE.toast('⏳ '+BUILD[b.kind].name+': Wartet auf freie Bauern'); } }
 // Baustellen ohne Bauern: sobald ein Bauer frei ist, geht er hin
 function updateNeedB(){ for(const b of G.builds){ if(!b.needB) continue; if(b.dead || b.built>=1 || b.owner!==0){ b.needB=false; continue; }
