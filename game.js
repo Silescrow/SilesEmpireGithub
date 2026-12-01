@@ -6333,9 +6333,10 @@ function roadLightPlan(b){
   if(!b || b.kind!=='road') return [];
   const net=wallNet(b).flat().filter(o=>o.kind==='road' && o.built>=1 && !o.dead);
   const have=G.builds.filter(o=>o.kind==='torch' && !o.dead && o.owner===b.owner).map(o=>[o.x,o.z]);
-  const out=[]; let pn=null;   // V2.90: nur auf EINER Seite des Weges, mit Abstand
+  const out=[]; let pn=null, n=0;   // V2.90: nur auf EINER Seite des Weges · V2.93: alle 3 Kacheln
   for(const r of net){
-    if(have.some(([x,z])=>Math.hypot(x-r.x,z-r.z)<LIGHT_GAP*.8) || out.some(o=>Math.hypot(o.x-r.x,o.z-r.z)<LIGHT_GAP)) continue;
+    if((n++)%TORCH_EVERY) continue;
+    if(have.some(([x,z])=>Math.hypot(x-r.x,z-r.z)<1.5) || out.some(o=>Math.hypot(o.x-r.x,o.z-r.z)<1.5)) continue;
     const a=r.seg.ang||0, nx=-Math.sin(a), nz=Math.cos(a);
     const s = pn ? (nx*pn[0]+nz*pn[1]>=0 ? 1 : -1) : 1; pn=[nx*s, nz*s];
     { const x=r.x+nx*s*.9, z=r.z+nz*s*.9, k=cellIdx(x,z);   // direkt am Wegrand (Weg ist 1,5 m breit)
@@ -6343,12 +6344,14 @@ function roadLightPlan(b){
       out.push({x,z}); } }
   return out;
 }
-// V2.91: Wege bekommen beim Bau gleich ihre Beleuchtung – jede zweite Kachel eine Fackel, immer auf derselben Seite (gehört zum Weg, kostet nichts extra)
+// V2.93: Abstand der Fackeln: alle 3 Kacheln eine (vorher jede zweite)
+const TORCH_EVERY = 3;
+// V2.91: Wege bekommen beim Bau gleich ihre Beleuchtung – jede dritte Kachel eine Fackel, immer auf derselben Seite (gehört zum Weg, kostet nichts extra)
 function roadAutoLights(b){
   const pieces=G.builds.filter(o=>o.kind==='road' && o.wallId===b.wallId && !o.dead && o.seg);
   const have=G.builds.filter(o=>o.kind==='torch' && !o.dead).map(o=>[o.x,o.z]); let pn=null;
   pieces.forEach((r,i)=>{ const a=r.seg.ang||0, nx=-Math.sin(a), nz=Math.cos(a), s=pn ? (nx*pn[0]+nz*pn[1]>=0?1:-1) : 1; pn=[nx*s,nz*s];
-    if(i%2) return; const x=r.x+nx*s*.9, z=r.z+nz*s*.9, k=cellIdx(x,z);
+    if(i%TORCH_EVERY) return; const x=r.x+nx*s*.9, z=r.z+nz*s*.9, k=cellIdx(x,z);
     if(k<0 || G.grid[k] || getH(x,z)<WATER_Y+.2 || have.some(([hx,hz])=>Math.hypot(hx-x,hz-z)<1.5)) return;
     const q=G.quiet; G.quiet=1; const t=addBuilding('torch', b.owner, x, z, true); G.quiet=q; have.push([t.x,t.z]); }); }
 function buildRoadLights(b){
@@ -6721,5 +6724,5 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
