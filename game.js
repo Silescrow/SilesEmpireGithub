@@ -380,7 +380,18 @@ function buildUI(){
   $('#bFollowOff').onclick = () => stopFollow();
   initTP();
   $('#bNorth').onclick = () => { EE.click(); G.camReset = true; };
-  $('#bHome').onclick = () => { EE.click(); const tc=G.players[0].tc; if(tc){ centerCamOn(tc.x,tc.z); } };
+  $('#bHome').onclick = () => { EE.click(); const tc=nextHomeTC(); if(tc){ centerCamOn(tc.x,tc.z); } };
+  /* V3.14: Haus-Symbol mehrmals drücken → reihum zum nächsten eigenen Hauptgebäude (erstes Drücken nach Pause: immer das erste) */
+  function nextHomeTC(){
+    const main=G.players[0].tc, L=G.builds.filter(b=>b.owner===0 && b.kind==='tc' && b.built>=1 && !(b.hp<=0));
+    if(main && L.includes(main)){ L.splice(L.indexOf(main),1); L.unshift(main); }
+    if(!L.length) return main;
+    const now=performance.now();
+    if(!G.homeT || now-G.homeT>8000 || !L.includes(G.homeB)) G.homeB=L[0];
+    else G.homeB=L[(L.indexOf(G.homeB)+1)%L.length];
+    G.homeT=now; return G.homeB;
+  }
+  window.__nextHomeTC=nextHomeTC;
   $('#pOk').onclick = confirmPlace;
   $('#pGate').onclick = ()=>{ if(G.place&&G.place.kind==='wall'){ G.place.gate=!G.place.gate; $('#pGate').classList.toggle('on',G.place.gate); EE.click(); } };
   $('#pNo').onclick = cancelPlace;
@@ -927,10 +938,13 @@ function updateArrows(dt){
     if(a.k>=1){ G.scene.remove(a.g); arrows.splice(i,1); if(alive(a.t)) damage(a.t, a.dmg, a.src); }
   }
 }
+/* V3.14: Fernkämpfer auf der Höhe schießen weiter (bis +3) */
+function hiR(u,t){ if(!UNIT[u.kind]||!UNIT[u.kind].ranged||t.x==null) return 0; return clamp((getH(u.x,u.z)-getH(t.x,t.z)-1.5)*.15,0,3); }
 function damage(t, dmg, src){
   if(t.boat){ boatHit(t, dmg, src); return; }
   if(t.deer){ animalHit(t, dmg, src); return; }
   if(t.inside && t.inside.kind==='tower' && alive(t.inside)){ t=t.inside; dmg*=.35; }
+  if(src && src.x!=null && t.x!=null){ const dh=getH(src.x,src.z)-getH(t.x,t.z); if(dh>2) dmg*=1+Math.min(.3,(dh-2)*.025); else if(dh<-2) dmg*=Math.max(.8,1+(dh+2)*.015); }   /* V3.14: Höhenvorteil wie EE2 – von oben mehr Schaden, bergauf weniger */
   if(t.owner===0 || (src && src.owner===0)) G.fightT=G.t;   // Kampf mit uns: Kriegsmusik
   if(src && src.owner!=null && t.owner!=null && src.owner!==t.owner && G.players[t.owner]) G.players[t.owner].lastFoe=src.owner;
   if(!t.size) bloodFx(t.x,t.z,5+(G.rand()*4|0), G.rand()<.35?.35:0);
@@ -2236,7 +2250,9 @@ function updateCam(){
   const pitch = lerp(.95, 1.38, far) - near*near*.32;
   const y = Math.max(getH(s.x,s.z), WATER_Y);
   const hd = Math.cos(pitch)*s.dist, yaw = s.yaw*(1-far);
-  G.cam.position.set(s.x+Math.sin(yaw)*hd, y+Math.sin(pitch)*s.dist, s.z+Math.cos(yaw)*hd);
+  { const cx=s.x+Math.sin(yaw)*hd, cz=s.z+Math.cos(yaw)*hd; let cyy=y+Math.sin(pitch)*s.dist;
+    for(let i=1;i<=4;i++){ const f=i/4; cyy=Math.max(cyy, getH(lerp(s.x,cx,f),lerp(s.z,cz,f))+2.5*f+.5); }   /* V3.14: Kamera nie im Berg */
+    G.cam.position.set(cx, cyy, cz); }
   G.cam.far = s.dist*4+200; G.cam.near = clamp(s.dist*.02,.5,40); G.cam.updateProjectionMatrix();
   G.cam.lookAt(s.x, y, s.z);
   const fv = G.gfx===0 ? .7 : 1; G.scene.fog.near = (s.dist*1.6+20)*fv; G.scene.fog.far = (s.dist*4+120)*fv;
@@ -2329,18 +2345,18 @@ function rawH(x,z){
   let h = WATER_Y + (m-.5)*3.2;
   if(m>.5){
     const land = clamp((m-.5)*4,0,1);
-    h += land*(fbm(x*.05+50, z*.05+50, H_SEED)*1.8 + (fbm(x*.15,z*.15,H_SEED+7)-.5)*.6);
+    h += land*(fbm(x*.05+50, z*.05+50, H_SEED)*2.8 + (fbm(x*.15,z*.15,H_SEED+7)-.5)*.9);   // V3.14: welliger
     // sanfte Hügellandschaft im Flachland
-    const hl = fbm(x*.011+9, z*.011+9, H_SEED+31); h += land*hl*hl*2.4;
+    const hl = fbm(x*.011+9, z*.011+9, H_SEED+31), hl2 = fbm(x*.028+4, z*.028+4, H_SEED+33); h += land*(hl*hl*11 + hl2*hl2*4.5);   // V3.14: überall Hügel statt platt
     // Gebirge: Grate, Gipfel und Täler (geriffeltes Rauschen) statt runder Buckel
     const mt = mountainAt(lon,lat);
-    if(mt>0){ const rg = ridged(x*.045, z*.045, H_SEED+21), rg2 = fbm(x*.11+3, z*.11+3, H_SEED+41);
-      const m2 = Math.min(mt, 1.2) + Math.max(0, mt-1.2)*.55, mm = clamp(mt*1.5,0,1);
+    if(mt>0){ const rg = ridged(x*.026, z*.026, H_SEED+21), rg2 = fbm(x*.07+3, z*.07+3, H_SEED+41);   // V3.14: breitere Massive, sanftere Hänge
+      const e0 = clamp(mt*2.2,0,1), m2 = (Math.min(mt, 1.2) + Math.max(0, mt-1.2)*.55)*e0*e0*(3-2*e0), mm = clamp(mt*1.5,0,1);   // V3.14: weicher Anstieg am Gebirgsrand (keine Wand)
       // breite Massive mit abgerundeten Graten (keine Nadelspitzen): Grat weich geglättet, dazu sanfte Hänge
       const ridge = rg*rg*(3-2*rg);
-      h += land*(m2*2.4 + mm*ridge*m2*13 + mm*(rg2-.5)*m2*2.2); }
+      h += land*(m2*5 + mm*ridge*m2*19 + mm*(rg2-.5)*m2*4); }   // V3.14: Gebirge deutlich höher (Gipfel über der Schneegrenze)
     // berühmte Gipfel an ihrem echten Ort (Höhe in Spiel-Metern, Radius in Grad)
-    for(const p of PEAKS){ const dl=(lon-p[0])*Math.cos(lat*Math.PI/180), dd=Math.hypot(dl, lat-p[1]); if(dd<p[3]*2.2){ const q=dd/p[3], f=Math.exp(-q*q*2.2); h = Math.max(h, WATER_Y + p[2]*f*(.9+.1*fbm(x*.08,z*.08,H_SEED+5)) ); } }
+    for(const p of PEAKS){ const dl=(lon-p[0])*Math.cos(lat*Math.PI/180), dd=Math.hypot(dl, lat-p[1]); if(dd<p[3]*2.2){ const q=dd/p[3], f=Math.exp(-q*q*2.2); h = Math.max(h, WATER_Y + p[2]*1.8*f*(.9+.1*fbm(x*.08,z*.08,H_SEED+5)) ); } }
     const ds = desertAt(lon,lat);
     if(ds>0) h += ds*land*Math.sin(x*.9+Math.sin(z*.35)*2)*.12;   // Dünen
   }
@@ -2388,7 +2404,7 @@ function ensureTile(ti,tj){
     const gi=gi0+ci, gj=gj0+cj, x=x0+ci+.5, z=z0+cj+.5, hh=tileH(t,x,z);
     const edge = gi<2||gj<2||gi>NX-3||gj>NZ-3;
     const steep = Math.abs(tileH(t,x+.5,z)-tileH(t,x-.5,z))+Math.abs(tileH(t,x,z+.5)-tileH(t,x,z-.5)) > 1.8;
-    const high = hh > WATER_Y+6.5 && !G.bases.some(b=>Math.abs(b.x-x)<40 && Math.abs(b.z-z)<40);   // Hochland um eine Startstadt bleibt begehbar   // Hochgebirge: nicht begehbar, nur am Fuß des Bergs kann man laufen und bauen
+    const high = hh > WATER_Y+snowLineAt(x,z)+1.5 && !G.bases.some(b=>Math.abs(b.x-x)<40 && Math.abs(b.z-z)<40);   /* V3.14: Berge bis unter die Schneegipfel begehbar und bebaubar (später Burg auf dem Berg) – nur Felswände (steep) und Gipfel sperren */   // Hochland um eine Startstadt bleibt begehbar   // Hochgebirge: nicht begehbar, nur am Fuß des Bergs kann man laufen und bauen
     if(hh<WATER_Y+.15 || edge || steep || high) G.grid[gj*NX+gi]=1;
   }
   return t;
@@ -4141,7 +4157,7 @@ function addDecorChunk(x0,z0,CH,R){
   const fcols=[0xfff1a8,0xff9fc4,0xb9a3ff,0xffffff,0xffd36b]; let gi=0, si=0, pi=0;
   for(let k=0;k<nT*2 && gi<nT;k++){
     const x=x0+R()*CH, z=z0+R()*CH, h=getH(x,z);
-    if(h<WATER_Y+.35 || h>WATER_Y+13) continue;
+    if(h<WATER_Y+.35 || h>WATER_Y+18) continue;
     const lon=toLon(x), lat=toLat(z), ds=desertAt(lon,lat), cold=coldAt(lat); if(cold>.75) continue;
     if(G.bases.some(b=>Math.hypot(b.x-x,b.z-z)<6)) continue;
     if(ds>.5 && R()<.75) continue;
@@ -4566,8 +4582,8 @@ function updateWorker(u,dt){
           if(!nx && t && t.size){ let bd=30; for(const b of G.builds){ if(b.dead||b.kind==='road'||!hostile(u.owner,b.owner)) continue; const dd=Math.hypot(b.x-u.x,b.z-u.z); if(dd<bd){ bd=dd; nx=b; } } } }
         if(nx){ u.target=nx; u.repath=0; } else u.state='idle'; break; }
       const U=UNIT[u.kind], d=Math.hypot(t.x-u.x,t.z-u.z)-(t.size?t.size*.5+.2:.35);
-      if(u.pin && d>U.range+.3){ u.target=null; u.state='idle'; break; }
-      if(d<=U.range || (t.size && u.pathEnd && (!u.path||u.pi>=u.path.length) && d<=U.range+2.2)){ u.path=null; u.working=true; u.face=Math.atan2(t.x-u.x,t.z-u.z); u.cd-=dt; if(u.cd<=0){ u.cd=U.cd; hit(u,t); } }
+      if(u.pin && d>U.range+hiR(u,t)+.3){ u.target=null; u.state='idle'; break; }
+      if(d<=U.range+hiR(u,t) || (t.size && u.pathEnd && (!u.path||u.pi>=u.path.length) && d<=U.range+2.2)){ u.path=null; u.working=true; u.face=Math.atan2(t.x-u.x,t.z-u.z); u.cd-=dt; if(u.cd<=0){ u.cd=U.cd; hit(u,t); } }
       else { u.repath-=dt; if(u.repath<=0 || !u.path || u.pi>=u.path.length){ u.repath=.7; moveTo(u,t.x,t.z); } followPath(u,dt); }
       break; }
     case 'explore':   // Erkunden: quer durch die Welt, immer weiter in eine Richtung, an Küsten und Bergen abbiegen
@@ -5969,7 +5985,7 @@ function pcKey(e){
     const map={f:'worker'}; if(map[k] && pcPanel(map[k])){ e.preventDefault(); return; }
   }
   switch(k){
-    case 'h': if(G.players[0].tc){ G.camS.x=G.players[0].tc.x; G.camS.z=G.players[0].tc.z; select([],G.players[0].tc); } break;
+    case 'h': { const tc=(window.__nextHomeTC||(()=>G.players[0].tc))(); if(tc){ G.camS.x=tc.x; G.camS.z=tc.z; select([],tc); } } break;
     case '.': selectIdle(); break;
     case ' ': e.preventDefault(); { const u=G.sel[0]||G.selB; if(u){ G.camS.x=u.x; G.camS.z=u.z; } } break;
     case 'm': openBigMap(); break;
