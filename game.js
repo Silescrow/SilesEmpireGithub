@@ -3824,7 +3824,7 @@ function animateTorch(b, dt){
     pm.rotation.x=-Math.PI/2; pm.position.y=.3; pm.scale.set(5.5,5.5,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
   if(m.pool){ m.pool.visible = nk>.05; m.pool.material.opacity = nk*(1-.45*(G.snowAcc||0))*(.55+Math.sin(G.t*13+b.x)*.03+Math.sin(G.t*4.1+b.z)*.02); }   // V2.99: nur ein Schimmer, auf Schnee noch schwächer
   // V2.95: am Tag nur ein kleiner, schwacher Schein (vorher große weiße Leuchtkugeln), nachts wärmer und weiter
-  fx.glow.scale.setScalar(1.4+nk*.8); fx.glow.material.opacity *= (.25+.15*nk);
+  fx.glow.scale.setScalar(1.9+nk*1.1); fx.glow.material.opacity *= (.3+.35*nk);   // V3.02: Fackelspitze leuchtet nachts sichtbar (warm-orange, keine weiße Kugel)
 }
 // kleiner Fellwimpel in der Volksfarbe (Steinzeit)
 function teamHideTex(color){ const key='H'+color; if(civTexCache[key]) return civTexCache[key];
