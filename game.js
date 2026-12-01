@@ -1986,17 +1986,17 @@ function allyRequests(p, soldiers, tc, threat){
   const d=G.dip[p.id]; if(G.offer) return;
   // V2.43: einmal fragen, dann warten (eigener Zeitgeber – vorher wurde er sofort zurückgesetzt und die Frage kam endlos)
   if(!threat) p.sosN=0;
-  if(threat && G.t>=(p.askHelpT||0)){ p.askHelpT=G.t+120; p.sosN=(p.sosN||0)+1;
+  if(threat && G.t>=(p.askHelpT||0) && G.t>=(G.askAnyT||0)){ p.askHelpT=G.t+420; G.askAnyT=G.t+240; p.sosN=(p.sosN||0)+1;   /* V3.17: seltener fragen – je Verbündetem höchstens alle 7 min, alle zusammen höchstens alle 4 min */
     // V2.56: beim zweiten Hilferuf bietet der Verbündete seine wichtigsten Rohstoffe als Dank
     let pay=null; if(p.sosN>=2){ const r=['food','wood','gold'].sort((a,b)=>(p.res[b]||0)*RES_VAL[b]-(p.res[a]||0)*RES_VAL[a])[0], a=Math.min(500, Math.floor((p.res[r]||0)*.35/25)*25); if(a>=50) pay={r,a}; }
     const sad=()=>{ d.letDown=(d.letDown||0)+1; d.mood=Math.max(-100,d.mood-8);
       tripMsg(NM(p)+': „Schade. Wir haben gerade richtige Probleme. Ich hoffe, ihr könnt uns nächstes Mal helfen.“');
       if(d.letDown>=3 && d.mood<10){ d.letDown=0; setDip(p.id,'neutral',true); tripMsg(NM(p)+': „Auf euch ist kein Verlass – wir kündigen das Bündnis.“'); EE.sfx('error',.7); } };
     showAsk(p.id, pay ? `${CN(p)}: „Bitte helft uns! Wir geben euch ${pay.a} ${RES_DE[pay.r]}, wenn ihr kommt.“` : `${CN(p)} ${cv(p,'wird','werden')} angegriffen! Schickst du Krieger?`, '⚔ Krieger schicken',
-      ()=>{ const n=sendMyArmy(threat); p.askHelpT=G.t+(n?240:120);
+      ()=>{ const n=sendMyArmy(threat); p.askHelpT=G.t+(n?600:420);
         if(n){ d.mood=Math.min(100,d.mood+15); d.letDown=Math.max(0,(d.letDown||0)-1); if(pay) p.helpPay={...pay, x:threat.x, z:threat.z, until:G.t+240}; EE.toast(n+' Krieger ziehen '+cn(p,1)+' zu Hilfe'+(pay?' – Lohn: '+pay.a+' '+RES_DE[pay.r]:'')); }
         else { EE.toast('Du hast keine Krieger – bilde welche in der Kriegerhütte aus'); sad(); } },
-      ()=>{ p.askHelpT=G.t+180; sad(); });
+      ()=>{ p.askHelpT=G.t+480; sad(); });
     return; }
   if(p.helpPay){ const H=p.helpPay; if(G.t>H.until) p.helpPay=null;
     else if(G.units.some(u=>u.owner===0 && isSoldier(u) && !u.dead && Math.hypot(u.x-H.x,u.z-H.z)<25)){ p.helpPay=null; const a=Math.min(H.a, Math.floor(p.res[H.r]||0));
