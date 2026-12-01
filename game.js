@@ -682,7 +682,7 @@ function unitPic(u){
   const ks = u.kind==='worker' ? (u.sex==='f'?'f':'m') : u.kind;
   if(UNIT[u.kind] && u.kind!=='kid' && G && G.renderer){
     const col=COLORS[u.owner];
-    const src = thumb('u:'+ks+':'+u.owner, ()=>{ if(u.kind==='worker'){ G.nextSex=ks; return makeWorker(col); } return makeSoldier(u.kind, col); }, false);
+    const src = thumb('u2:'+ks+':'+u.owner, ()=>{ if(u.kind==='worker'){ G.nextSex=ks; return makeWorker(col); } const g=makeSoldier(u.kind, col); if(u.kind==='bow' && g.weapon) setBowSlot(g,true); return g; }, false);   /* V3.23: Bogenschütze im Bild mit Bogen in der Hand (auf dem Rücken sah man ihn nicht) */
     if(src) return img(src);
   }
   return unitPicSVG(u);
