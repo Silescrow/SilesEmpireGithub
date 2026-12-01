@@ -5301,7 +5301,7 @@ function wxParticles(){
   w.N=N; w.seed=[]; for(let i=0;i<N;i++) w.seed.push([G.rand(),G.rand(),G.rand(),G.rand()*6.28]);
 }
 // ===== Tag- und Nachtwechsel (V2.31): ein Tag dauert 12 Minuten – 9 Min. hell (6–20 Uhr), 3 Min. Nacht (20–6 Uhr) =====
-const DAY_LEN=720, DAY_PART=540;
+const DAY_LEN=720, DAY_PART=620;   // V2.92 (bleibt länger hell, Dämmerung kürzer): Tag länger (gut 10 Min. hell, knapp 2 Min. Nacht) – ein ganzer Tag bleibt 12 Min., das Spieltempo ändert sich nicht
 const DN_DAY = { sun:2.1, hemi:1.1, sky:new T.Color(0x9fd3ff), lum:1, night:0, dusk:0 };
 const C_SUN=new T.Color(0xfff1d6), C_DUSK=new T.Color(0xff9a55), C_MOON=new T.Color(0x9db4ff),
   SKY_N=new T.Color(0x0c1730), SKY_D=new T.Color(0xf2a070), H_DAY=new T.Color(0xdff2ff), H_NIGHT=new T.Color(0x4a5f96), G_DAY=new T.Color(0x5a6b3a), G_NIGHT=new T.Color(0x1d2233),
@@ -5316,7 +5316,7 @@ function updateDayNight(){
   const h = on ? dayHour() : 13; D.h=h;
   const hh = h<6 ? h+24 : h;                                 // 6..30
   const e = hh<20 ? Math.sin(Math.PI*(hh-6)/14) : -Math.sin(Math.PI*(hh-20)/10)*.6;   // Sonnenhöhe −0,6 … 1
-  const day = sstep(-.14,.3,e), dusk = sstep(-.22,0,e)*(1-sstep(.06,.42,e));
+  const day = sstep(-.14,.16,e), dusk = sstep(-.22,0,e)*(1-sstep(.06,.42,e));
   D.night=1-day; D.dusk=dusk; D.lum=.25+.75*day;
   // Lichtrichtung: Sonne wandert von Ost nach West, nachts der Mond (flach gehalten, damit Schatten nicht endlos werden)
   const sunUp = e>-.05, az = sunUp ? Math.PI*((hh-6)/14) : Math.PI*((hh-20)/10);
