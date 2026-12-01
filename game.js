@@ -3793,7 +3793,7 @@ let TPOOL_TEX=null;
    Weiter entfernte Fackeln zeigen nur ihre Flamme. Feste Anzahl Lichter (kein Neu-Übersetzen der Shader beim Kamerafahren). */
 const TL_N = 8, TL_I = 18, TL_R = 10;   // V2.99: deutlich schwächer (auf dem Handy war es zu hell)
 function torchLights(dt){
-  const hi=(G.gfx|0)>=2, nk=G.dn?G.dn.night:0;
+  const hi=false, nk=G.dn?G.dn.night:0;   // V3.01: echte Lichter aus – überall nur der kleine Lichtkreis (Wunsch: einfach)
   const n=(G.gfx|0)>=3?TL_N:5;   // Hoch: 5 echte Lichter, Ultra: 8 (Leistung auf dem Handy)
   if(G.tl && (!hi || G.tl.length!==n)){ for(const l of G.tl) G.scene.remove(l); G.tl=null; }
   if(!hi) return;
@@ -3811,7 +3811,7 @@ function makeTorch(){
   const g = new T.Group();
   // V2.91: Steinzeit-Fackel – Holzstab mit umwickeltem Kopf, leicht schräg in den Boden gesteckt
   if(MODELS.torchSt){ const m=modelByHeight('torchSt', TORCH_H); m.rotation.z=.06; g.add(m); } else if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
-  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.26); if(fx.glow) fx.glow.material.color.setHex(0xff9a40);   // V3.00: Schein orange statt weiß fx.position.y=TORCH_H-.06; if(MODELS.torchSt) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
+  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.26); if(fx.glow) fx.glow.material.color.setHex(0xff9a40); /* V3.00: Schein orange statt weiß */ fx.position.y=TORCH_H-.06; if(MODELS.torchSt) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
   return g;
 }
 function animateTorch(b, dt){
@@ -3820,9 +3820,9 @@ function animateTorch(b, dt){
   animateFire(fx, G.t+b.x*1.7+b.z, dt);
   const nk = G.dn ? G.dn.night : 0;
   // V2.98: Fackeln leuchten nur ihre Umgebung an (kleinerer, schwächerer Lichtkreis – vorher überstrahlten sich die Kreise gegenseitig)
-  if(nk>.05 && !m.pool && (G.gfx|0)<2){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:TPOOL_TEX||(TPOOL_TEX=radialTex('rgba(255,150,60,.6)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
-    pm.rotation.x=-Math.PI/2; pm.position.y=.3; pm.scale.set(5,5,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
-  if(m.pool){ m.pool.visible = nk>.05 && (G.gfx|0)<2; m.pool.material.opacity = nk*(1-.6*(G.snowAcc||0))*(.16+Math.sin(G.t*13+b.x)*.02+Math.sin(G.t*4.1+b.z)*.015); }   // V2.99: nur ein Schimmer, auf Schnee noch schwächer
+  if(nk>.05 && !m.pool){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:TPOOL_TEX||(TPOOL_TEX=radialTex('rgba(255,150,60,.6)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
+    pm.rotation.x=-Math.PI/2; pm.position.y=.3; pm.scale.set(5.5,5.5,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
+  if(m.pool){ m.pool.visible = nk>.05; m.pool.material.opacity = nk*(1-.45*(G.snowAcc||0))*(.55+Math.sin(G.t*13+b.x)*.03+Math.sin(G.t*4.1+b.z)*.02); }   // V2.99: nur ein Schimmer, auf Schnee noch schwächer
   // V2.95: am Tag nur ein kleiner, schwacher Schein (vorher große weiße Leuchtkugeln), nachts wärmer und weiter
   fx.glow.scale.setScalar(1.4+nk*.8); fx.glow.material.opacity *= (.25+.15*nk);
 }
@@ -5498,7 +5498,7 @@ function camResetStep(dt){
     if(Math.abs(dy)<.003){ S.yaw=0; G.camReset=false; } }
   if(n){ const deg=Math.round(S.yaw*57.3); if(deg!==G.needleDeg){ G.needleDeg=deg; n.setAttribute('transform','rotate('+deg+' 12 12)'); } }
 }
-function render(){ camResetStep(G.dtW||.016); updateDayNight(); updateCam(); updateWeather(G.dtW||.016); torchLights(G.dtW||.016); updateRegionOverlay(); updateBirds(G.dtW||.016); G.fr=(G.fr||0)+1; if(G.renderer.shadowMap.enabled && (G.follow ? G.fr%4===0 : (G.fr%2===0 || G.camMoved))) G.renderer.shadowMap.needsUpdate=true; G.camMoved=false; G.renderer.render(G.scene, G.cam); }
+function render(){ camResetStep(G.dtW||.016); updateDayNight(); updateCam(); updateWeather(G.dtW||.016);  updateRegionOverlay(); updateBirds(G.dtW||.016); G.fr=(G.fr||0)+1; if(G.renderer.shadowMap.enabled && (G.follow ? G.fr%4===0 : (G.fr%2===0 || G.camMoved))) G.renderer.shadowMap.needsUpdate=true; G.camMoved=false; G.renderer.render(G.scene, G.cam); }
 
 /* ============================================================
    MINIKARTE
