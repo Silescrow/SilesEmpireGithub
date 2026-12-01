@@ -5147,7 +5147,67 @@ window.EE_TEXTE = {
 "✓ OK": [
 "✓ OK",
 "✓ Tamam"
+],
+"Wohnen": [
+"Housing",
+"Konut"
+],
+"Wege & Licht": [
+"Roads & Light",
+"Yollar & Işık"
+],
+"Ausschalten": [
+"Turn off",
+"Kapat"
+],
+"Tutorial aus": [
+"Tutorial off",
+"Eğitim kapalı"
+],
+"Tutorial aus – wieder einschalten: Einstellungen → Tutorial": [
+"Tutorial off – turn it back on: Settings → Tutorial",
+"Eğitim kapalı – tekrar açmak için: Ayarlar → Eğitim"
+],
+"💡 Das Tutorial kannst du jederzeit ausschalten: „Ausschalten“ oder Einstellungen → Tutorial": [
+"💡 You can turn off the tutorial at any time: “Turn off” or Settings → Tutorial",
+"💡 Eğitimi istediğin zaman kapatabilirsin: “Kapat” veya Ayarlar → Eğitim"
+],
+"Tutorial ist ab dem nächsten neuen Spiel wieder an": [
+"Tutorial will be on again from the next new game",
+"Eğitim bir sonraki yeni oyundan itibaren tekrar açık"
+],
+"Freie Bauern": [
+"Free farmers",
+"Boş çiftçiler"
+],
+"Tutorial ausschalten": [
+"Turn off tutorial",
+"Eğitimi kapat"
+],
+"Bauen → Wirtschaft → Holzfäller": [
+"Build → Economy → Loggers",
+"İnşa → Ekonomi → Oduncu"
+],
+"Bauen → Wohnen → Hütte": [
+"Build → Housing → Hut",
+"İnşa → Konut → Kulübe"
+],
+"Bauen → Wirtschaft → Jägerhütte": [
+"Build → Economy → Hunter's hut",
+"İnşa → Ekonomi → Avcı kulübesi"
+],
+"Bauen → Wirtschaft → Steinmetz": [
+"Build → Economy → Mason",
+"İnşa → Ekonomi → Taşçı"
+],
+"Bauen → Wirtschaft → Ältestenhütte": [
+"Build → Economy → Elders' hut",
+"İnşa → Ekonomi → Yaşlılar kulübesi"
+],
+"Bauen → Militär → Kriegerhütte": [
+"Build → Military → Warriors' hut",
+"İnşa → Askeri → Savaşçı kulübesi"
 ]
 };
 /* Satzmuster: Deutsch (RegExp) → Englisch, Türkisch; $1 wird selbst übersetzt */
-window.EE_MUSTER = [["^(.+) fertig gebaut$", "$1 finished", "$1 tamamlandı"], ["^(.+) ausbilden$", "Train $1", "$1 yetiştir"], ["^(.+) hierher$", "$1 here", "$1 buraya"], ["^100 (.+) verkaufen$", "Sell 100 $1", "100 $1 sat"], ["^100 (.+) kaufen$", "Buy 100 $1", "100 $1 satın al"], ["^Alle (.+)$", "All $1", "Tüm $1"], ["^(\\d+) frei$", "$1 free", "$1 boş"], ["^(\\d+) Bäume gepflanzt$", "$1 trees planted", "$1 ağaç dikildi"], ["^bisher (.+) abgegeben$", "so far $1 delivered", "şimdiye kadar $1 teslim edildi"], ["^Zurück zum Bauern$", "Back to worker", "Köylüye geri dön"]];
+window.EE_MUSTER = [["^🔨 (\\d+) Bauern gehen bauen: (.+)$", "🔨 $1 farmers go to build: $2", "🔨 $1 çiftçi inşa etmeye gidiyor: $2"], ["^🔨 1 Bauer geht bauen: (.+)$", "🔨 1 farmer goes to build: $1", "🔨 1 çiftçi inşa etmeye gidiyor: $1"], ["^⏳ (.+): Wartet auf freie Bauern$", "⏳ $1: Waiting for free farmers", "⏳ $1: Boş çiftçi bekleniyor"], ["^(.+) fertig gebaut$", "$1 finished", "$1 tamamlandı"], ["^(.+) ausbilden$", "Train $1", "$1 yetiştir"], ["^(.+) hierher$", "$1 here", "$1 buraya"], ["^100 (.+) verkaufen$", "Sell 100 $1", "100 $1 sat"], ["^100 (.+) kaufen$", "Buy 100 $1", "100 $1 satın al"], ["^Alle (.+)$", "All $1", "Tüm $1"], ["^(\\d+) frei$", "$1 free", "$1 boş"], ["^(\\d+) Bäume gepflanzt$", "$1 trees planted", "$1 ağaç dikildi"], ["^bisher (.+) abgegeben$", "so far $1 delivered", "şimdiye kadar $1 teslim edildi"], ["^Zurück zum Bauern$", "Back to worker", "Köylüye geri dön"]];

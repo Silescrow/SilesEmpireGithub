@@ -168,7 +168,7 @@ async function start(sv){
   }
   const others = sv ? sv.civs.slice(1).map(byName) : chosen.slice(1);
   const gfx = S.gfx|0;
-  G = { jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false?99:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
+  G = { jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false||S.tut===0?99:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
         players:[], sel:[], selB:null, place:null, running:true, raf:0, msgT:0 };
   G.rand = rng(G.seed);
   [civ, ...others.slice(0,foes)].forEach((c,i)=>{ const pk=sv?null:pickOf[c[0]], dS=S.diff|0;
@@ -344,6 +344,7 @@ function buildUI(){
   <button id="bRun" aria-label="Rennen">🏃</button>
   <button id="bFollowOff" aria-label="Kamera zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Zurück</button>
   <button class="hb" id="bNorth" aria-label="Kameradrehung zurücksetzen"><img class="ic" src="ui/ic_norden.png" alt=""></button>
+  <button class="hb" id="bBuild" aria-label="Bauen"><img class="ic" src="ui/ic_bauen.png" alt=""></button>
   <div id="panel"></div>
   <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb undo hidden" id="pUndo" aria-label="Letzten Schritt zurück">↶</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
   <div id="fps" class="hidden"></div>
@@ -376,6 +377,7 @@ function buildUI(){
   $('#bFollowOff').onclick = () => stopFollow();
   initTP();
   $('#bNorth').onclick = () => { EE.click(); G.camReset = true; };
+  $('#bBuild').onclick = () => { EE.click(); if(G.place) return; if(G.buildMenu && !G.sel.length){ G.buildMenu=false; drawPanel(); return; } openBuild(); };
   $('#bHome').onclick = () => { EE.click(); const tc=G.players[0].tc; if(tc){ centerCamOn(tc.x,tc.z); } };
   $('#pOk').onclick = confirmPlace;
   $('#pGate').onclick = ()=>{ if(G.place&&G.place.kind==='wall'){ G.place.gate=!G.place.gate; $('#pGate').classList.toggle('on',G.place.gate); EE.click(); } };
@@ -408,10 +410,13 @@ const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='
 // und Minikarte/Home/Kompass werden so lange ausgeblendet (statt überdeckt). Reicht es dann noch nicht: kompakte Knöpfe.
 function fitPanel(el){ fitPanel0(el); if(window.EE_TOAST_FLUSH) EE_TOAST_FLUSH(); }
 function fitPanel0(el){ const g=$('#game'); if(!g) return; if(window.EE_I18N && EE_I18N.lang!=='de') EE_I18N.now(el); g.classList.remove('pfull','pfull2'); el.classList.remove('pcomp'); el.style.maxWidth='';
-  if(el.classList.contains('hidden') || el.className==='tiphint' || !el.firstChild) return;
-  const w=el.querySelector('.rwin'), n=$('#bNorth'), r=n&&n.offsetParent?n.getBoundingClientRect():null;
+  if(el.className==='tiphint'){ const bb=$('#bBuild'), r=bb&&bb.offsetParent?bb.getBoundingClientRect():null; if(r && el.getBoundingClientRect().left < r.right+8) el.style.visibility='hidden'; else el.style.visibility=''; return; }   // V2.94: kleiner Tipp nie über dem Bauen-Knopf
+  el.style.visibility='';
+  if(el.classList.contains('hidden') || !el.firstChild) return;
+  const w=el.querySelector('.rwin'), n=$('#bBuild')||$('#bNorth'), r=n&&n.offsetParent?n.getBoundingClientRect():null;
   const limOf=qs=>{ let l=0; for(const q of qs){ const e=$(q); if(e && e.offsetParent){ const b=e.getBoundingClientRect(); if(b.height>0 && getComputedStyle(e).visibility!=='hidden') l=Math.max(l,b.bottom); } } return l+6; };
-  const ok=lim=>el.getBoundingClientRect().top >= lim;
+  const bt=el.querySelector('.btabs'), one=()=>{ if(!bt) return true; const k=[...bt.children]; return k.every(c=>Math.abs(c.offsetTop-k[0].offsetTop)<4); };   // V2.94: Reiter immer in einer Zeile
+  const ok=lim=>el.getBoundingClientRect().top >= lim && one();
   const set=room=>{ el.style.maxWidth=room+'px'; if(w) w.classList.toggle('narrow', room<720); };
   set(innerWidth-(r?r.right+10:10)-10);
   if(ok(limOf(['#topbar','#kinds','#wx']))) return;
@@ -421,7 +426,7 @@ function fitPanel0(el){ const g=$('#game'); if(!g) return; if(window.EE_I18N && 
   if(ok(limOf(['#topbar','#wx']))) return;
   el.classList.add('pcomp'); }
 function fitRwin(el){ const w=el.querySelector('.rwin'); el.style.maxWidth='';
-  const n=document.getElementById('bNorth'), r=n&&n.offsetParent?n.getBoundingClientRect():null, lz=r?r.right+10:10, room=innerWidth-lz-10;
+  const n=document.getElementById('bBuild')||document.getElementById('bNorth'), r=n&&n.offsetParent?n.getBoundingClientRect():null, lz=r?r.right+10:10, room=innerWidth-lz-10;
   el.style.maxWidth=room+'px'; if(w) w.classList.toggle('narrow', room<720); }
 function updateKinds(){
   // V2.64 (wie Siedler/Anno): oben nur „freie Bauern“ und „Krieger“. Spezialisten wählt man über ihre Hütte aus.
@@ -572,43 +577,53 @@ function drawPanel(){
       h += `<button class="ab tool" data-a="autowork"><span class="ai"><img class="ic" src="ui/ic_arbeitsuchen.png" alt=""></span>Arbeit suchen</button>`;
       if(ws.some(u=>u.kind==='worker' && !u.job)) h += `<button class="ab tool" data-a="bmenu"><span class="ai"><img class="ic" src="ui/ic_bauen.png" alt=""></span>Bauen</button>`;   // nur Bauern bauen
     }
-    if(ws[0].owner===0 && ws.some(u=>u.kind==='worker') && G.buildMenu){
-      h += `<button class="pclose" data-a="bback" aria-label="Baumenü schließen">✕</button>`;
-      h += `<button class="ab tool back" data-a="bback"><span class="ai"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="#e8b64a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Zurück</button>`;
-      h += `<button class="ab" data-a="b-tc"><span class="ai">${buildPic('tc',hutSVG())}</span>Stadtzentrum<span class="ac">${costText(bcost(0,'tc'))}</span></button>`;
-      h += `<button class="ab" data-a="b-house"><span class="ai">${buildPic('house',hutSVG())}</span>Hütte<span class="ac">${costText(bcost(0,'house'))}</span></button>`;
-      h += `<button class="ab" data-a="b-store"><span class="ai">${buildPic('store',storeSVG())}</span>Lager<span class="ac">${costText(bcost(0,'store'))}</span></button>`;
-      h += `<button class="ab" data-a="b-wall"><span class="ai"><img class="ic" src="ui/ic_mauer.png" alt=""></span>Mauer<span class="ac">${costText(bcost(0,'wall'))}/Stück</span></button>`;
-      h += `<button class="ab" data-a="b-road"><span class="ai"><img class="ic" src="ui/ic_weg.png" alt=""></span>Weg<span class="ac">kostenlos</span></button>`;
-      h += `<button class="ab" data-a="b-torch"><span class="ai">${buildPic('torch',towerSVG())}</span>Fackel<span class="fx">${SPECIAL_INFO.torch.short}</span><span class="ac">${costText(bcost(0,'torch'))}</span></button>`;
-      h += `<button class="ab" data-a="b-barracks"><span class="ai">${buildPic('barracks',swordSVG())}</span>Kriegerhütte<span class="ac">${costText(bcost(0,'barracks'))}</span></button>`;
-      h += `<button class="ab" data-a="b-lumber"><span class="ai">${buildPic('lumber',hutSVG())}</span>Holzfäller<span class="fx">${SPECIAL_INFO.lumber.short}</span><span class="ac">${costText(bcost(0,'lumber'))}</span></button>`;
-      h += `<button class="ab" data-a="b-goldhut"><span class="ai">${buildPic('goldhut',storeSVG())}</span>Goldsucher<span class="fx">${SPECIAL_INFO.goldhut.short}</span><span class="ac">${costText(bcost(0,'goldhut'))}</span></button>`;
-      h += `<button class="ab" data-a="b-forester"><span class="ai">${buildPic('forester',hutSVG())}</span>Försterhaus<span class="fx">${SPECIAL_INFO.forester.short}</span><span class="ac">${costText(bcost(0,'forester'))}</span></button>`;
-      h += `<button class="ab" data-a="b-mason"><span class="ai">${buildPic('mason',storeSVG())}</span>Steinmetz<span class="fx">${SPECIAL_INFO.mason.short}</span><span class="ac">${costText(bcost(0,'mason'))}</span></button>`;
-      h += `<button class="ab" data-a="b-quarry"><span class="ai"><img class="ic" src="ui/ic_steinhauer.png" alt=""></span>Steinbruch<span class="fx">auf Steinfelsen · ${mineAmt('quarry')} Stein</span><span class="ac">${costText(bcost(0,'quarry'))}</span></button>`;
-      h += `<button class="ab" data-a="b-goldmine"><span class="ai"><img class="ic" src="ui/ic_goldsucher.png" alt=""></span>Goldmine<span class="fx">auf Golderz · ${mineAmt('goldmine')} Gold</span><span class="ac">${costText(bcost(0,'goldmine'))}</span></button>`;
-      h += `<button class="ab" data-a="b-hunter"><span class="ai">${buildPic('hunter',hutSVG())}</span>Jägerhütte<span class="fx">${SPECIAL_INFO.hunter.short}</span><span class="ac">${costText(bcost(0,'hunter'))}</span></button>`;
-      h += `<button class="ab" data-a="b-fisher"><span class="ai">${buildPic('fisher',hutSVG())}</span>Fischerhütte<span class="fx">${SPECIAL_INFO.fisher.short}</span><span class="ac">${costText(bcost(0,'fisher'))}</span></button>`;
-      h += `<button class="ab" data-a="b-pen"><span class="ai">${buildPic('pen',storeSVG())}</span>Viehgehege<span class="fx">${SPECIAL_INFO.pen.short}</span><span class="ac">${costText(bcost(0,'pen'))}</span></button>`;
-      h += `<button class="ab" data-a="b-shrine"><span class="ai">${buildPic('shrine',towerSVG())}</span>Heiligtum<span class="fx">${SPECIAL_INFO.shrine.short}</span><span class="ac">${costText(bcost(0,'shrine'))}</span></button>`;
-      h += `<button class="ab" data-a="b-market"><span class="ai">${buildPic('market',storeSVG())}</span>Marktplatz<span class="ac">${costText(bcost(0,'market'))}</span></button>`;
-      h += `<button class="ab" data-a="b-elder"><span class="ai">${buildPic('elder',hutSVG())}</span>Ältestenhütte<span class="ac">${costText(bcost(0,'elder'))}</span></button>`;
-      h += `<button class="ab" data-a="b-tower"><span class="ai">${buildPic('tower',towerSVG())}</span>Wachturm<span class="ac">${costText(bcost(0,'tower'))}</span></button>`;
-      // V2.49: gesperrte Gebäude ausgegraut mit 🔒 und der nötigen Forschung
-      h = h.replace(/<button class="ab" data-a="b-([a-z]+)">([\s\S]*?)<\/button>/g, (m,k)=> (isUnlocked(0,k) && !tutLocked(k)) ? (tutHi(k) ? m.replace('class="ab"','class="ab tuthi"') : m) : '<button class="ab lock" data-a="b-'+k+'">'+m.slice(m.indexOf('>')+1).replace(/<span class="fx">[^<]*<\/span>/,'').replace(/<span class="ac">[\s\S]*<\/button>$/, '<span class="ac lk"><img class="icl" src="ui/ic_gesperrt.png" alt="">'+(tutLocked(k)?tutLockTxt(k):lockWhy(k))+'</span></button>'));
-    }
+    if(ws[0].owner===0 && ws.some(u=>u.kind==='worker') && G.buildMenu) h += buildMenuBody();
     el.innerHTML = h; el.className='';
+  } else if(G.buildMenu){
+    el.innerHTML = buildMenuBody(true); el.className='';
   } else {
     // Kleiner Tipp nur in den ersten 30 Sekunden, danach ist unten frei
     if(G.t<30){ el.innerHTML = `<div class="tipmini">☝ Ziehen: auswählen · ✌ Zwei Finger: bewegen & zoomen</div>`; el.className='tiphint'; }
     else { el.innerHTML=''; el.className='hidden'; }
   }
   fitPanel(el);
-  el.querySelectorAll('.ab,.qb,.pclose[data-a]').forEach(b=>b.onclick=()=>action(b.dataset.a));   // V2.72: kein Vorspulen – jeder Tipp zählt genau 1
+  el.querySelectorAll('.ab,.qb,.btab,.pclose[data-a]').forEach(b=>b.onclick=()=>action(b.dataset.a));   // V2.72: kein Vorspulen – jeder Tipp zählt genau 1
   el.querySelectorAll('.sx').forEach(b=>b.onclick=()=>{ EE.click(); select([],null); });
   if(G.sel.length){ const ws=G.sel.slice(); el.querySelectorAll('.pic').forEach(b=>b.onclick=()=>{ EE.click(); const u=ws[+b.dataset.u]; if(u){ select([u],null); } }); el.querySelectorAll('.gpic').forEach(b=>b.onclick=()=>{ EE.click(); const us=ws.filter(u=>(u.kind==='worker'&&u.job?'worker.'+u.job:u.kind)===b.dataset.g); if(us.length && us.length<ws.length) select(us,null); }); }
 }
+/* V2.94: Baumenü mit 4 Reitern – auch ohne Auswahl über den Bauen-Knopf (Hammer) unten links */
+const BTABS=[['wohnen','Wohnen','ui/bd_wohnen.png'],['wirt','Wirtschaft','ui/tab_eco.png'],['mil','Militär','ui/tab_mil.png'],['weg','Wege & Licht','ui/ic_fackel.png']];
+const BTAB_OF={tc:'wohnen',house:'wohnen',store:'wohnen',shrine:'wohnen',lumber:'wirt',mason:'wirt',quarry:'wirt',hunter:'wirt',fisher:'wirt',forester:'wirt',goldhut:'wirt',goldmine:'wirt',pen:'wirt',market:'wirt',elder:'wirt',barracks:'mil',tower:'mil',wall:'mil',road:'weg',torch:'weg'};
+function tutTab(){ const S=(G.tut|0)<TUT.length && TUT[G.tut|0]; return S && S.hi ? BTAB_OF[S.hi] : null; }
+function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
+  h += `<button class="pclose" data-a="bback" aria-label="Baumenü schließen">✕</button>`;
+  h += `<div class="btabs">`+BTABS.map(([k,n,ic])=>`<button class="btab${k===tab?' on':''}${tt===k&&k!==tab?' tuthi':''}" data-a="btab-${k}"><img src="${ic}" alt="">${n}</button>`).join('')+(free?`<span class="bfree" title="Freie Bauern"><img src="ui/ic_bauer.png" alt="">${freeFarmers(0).length} frei</span>`:'')+`</div>`;
+  h += `<button class="ab tool back" data-a="bback"><span class="ai"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="#e8b64a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Zurück</button>`;
+  const B={
+    tc:()=>`<button class="ab" data-a="b-tc"><span class="ai">${buildPic('tc',hutSVG())}</span>Stadtzentrum<span class="ac">${costText(bcost(0,'tc'))}</span></button>`,
+    house:()=>`<button class="ab" data-a="b-house"><span class="ai">${buildPic('house',hutSVG())}</span>Hütte<span class="ac">${costText(bcost(0,'house'))}</span></button>`,
+    store:()=>`<button class="ab" data-a="b-store"><span class="ai">${buildPic('store',storeSVG())}</span>Lager<span class="ac">${costText(bcost(0,'store'))}</span></button>`,
+    shrine:()=>`<button class="ab" data-a="b-shrine"><span class="ai">${buildPic('shrine',towerSVG())}</span>Heiligtum<span class="fx">${SPECIAL_INFO.shrine.short}</span><span class="ac">${costText(bcost(0,'shrine'))}</span></button>`,
+    lumber:()=>`<button class="ab" data-a="b-lumber"><span class="ai">${buildPic('lumber',hutSVG())}</span>Holzfäller<span class="fx">${SPECIAL_INFO.lumber.short}</span><span class="ac">${costText(bcost(0,'lumber'))}</span></button>`,
+    mason:()=>`<button class="ab" data-a="b-mason"><span class="ai">${buildPic('mason',storeSVG())}</span>Steinmetz<span class="fx">${SPECIAL_INFO.mason.short}</span><span class="ac">${costText(bcost(0,'mason'))}</span></button>`,
+    quarry:()=>`<button class="ab" data-a="b-quarry"><span class="ai"><img class="ic" src="ui/ic_steinhauer.png" alt=""></span>Steinbruch<span class="fx">auf Steinfelsen · ${mineAmt('quarry')} Stein</span><span class="ac">${costText(bcost(0,'quarry'))}</span></button>`,
+    hunter:()=>`<button class="ab" data-a="b-hunter"><span class="ai">${buildPic('hunter',hutSVG())}</span>Jägerhütte<span class="fx">${SPECIAL_INFO.hunter.short}</span><span class="ac">${costText(bcost(0,'hunter'))}</span></button>`,
+    fisher:()=>`<button class="ab" data-a="b-fisher"><span class="ai">${buildPic('fisher',hutSVG())}</span>Fischerhütte<span class="fx">${SPECIAL_INFO.fisher.short}</span><span class="ac">${costText(bcost(0,'fisher'))}</span></button>`,
+    forester:()=>`<button class="ab" data-a="b-forester"><span class="ai">${buildPic('forester',hutSVG())}</span>Försterhaus<span class="fx">${SPECIAL_INFO.forester.short}</span><span class="ac">${costText(bcost(0,'forester'))}</span></button>`,
+    goldhut:()=>`<button class="ab" data-a="b-goldhut"><span class="ai">${buildPic('goldhut',storeSVG())}</span>Goldsucher<span class="fx">${SPECIAL_INFO.goldhut.short}</span><span class="ac">${costText(bcost(0,'goldhut'))}</span></button>`,
+    goldmine:()=>`<button class="ab" data-a="b-goldmine"><span class="ai"><img class="ic" src="ui/ic_goldsucher.png" alt=""></span>Goldmine<span class="fx">auf Golderz · ${mineAmt('goldmine')} Gold</span><span class="ac">${costText(bcost(0,'goldmine'))}</span></button>`,
+    pen:()=>`<button class="ab" data-a="b-pen"><span class="ai">${buildPic('pen',storeSVG())}</span>Viehgehege<span class="fx">${SPECIAL_INFO.pen.short}</span><span class="ac">${costText(bcost(0,'pen'))}</span></button>`,
+    market:()=>`<button class="ab" data-a="b-market"><span class="ai">${buildPic('market',storeSVG())}</span>Marktplatz<span class="ac">${costText(bcost(0,'market'))}</span></button>`,
+    elder:()=>`<button class="ab" data-a="b-elder"><span class="ai">${buildPic('elder',hutSVG())}</span>Ältestenhütte<span class="ac">${costText(bcost(0,'elder'))}</span></button>`,
+    barracks:()=>`<button class="ab" data-a="b-barracks"><span class="ai">${buildPic('barracks',swordSVG())}</span>Kriegerhütte<span class="ac">${costText(bcost(0,'barracks'))}</span></button>`,
+    tower:()=>`<button class="ab" data-a="b-tower"><span class="ai">${buildPic('tower',towerSVG())}</span>Wachturm<span class="ac">${costText(bcost(0,'tower'))}</span></button>`,
+    wall:()=>`<button class="ab" data-a="b-wall"><span class="ai"><img class="ic" src="ui/ic_mauer.png" alt=""></span>Mauer<span class="ac">${costText(bcost(0,'wall'))}/Stück</span></button>`,
+    road:()=>`<button class="ab" data-a="b-road"><span class="ai"><img class="ic" src="ui/ic_weg.png" alt=""></span>Weg<span class="ac">kostenlos</span></button>`,
+    torch:()=>`<button class="ab" data-a="b-torch"><span class="ai">${buildPic('torch',towerSVG())}</span>Fackel<span class="fx">${SPECIAL_INFO.torch.short}</span><span class="ac">${costText(bcost(0,'torch'))}</span></button>`,
+  };
+  for(const k in B) if(BTAB_OF[k]===tab) h += B[k]();
+  h = h.replace(/<button class="ab" data-a="b-([a-z]+)">([\s\S]*?)<\/button>/g, (m,k)=> (isUnlocked(0,k) && !tutLocked(k)) ? (tutHi(k) ? m.replace('class="ab"','class="ab tuthi"') : m) : '<button class="ab lock" data-a="b-'+k+'">'+m.slice(m.indexOf('>')+1).replace(/<span class="fx">[^<]*<\/span>/,'').replace(/<span class="ac">[\s\S]*<\/button>$/, '<span class="ac lk"><img class="icl" src="ui/ic_gesperrt.png" alt="">'+(tutLocked(k)?tutLockTxt(k):lockWhy(k))+'</span></button>'));
+  return h; }
 const UNIT_DE = {worker:'Bauern'};
 /* ---------- Kleine Bilder (Icons) aus den echten 3D-Modellen ---------- */
 const THUMB = {}; let thumbRT = null;
@@ -1316,7 +1331,8 @@ function action(a){
     if(b.queue.length>=999){ EE.toast('Warteschlange voll'); return; }
     if(!canPay(p,c)){ EE.toast('Nicht genug Rohstoffe'); EE.sfx('error'); return; }
     pay(p,c); b.queue.push(k); EE.vib(15);
-  } else if(a==='bmenu'){ G.buildMenu=true;
+  } else if(a==='bmenu'){ G.buildMenu=true; G.bTab=tutTab()||G.bTab||'wohnen';
+  } else if(a.startsWith('btab-')){ G.bTab=a.slice(5);
   } else if(a==='bback'){ G.buildMenu=false;
   } else if(a.startsWith('rt-')){ G.resTab=a.slice(3); EE.click(); drawPanel();
   } else if(a.startsWith('r-')){ const k=a.slice(2), b=G.selB, T0=TECH[k];
@@ -4689,6 +4705,8 @@ function updateHints(dt){ if(G.t<45 || G.offer) return; const me=G.players[0];
   else if(me.res.wood<40 && jobsN('holz')<2) msg='🪵 Holz wird knapp – bilde Holzfäller aus';
   else if(me.res.food<adultsOf(0)*1.5 && jobsN('jagd')<2) msg='🍖 Nahrung wird knapp – Jäger ausbilden oder Beeren sammeln';
   if(msg){ EE.toast(msg); G.hintT=G.t+120; G.idleT=0; } }
+// Bauen-Knopf: Baumenü ohne Auswahl – sind Bauern gewählt, bauen diese, sonst gehen die nächsten freien Bauern
+function openBuild(){ const ws=G.sel.filter(u=>u.owner===0 && u.kind==='worker' && !u.job && !u.dead); if(G.selBs){ for(const o of G.selBs) hlRoad(o,false); G.selBs=null; } select(ws,null); G.volk=false; G.buildMenu=true; G.bTab=tutTab()||G.bTab||'wohnen'; drawPanel(); }
 function openVolk(){ const tc=G.players[0].tc; if(!tc||tc.dead) return; G.sel=[]; G.selB=tc; G.volk=true; G.buildMenu=false; drawPanel(); }
 function volkPanel(){ G.volkSeen=true; const p=G.players[0], h0=Math.round(p.happy==null?60:p.happy), a=adultsOf(0);
   let h = `<button class="pclose sx" aria-label="Schließen">✕</button><div class="vwin"><div class="vhead"><img src="ui/${(G.era|0)?'ic_krone':'ic_haeuptling'}.png" alt=""><div><b>${(G.era|0)?'Dein Volk, Majestät':'Dein Stamm, Häuptling'}</b><small>${a} Erwachsene · ${happyTxt(h0)}</small></div>
@@ -5137,17 +5155,18 @@ function updatePiles(){ if(!G.piles || !G.piles.length) return;
 // V2.66: Tutorial – der Stammesälteste führt Schritt für Schritt. Das Baumenü wächst mit (wie bei Anno), jeder Schritt gibt eine kleine Belohnung.
 const tutHas = k => G.builds.some(b=>b.owner===0&&b.kind===k&&!b.dead);
 const tutDone = k => G.builds.some(b=>b.owner===0&&b.kind===k&&!b.dead&&b.built>=1);
+const BH='<img class="icl" src="ui/ic_bauen.png" alt=""> Bauen';   // V2.94: Bauen-Knopf unten links
 const TUT = [
-  {say:'Willkommen, Häuptling! Ohne Holz geht nichts.', t:'Baue eine Holzfällerhütte', h:'Bauern antippen → Bauen → Holzfäller', ok:()=>tutHas('lumber'), hi:'lumber', gift:{wood:30}},
+  {say:'Willkommen, Häuptling! Ohne Holz geht nichts.', t:'Baue eine Holzfällerhütte', h:BH+' → Wirtschaft → Holzfäller', ok:()=>tutHas('lumber'), hi:'lumber', gift:{wood:30}},
   {say:'Gut! Jetzt brauchen wir Leute, die Bäume fällen.', t:'Bilde 3 Holzfäller aus', h:'Holzfällerhütte antippen → +1 / +5', ok:()=>jobsN('holz')>=3, wait:()=>tutDone('lumber'), gift:{food:40}},
-  {say:'Mehr Hütten bedeuten mehr Kinder – und mehr Hände.', t:'Baue eine weitere Hütte', h:'Bauern antippen → Bauen → Hütte', ok:()=>G.builds.filter(b=>b.owner===0&&b.kind==='house'&&!b.dead).length>(G.tutH0|0), hi:'house', gift:{wood:25}},
-  {say:'Hungrige Leute arbeiten schlecht.', t:'Baue eine Jägerhütte', h:'Bauern antippen → Bauen → Jägerhütte', ok:()=>tutHas('hunter'), hi:'hunter', gift:{wood:30}},
+  {say:'Mehr Hütten bedeuten mehr Kinder – und mehr Hände.', t:'Baue eine weitere Hütte', h:BH+' → Wohnen → Hütte', ok:()=>G.builds.filter(b=>b.owner===0&&b.kind==='house'&&!b.dead).length>(G.tutH0|0), hi:'house', gift:{wood:25}},
+  {say:'Hungrige Leute arbeiten schlecht.', t:'Baue eine Jägerhütte', h:BH+' → Wirtschaft → Jägerhütte', ok:()=>tutHas('hunter'), hi:'hunter', gift:{wood:30}},
   {say:'Jäger bringen Fleisch und Beeren.', t:'Bilde 2 Jäger aus', h:'Jägerhütte antippen → +1', ok:()=>jobsN('jagd')>=2, wait:()=>tutDone('hunter'), gift:{food:60}},
-  {say:'Für starke Hütten brauchen wir Stein.', t:'Baue einen Steinmetz', h:'Bauern antippen → Bauen → Steinmetz', ok:()=>tutHas('mason'), hi:'mason', gift:{wood:30}},
+  {say:'Für starke Hütten brauchen wir Stein.', t:'Baue einen Steinmetz', h:BH+' → Wirtschaft → Steinmetz', ok:()=>tutHas('mason'), hi:'mason', gift:{wood:30}},
   {say:'Die Steinhauer holen Stein von den Felsen.', t:'Bilde 2 Steinhauer aus', h:'Steinmetz antippen → +1', ok:()=>jobsN('stein')>=2, wait:()=>tutDone('mason'), gift:{stone:30}},
-  {say:'Wissen macht uns stark. Baue mir eine Hütte!', t:'Baue die Ältestenhütte', h:'Bauern antippen → Bauen → Ältestenhütte', ok:()=>tutHas('elder'), hi:'elder', gift:{wood:40}},
+  {say:'Wissen macht uns stark. Baue mir eine Hütte!', t:'Baue die Ältestenhütte', h:BH+' → Wirtschaft → Ältestenhütte', ok:()=>tutHas('elder'), hi:'elder', gift:{wood:40}},
   {say:'Hier forschen wir – zum Beispiel die Steinaxt.', t:'Starte eine Forschung', h:'Ältestenhütte antippen → eine Karte antippen', ok:()=>techCount(0)>0 || G.builds.some(b=>b.owner===0&&b.rk), wait:()=>tutDone('elder'), gift:{food:50}},
-  {say:'Andere Stämme werden kommen. Schütze uns!', t:'Baue eine Kriegerhütte', h:'Bauern antippen → Bauen → Kriegerhütte', ok:()=>tutHas('barracks'), hi:'barracks', gift:{wood:40}},
+  {say:'Andere Stämme werden kommen. Schütze uns!', t:'Baue eine Kriegerhütte', h:BH+' → Militär → Kriegerhütte', ok:()=>tutHas('barracks'), hi:'barracks', gift:{wood:40}},
   {say:'Krieger geben dem Volk Sicherheit.', t:'Bilde 3 Krieger aus', h:'Kriegerhütte antippen → Krieger', ok:()=>soldiersOf(0)>=3, wait:()=>tutDone('barracks'), gift:{food:60}},
   {say:'Ein guter Häuptling hört auf sein Volk.', t:'Schau, wie zufrieden dein Volk ist', h:'Oben auf die Bevölkerung tippen', ok:()=>!!G.volkSeen, gift:{gold:20}},
 ];
@@ -5158,7 +5177,9 @@ const TUT_FREE = TUT_BASE;
 const tutLocked = k => G.tut!=null && (G.tut|0)<TUT.length && !tutOpen(k);
 const tutLockTxt = k => 'kommt bald';
 const tutHi = k => (G.tut|0)<TUT.length && TUT[G.tut|0] && TUT[G.tut|0].hi===k;
-function updateTut(){ if(G.tut==null || G.tut>=TUT.length) { const e=$('#tut'); if(e) e.remove(); return; }
+function tutBuildHi(){ const bb=$('#bBuild'); if(!bb) return; const S=G.tut!=null && (G.tut|0)<TUT.length && TUT[G.tut|0]; bb.classList.toggle('tuthi', !!(S && S.hi && !tutHas(S.hi) && !G.buildMenu && !G.place)); }
+function tutOff(){ G.tut=TUT.length; updateTut(); drawPanelSoon(); }
+function updateTut(){ tutBuildHi(); if(G.tut==null || G.tut>=TUT.length) { const e=$('#tut'); if(e) e.remove(); return; }
   if(G.tutH0==null) G.tutH0=G.builds.filter(b=>b.owner===0&&b.kind==='house'&&!b.dead).length;
   while(G.tut<TUT.length && TUT[G.tut].ok()){ const S0=TUT[G.tut], P=G.players[0]; G.tut++; EE.sfx('confirm',.5);
     if(S0.gift){ for(const r in S0.gift) P.res[r]+=S0.gift[r]; EE.toast('✔ '+S0.t+' – Belohnung: '+Object.entries(S0.gift).map(([r,a])=>'+'+a+' '+RES_DE[r]).join(', ')); updateHUD(); }
@@ -5166,8 +5187,8 @@ function updateTut(){ if(G.tut==null || G.tut>=TUT.length) { const e=$('#tut'); 
     else { const nx=TUT[G.tut]; if(nx.hi) EE.toast('🔓 Neu im Baumenü: '+BUILD[nx.hi].name); }
     drawPanelSoon(); }
   let e=$('#tut'); if(!e){ e=document.createElement('div'); e.id='tut'; document.body.appendChild(e); }
-  const S=TUT[G.tut], txt=`<img class="tutp" src="ui/tut_aeltester.png" alt=""><div class="tutt"><b>${G.tut+1}/${TUT.length} · ${S.t}</b><i>„${S.say}“</i><small>${S.wait&&!S.wait()?'Warte, bis das Gebäude fertig ist …':S.h}</small></div><button id="tutX" aria-label="Tutorial überspringen">Überspringen</button>`;
-  if(e.dataset.k!==txt){ e.dataset.k=txt; e.innerHTML=txt; $('#tutX').onclick=()=>{ EE.click(); G.tut=TUT.length; updateTut(); drawPanelSoon(); }; }
+  const S=TUT[G.tut], txt=`<img class="tutp" src="ui/tut_aeltester.png" alt=""><div class="tutt"><b>${G.tut+1}/${TUT.length} · ${S.t}</b><i>„${S.say}“</i><small>${S.wait&&!S.wait()?'Warte, bis das Gebäude fertig ist …':S.h}</small></div><button id="tutX" aria-label="Tutorial ausschalten">Ausschalten</button>`;
+  if(e.dataset.k!==txt){ e.dataset.k=txt; e.innerHTML=txt; $('#tutX').onclick=()=>{ EE.click(); EE.S.tut=0; EE.save(); tutOff(); EE.toast('Tutorial aus – wieder einschalten: Einstellungen → Tutorial'); }; }
   // nicht über offene Fenster legen
   const R=e.getBoundingClientRect(); let hide=false;
   for(const q of ['#panel','#dip','#pause','#bigmap','#sos','#offer','#dSet']){ const o=$(q); if(!o || o.classList.contains('hidden') || getComputedStyle(o).display==='none') continue; const r=(o.querySelector('.dcard,.card,.pcard')||o).getBoundingClientRect(); if(r.width>2 && r.left<R.right && r.right>R.left && r.top<R.bottom+4 && r.bottom>R.top){ hide=true; break; } }
@@ -5204,6 +5225,8 @@ function update(dt){
   updateRegrow(dt);
   updateBoats(dt);
   G.tutT=(G.tutT||0)-dt; if(G.tutT<0){ G.tutT=.25; updateTut(); }
+  if(!G.tutNote && G.tut===0 && G.t>4){ G.tutNote=1; EE.toast('💡 Das Tutorial kannst du jederzeit ausschalten: „Ausschalten“ oder Einstellungen → Tutorial'); }
+  G.nbT=(G.nbT||0)-dt; if(G.nbT<0){ G.nbT=2; updateNeedB(); }
   G.mineT=(G.mineT||0)-dt; if(G.mineT<0){ G.mineT=2; for(const b of G.builds) if((b.kind==='quarry'||b.kind==='goldmine') && b.built>=1 && !b.dead && !b.mineR) mineRes(b); updateRespawn(); updateHappy(2); qPendTick(); specialistTick(); }   // V2.74: kein automatisches Nachbilden mehr – nur was du bestätigst
   G.pileT=(G.pileT||0)-dt; if(G.pileT<0){ G.pileT=1.5; updatePiles(); }
   G.trT=(G.trT||0)-dt; if(G.trT<0){ G.trT=1; for(const u of G.units) if(u.train && !u.dead && u.state!=='train'){ if(!u.train.b||u.train.b.dead) u.train=null; else if(u.state==='idle'){ u.state='train'; moveTo(u,u.train.b.x,u.train.b.z); } } }
@@ -5277,7 +5300,7 @@ function updateWxHUD(){
   const ic = w.k>.15 ? (w.kind==='snow'?'snow': w.kind==='rain' ? (c.jg>.4&&w.k>.6?'storm':'rain') : 'sun') : (w.next!=='clear'||c.cold>.5 ? 'cloud' : 'sun');
   const dh = G.dn && G.dn.h!=null ? G.dn.h : 12, nite = dh>=20.5 || dh<5.5;
   const clk = '<span class="clk">'+(nite?'🌙':'☀️')+' '+String(Math.floor(dh)).padStart(2,'0')+':'+String(Math.floor((dh%1)*6)*10).padStart(2,'0')+'</span>';
-  const txt = (nite && ic==='sun' ? WX_ICON.moon : WX_ICON[ic])+'<b>'+Math.round(t)+' °C</b>'+clk+'<span class="sea">'+se.ic+' '+se.name+'</span>'+((EE.S.fps|0)&&G.fpsTxt?'<span class="fpsx">'+G.fpsTxt+'</span>':'');
+  const txt = (nite && ic==='sun' ? WX_ICON.moon : WX_ICON[ic])+'<b>'+Math.round(t)+' °C</b>'+clk+'<span class="sea">'+se.ic+' '+se.name+'</span>';
   if(el._t!==txt){ el._t=txt; el.innerHTML=txt; }
 }
 function wxPick(){
@@ -5412,7 +5435,8 @@ function dynResOld(fps){
   G.dynScale=sc; applyRes();
   if(sc<.75 && G.renderer.shadowMap.enabled && G.gfx<2){ G.renderer.shadowMap.enabled=false; G.noShadowDyn=true; G.scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); }); }
 }
-function fpsTick(now){ fpsN++; if(now-fpsT>=500){ dynRes(fpsN*1000/Math.max(1,now-fpsT)); const el=document.getElementById('fps'); if(el){ const on=!!(EE.S.fps|0); el.classList.toggle('hidden',!on); if(on){ G.fpsTxt=Math.round(fpsN*1000/(now-fpsT))+' FPS'; } el.classList.add('hidden'); } fpsN=0; fpsT=now; } }
+function fpsTick(now){ fpsN++; if(now-fpsT>=500){ dynRes(fpsN*1000/Math.max(1,now-fpsT)); const el=document.getElementById('fps'); if(el){ const on=!!(EE.S.fps|0); el.classList.toggle('hidden',!on); if(on){ G.fpsTxt=Math.round(fpsN*1000/(now-fpsT))+' FPS'; el.textContent=G.fpsTxt;   // V2.94: unten rechts, über dem Fenster falls offen
+      const P=document.getElementById('panel'), pr=P&&!P.classList.contains('hidden')&&P.offsetParent?P.getBoundingClientRect():null; el.style.bottom=(pr&&pr.height>2?Math.round(innerHeight-pr.top+6):6)+'px'; } } fpsN=0; fpsT=now; } }
 function camResetStep(dt){
   const S=G.camS, n=$('#needle');
   // Zurück zur Achse der Weltkarte: Norden oben, wie auf der Minikarte
@@ -6255,15 +6279,16 @@ function updateWallGhost(){
 function confirmWall(){
   const pl=G.place, p=G.players[0];
   if(!pl.ok){ EE.toast(pl.kind==='road'?'Hier kann kein Weg entstehen':'Hier kann keine Mauer stehen'); return; }
-  if(pl.kind==='road' && !pl.workers.length){ EE.toast('Wähle zuerst Bauern aus, die den Weg anlegen'); return; }
   if(p.res.wood < pl.cost){ EE.toast('Es fehlen '+Math.ceil(pl.cost-p.res.wood)+' Holz ('+pl.cost+' nötig)'); EE.sfx('error'); EE.vib(30); return; }
   p.res.wood -= pl.cost;
   const id = WALL_ID++, ang = pl.ang||0, segs=[];
   for(const c of pl.cells){ if(!c.ok) continue; segs.push(addWall(0, c, c.ang!=null?c.ang:ang, id, pl.kind==='road')); }
+  const auto=!pl.workers.length; if(auto && segs.length) pl.workers=nearFree(segs[0].x,segs[0].z,Math.min(4,Math.max(1,Math.ceil(segs.length/4))));
   const ws = pl.workers;
   ws.forEach((u,i)=>{ const seg = segs[Math.floor(i*segs.length/Math.max(1,ws.length))]; if(seg) cmdBuild(u,seg); });
+  if(auto && segs.length){ if(!ws.length) segs.forEach(o=>o.needB=true); autoBuildMsg(segs[0], ws.length); }
   EE.sfx('place'); EE.vib(20);
-  endPlace(); updateHUD(); select(ws,null);
+  endPlace(); updateHUD(); if(auto){ G.buildMenu=false; drawPanel(); } else select(ws,null);
 }
 /* ===== Mauertürme (wie Empire Earth II): in die Palisade/Mauer eingebaut, ca. alle 10 m, Ecken und Enden immer.
    Sie schießen selbst (Steinzeit: Pfeile, später andere Munition). Krieger darauf kämpfen von oben mit. ===== */
@@ -6700,14 +6725,22 @@ function confirmPlace(){
   const pl=G.place, p=G.players[0];
   if(!pl.ok){ EE.toast(pl.why || 'Hier kann nicht gebaut werden'); EE.sfx('error'); return; }
   if(!canPay(p,bcost(0,pl.kind))){ EE.toast(BUILD[pl.kind].name+': '+missingTxt(p,bcost(0,pl.kind))); EE.sfx('error'); EE.vib(30); return; }
-  if(!pl.workers.length){ const w=G.units.filter(u=>u.owner===0 && u.kind==='worker' && !u.inside && !u.dead).sort((a,b)=>Math.hypot(a.x-pl.x,a.z-pl.z)-Math.hypot(b.x-pl.x,b.z-pl.z)).slice(0,3); pl.workers=w; }
+  const auto=!pl.workers.length; if(auto) pl.workers=nearFree(pl.x,pl.z,pl.kind==='tc'?4:2);
   pay(p,bcost(0,pl.kind));
   const b = addBuilding(pl.kind,0,pl.x,pl.z,false);
   pl.workers.forEach(u=>cmdBuild(u,b)); iconMarker(b,'hammer');
-  if(pl.kind==='tc') EE.toast('Stadtzentrum wird gebaut – deine Bauern sind unterwegs');
+  if(auto) autoBuildMsg(b, pl.workers.length);
+  else if(pl.kind==='tc') EE.toast('Stadtzentrum wird gebaut – deine Bauern sind unterwegs');
   EE.sfx('place'); EE.vib(20);
-  endPlace(); updateHUD(); select(pl.workers,null);
+  endPlace(); updateHUD(); if(auto){ G.buildMenu=false; drawPanel(); } else select(pl.workers,null);
 }
+// V2.94: die nächsten freien Bauern (ohne Beruf, nicht beschäftigt) gehen bauen
+function nearFree(x,z,n){ return freeFarmers(0).filter(u=>u.state==='idle'||u.state==='gather'||u.state==='explore').sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,n); }
+function autoBuildMsg(b,n){ if(n) EE.toast('🔨 '+n+' '+(n===1?'Bauer geht':'Bauern gehen')+' bauen: '+BUILD[b.kind].name); else { b.needB=true; EE.toast('⏳ '+BUILD[b.kind].name+': Wartet auf freie Bauern'); } }
+// Baustellen ohne Bauern: sobald ein Bauer frei ist, geht er hin
+function updateNeedB(){ for(const b of G.builds){ if(!b.needB) continue; if(b.dead || b.built>=1 || b.owner!==0){ b.needB=false; continue; }
+  if(G.units.some(u=>u.site===b && u.state==='build' && !u.dead)){ b.needB=false; continue; }
+  const w=freeFarmers(0).filter(u=>u.state==='idle').sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z))[0]; if(w){ cmdBuild(w,b); b.needB=false; } } }
 function cancelPlace(){ EE.click(); endPlace(); drawPanel(); }
 function endPlace(){
   const pl=G.place; if(!pl) return;
@@ -6724,5 +6757,5 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
