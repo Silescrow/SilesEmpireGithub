@@ -3797,8 +3797,8 @@ function torchLitShader(sh){
   sh.uniforms.uTL = TLS_U;
   sh.vertexShader = 'varying vec3 vTW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vTW = (modelMatrix*vec4(transformed,1.0)).xyz;');
   sh.fragmentShader = 'uniform vec4 uTL['+TLS_N+'];\nvarying vec3 vTW;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>',
-    '{ float k=0.0; for(int i=0;i<'+TLS_N+';i++){ vec4 L=uTL[i]; if(L.w>0.0){ float d=length(vTW.xz-L.xy)/L.z; float f=max(0.0,1.0-d); k+=L.w*f*f; } }\n'+
-    '  gl_FragColor.rgb += diffuseColor.rgb*vec3(1.0,.55,.22)*min(k,1.1); }\n#include <tonemapping_fragment>');
+    '{ float k=0.0; for(int i=0;i<'+TLS_N+';i++){ vec4 L=uTL[i]; if(L.w>0.0){ float d=length(vTW.xz-L.xy)/L.z; k+=L.w*exp(-d*d*2.3); } }\n'+
+    '  gl_FragColor.rgb += diffuseColor.rgb*vec3(1.0,.55,.22)*min(k,.8); }\n#include <tonemapping_fragment>');
 }
 function updateTorchShaderLight(){
   const nk=G.dn?G.dn.night:0, A=TLS_U.value;
@@ -3809,7 +3809,7 @@ function updateTorchShaderLight(){
   for(let i=0;i<TLS_N;i++){ const b=G.tlsSrc&&G.tlsSrc[i], v=A[i];
     if(!b||b.dead){ v.w=0; continue; }
     const t=G.t+b.x*1.7+b.z, fl=.9+Math.sin(t*13)*.05+Math.sin(t*4.1)*.05, tc=b.kind==='tc';
-    if(tc){ b.mesh.fireFx.getWorldPosition(_tlv); v.set(_tlv.x, _tlv.z, 8, nk*1.1*fl); } else v.set(b.x, b.z, 5, nk*.95*fl); } }
+    if(tc){ b.mesh.fireFx.getWorldPosition(_tlv); v.set(_tlv.x, _tlv.z, 8, nk*.7*fl); } else v.set(b.x, b.z, 5.5, nk*.5*fl); } }   // V3.06: weich auslaufend, kein runder Rand
 const _tlv = new T.Vector3();
 /* V2.98: Echtes Fackellicht (Grafik Hoch/Ultra): die 8 Fackeln nahe der Kamera sind richtige Lichtquellen –
    Boden, Hütten, Menschen und Palisade werden zur Flamme hin warm angeleuchtet, das Licht wird nach außen schwächer.
