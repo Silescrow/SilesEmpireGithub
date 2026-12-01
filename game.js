@@ -410,7 +410,7 @@ const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='
 // V2.66: Fenster nie über Leiste, Minikarte oder Knöpfe: erst neben Home/Kompass; reicht die Höhe nicht, wird das Fenster breiter
 // und Minikarte/Home/Kompass werden so lange ausgeblendet (statt überdeckt). Reicht es dann noch nicht: kompakte Knöpfe.
 function fitPanel(el){ fitPanel0(el); if(window.EE_TOAST_FLUSH) EE_TOAST_FLUSH(); }
-function fitPanel0(el){ const g=$('#game'); if(!g) return; if(window.EE_I18N && EE_I18N.lang!=='de') EE_I18N.now(el); g.classList.remove('pfull','pfull2'); el.classList.remove('pcomp'); el.style.maxWidth='';
+function fitPanel0(el){ const g=$('#game'); if(!g) return; if(window.EE_I18N && EE_I18N.lang!=='de') EE_I18N.now(el); g.classList.remove('pfull','pfull2'); el.classList.remove('pcomp'); el.style.maxWidth=''; el.style.width='';
   if(el.className==='tiphint'){ const bb=$('#bNorth'), r=bb&&bb.offsetParent?bb.getBoundingClientRect():null; if(r && el.getBoundingClientRect().left < r.right+8) el.style.visibility='hidden'; else el.style.visibility=''; return; }   // V2.94: kleiner Tipp nie über dem Bauen-Knopf
   el.style.visibility='';
   if(el.classList.contains('hidden') || !el.firstChild) return;
@@ -418,7 +418,10 @@ function fitPanel0(el){ const g=$('#game'); if(!g) return; if(window.EE_I18N && 
   const limOf=qs=>{ let l=0; for(const q of qs){ const e=$(q); if(e && e.offsetParent){ const b=e.getBoundingClientRect(); if(b.height>0 && getComputedStyle(e).visibility!=='hidden') l=Math.max(l,b.bottom); } } return l+6; };
   const bt=el.querySelector('.btabs'), one=()=>{ if(!bt) return true; const k=[...bt.children]; return k.every(c=>Math.abs(c.offsetTop-k[0].offsetTop)<4); };   // V2.94: Reiter immer in einer Zeile
   const ok=lim=>el.getBoundingClientRect().top >= lim && one();
-  const set=room=>{ el.style.maxWidth=room+'px'; if(w) w.classList.toggle('narrow', room<720); };
+  // V2.95: Gebäudefenster nur so breit wie ihr Inhalt (Kopfzeile und Vorrat-Zeile ziehen es nicht mehr auf volle Breite)
+  const fitW=room=>{ if(!el.classList.contains('bwin')) return; el.style.width=''; const hid=[...el.children].filter(e=>e.classList.contains('bhd')||e.classList.contains('store')); hid.forEach(e=>e.style.display='none');
+    const bw=el.getBoundingClientRect().width; hid.forEach(e=>e.style.display=''); el.style.width=Math.min(room, Math.max(400, Math.ceil(bw)+2))+'px'; };
+  const set=room=>{ el.style.maxWidth=room+'px'; if(w) w.classList.toggle('narrow', room<720); fitW(room); };
   set(innerWidth-(r?r.right+10:10)-10);
   if(ok(limOf(['#topbar','#kinds','#wx']))) return;
   g.classList.add('pfull'); set(innerWidth-20);
@@ -490,7 +493,7 @@ function drawPanel(){
       const tr=G.units.filter(u=>u.owner===0 && !u.dead && u.train && u.train.b===b).length, free=freeFarmers(0).length;
       // V2.70: genaue Zahl einstellen – − gibt einen zurück zum Bauern, + bildet genau einen aus (kein versehentliches +10 mehr)
       h += qCards(b, qItemsFor(b), 'qall').html;
-      { const r=jobRest(j); h += `<button class="ab tool${r?' on':''}" data-a="jrest-${j}"><span class="ai"><b class="rsti">${r?'▶':'❚❚'}</b></span>${r?'Weiter':'Ruhen'}<span class="ac">${r?'ruhen':'arbeiten'}</span></button>`; }
+      { const r=jobRest(j); h += `<button class="ab tool${r?' on':''}" data-a="jrest-${j}"><span class="ai"><svg class="rsti" viewBox="0 0 24 24">${r?'<path d="M7 4.5v15l12-7.5z" fill="#e8b64a" stroke="#5a3a10" stroke-width="1.2" stroke-linejoin="round"/>':'<rect x="5.5" y="4.5" width="4.5" height="15" rx="1.2" fill="#e8b64a" stroke="#5a3a10" stroke-width="1.2"/><rect x="14" y="4.5" width="4.5" height="15" rx="1.2" fill="#e8b64a" stroke="#5a3a10" stroke-width="1.2"/>'}</svg></span>${r?'Weiter':'Ruhen'}</button>`; }
       h += `<button class="ab tool" data-a="jsel-${j}"><span class="ai">${ICON.pop}</span>Alle ${J.pl}<span class="ac">${have}</span></button>`;
       if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? '' : `<button class="ab off" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="fx">kein Wasser nah</span></button>`; }
       if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(qk==='boat'?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } } }
@@ -876,7 +879,7 @@ function setBowSlot(g, inHand){
 }
 function makeSoldier(kind, color){
   const key = MODELS.warrior ? 'warrior' : (Math.random()<.5?'cavem':'cavef');
-  const g = makeRigged(key, 1.5*HUMAN, color); if(!g) return makeWorker(color);
+  const g = makeRigged(key, 1.45*HUMAN, color); if(!g) return makeWorker(color);   // V2.95: Krieger genauso groß wie Bauern
   g.rig.hips.userData.y0 = g.rig.hips.position.y; g.userData.key=key;
   attachWeapon(g, kind);
   return g;
@@ -3800,7 +3803,8 @@ function animateTorch(b, dt){
   if(nk>.05 && !m.pool){ const pm=new T.Mesh(new T.PlaneGeometry(1,1), new T.MeshBasicMaterial({map:POOL_TEX||(POOL_TEX=radialTex('rgba(255,160,70,.75)','rgba(255,110,30,0)')), blending:T.AdditiveBlending, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, fog:false}));
     pm.rotation.x=-Math.PI/2; pm.position.y=.08; pm.scale.set(12,12,1); pm.renderOrder=3; m.add(pm); m.pool=pm; }
   if(m.pool){ m.pool.visible = nk>.05; m.pool.material.opacity = nk*(.78+Math.sin(G.t*13+b.x)*.07+Math.sin(G.t*4.1+b.z)*.06); }
-  fx.glow.scale.setScalar(3.4+nk*3);   // nachts leuchtet die Flamme weiter
+  // V2.95: am Tag nur ein kleiner, schwacher Schein (vorher große weiße Leuchtkugeln), nachts wärmer und weiter
+  fx.glow.scale.setScalar(1.6+nk*3.2); fx.glow.material.opacity *= (.28+.5*nk);
 }
 // kleiner Fellwimpel in der Volksfarbe (Steinzeit)
 function teamHideTex(color){ const key='H'+color; if(civTexCache[key]) return civTexCache[key];

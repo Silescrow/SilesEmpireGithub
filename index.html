@@ -219,7 +219,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 #game.fview #panel,#game.fview #bHome,#game.fview #bNorth{display:none!important}
 #bNorth{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + clamp(150px,24vw,210px) + 60px);bottom:10px}
 #kinds .kb.tuthi,#panel .ab.tool.tuthi{animation:tutp 1.2s infinite;border-color:#e8b64a!important}
-#panel .ab .rsti{display:block;font:900 20px/1 system-ui,sans-serif;color:#e8b64a;letter-spacing:-2px;text-align:center}
+#panel .ab .rsti{display:block;width:26px;height:26px;margin:0 auto}#panel .qc .qnm{font-size:10.5px;letter-spacing:-.2px}#panel .qc .qn{min-width:0;overflow:visible}
 #bNorth #needle{transition:none}   /* neben der Minikarte, nichts überlappt */
 #panel{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:10px;display:flex;align-items:stretch;gap:6px;
   padding:6px;border-radius:12px;background:#0b1130e6;border:2px solid #e8b64a90;max-width:calc(100vw - clamp(150px,24vw,210px) - 40px);flex-wrap:wrap;justify-content:flex-end}
@@ -585,13 +585,13 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 #panel .trn .tn{font:600 10.5px Georgia,serif!important;color:#e9d6ab}
 #panel .trn .tneed{font:700 11px Georgia,serif!important;color:#e8a25a}
 /* V2.76: Ausbildungs-Karten (überall gleich): Bild, Name, Kosten, − Zahl +; Zahlen im Steinzeit-Stil */
-#panel .qc{position:relative;flex:none;width:78px;height:112px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;padding:4px 3px 4px;border-radius:12px;border:1.5px solid #8a6a40;background:linear-gradient(#3a2c1c,#211810);color:#f1dfb4;box-sizing:border-box}
+#panel .qc{position:relative;flex:none;width:84px;height:112px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;padding:4px 3px 4px;border-radius:12px;border:1.5px solid #8a6a40;background:linear-gradient(#3a2c1c,#211810);color:#f1dfb4;box-sizing:border-box}
 #panel .qc.set{border-color:#e8b64a;box-shadow:0 0 0 1px #e8b64a55 inset}
 #panel .qc .qpi{display:flex;height:30px;align-items:center}#panel .qc .qpi svg,#panel .qc .qpi img{width:30px;height:30px}
 #panel .qc .qnm{font:700 11.5px "Cinzel",Georgia,serif;color:var(--gold);text-align:center;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #panel .qc .qco{font:700 11px Georgia,serif;line-height:1;white-space:nowrap}#panel .qc .qco svg,#panel .qc .qco img{width:13px;height:13px;vertical-align:-2px}
 #panel .qc .qrow{display:flex;align-items:center;justify-content:space-between;width:100%;gap:2px}
-#panel .qc .qb{width:26px;height:26px;padding:0;border-radius:50%;border:1.5px solid #a07a46;background:linear-gradient(#5a4128,#352516);color:#f1dfb4;font:700 17px/1 "Cinzel",Georgia,serif;cursor:pointer;flex:none}
+#panel .qc .qb{width:25px;height:25px;padding:0;border-radius:50%;border:1.5px solid #a07a46;background:linear-gradient(#5a4128,#352516);color:#f1dfb4;font:700 17px/1 "Cinzel",Georgia,serif;cursor:pointer;flex:none}
 #panel .qc .qb:active{transform:scale(.92)}
 #panel .qc .qn{flex:1;text-align:center;font:700 19px "Cinzel",Georgia,serif;color:#f1dfb4;text-shadow:0 1px 0 #1a0f05,0 -1px 0 #7a5428}
 #panel .qc .qn.red{color:#d9542e;text-shadow:0 1px 0 #1a0f05,0 0 6px #a8321f80}
@@ -616,17 +616,17 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 #panel .pbrk{flex-basis:100%;height:0;margin:-3px 0}#panel .qset{display:flex;flex:none;flex-wrap:nowrap;gap:inherit;align-items:stretch;column-gap:6px}
 body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bigmap:not(.hidden)) #tut{display:none!important}
 
-/* V2.95: Gebäudefenster ordentlich – Kopfzeile über volle Breite, Inhalt mittig, nichts hängt am Rand */
+/* V2.96: Gebäudefenster ordentlich – Kopfzeile über volle Breite, Inhalt mittig, nichts hängt am Rand */
 #panel.bwin{justify-content:center;align-content:flex-start}
 #panel.bwin .info.bhd{order:-1;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:flex-start;column-gap:14px;row-gap:0;padding:0 34px 2px 6px;min-width:0;border-bottom:1px solid rgba(217,185,138,.22);margin-bottom:2px}
 #panel.bwin .info.bhd b{font-size:16px;margin-right:4px}
 #panel.bwin .info.bhd small{white-space:nowrap;font-size:12.5px;opacity:.92}
 #panel.bwin .info.bhd small+small::before{content:"·";margin-right:12px;opacity:.6}
-#panel.bwin .store{flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:3px 18px;padding:4px 10px}
+#panel.bwin .store{box-sizing:border-box;flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:3px 18px;padding:4px 10px}
 #panel.bwin .store div{gap:8px}
 #panel .ab.qok .qokt{hyphens:none;-webkit-hyphens:none;white-space:nowrap;font-size:11.5px;letter-spacing:0}
-#panel.bwin .ab .fx{white-space:nowrap}
-@media (max-height:440px){#panel.bwin .qc{width:70px}#panel.bwin .ab:not(.qok){width:64px!important}#panel.bwin .ab.qok{width:80px!important}#panel.bwin .store{flex-wrap:nowrap;gap:2px 14px}#panel.bwin .store div{gap:6px}#panel.bwin .store small{white-space:nowrap}}
+#panel.bwin .ab .fx{white-space:nowrap}#panel.bwin .info.fn{max-width:200px}#panel.bwin .info.fn small{font-size:11.5px}
+@media (max-height:440px){#panel.bwin .ab:not(.qok){width:64px!important}#panel.bwin .ab.qok{width:80px!important}#panel.bwin .store{gap:2px 14px}#panel.bwin .store div{gap:6px}#panel.bwin .store small{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -636,7 +636,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 2.95</div>
+    <div class="ver2">Version 2.96</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -657,7 +657,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V2.95</div>
+  <div class="ver">Siles Empire · V2.96</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <h2>Freies Spiel</h2>
@@ -691,9 +691,9 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=2.95"></script>
-<script src="i18n.js?v=2.95"></script>
-<script src="audio.js?v=2.95"></script>
+<script src="i18n_texte.js?v=2.96"></script>
+<script src="i18n.js?v=2.96"></script>
+<script src="audio.js?v=2.96"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -974,7 +974,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.95',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'2.96',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -999,10 +999,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=2.95"></script>
-<script src="game.js?v=2.95"></script>
-<script src="silescrow.js?v=2.95"></script>
-<script src="online.js?v=2.95"></script>
+<script src="three.min.js?v=2.96"></script>
+<script src="game.js?v=2.96"></script>
+<script src="silescrow.js?v=2.96"></script>
+<script src="online.js?v=2.96"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
