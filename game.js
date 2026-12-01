@@ -3739,12 +3739,12 @@ function animateFire(fx, t, dt){
 }
 /* ===== V2.58 Steinzeit-Fackel: Kronenstab (Meshy „Crowned Staff“) mit kleiner Flamme in der Krone.
    Brennt immer; nachts wirft sie einen warmen Lichtkreis auf den Boden (wie das Lagerfeuer, nur kleiner). ===== */
-const TORCH_H = 1.9;                       // Mensch 1,7 m – die Flamme brennt knapp über Kopfhöhe
+const TORCH_H = 1.25;                      // V2.90: Steinzeit-Fackel etwa brusthoch (vorher 1,9 m – zu groß)
 function makeTorch(){
   geos();
   const g = new T.Group();
   if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
-  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.36); fx.position.y=TORCH_H-.15; g.add(fx); g.fireFx=fx;
+  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.26); fx.position.y=TORCH_H-.1; g.add(fx); g.fireFx=fx;
   return g;
 }
 function animateTorch(b, dt){
@@ -6331,13 +6331,14 @@ function roadLightPlan(b){
   if(!b || b.kind!=='road') return [];
   const net=wallNet(b).flat().filter(o=>o.kind==='road' && o.built>=1 && !o.dead);
   const have=G.builds.filter(o=>o.kind==='torch' && !o.dead && o.owner===b.owner).map(o=>[o.x,o.z]);
-  const out=[]; let side=1;
+  const out=[]; let pn=null;   // V2.90: nur auf EINER Seite des Weges, mit Abstand
   for(const r of net){
     if(have.some(([x,z])=>Math.hypot(x-r.x,z-r.z)<LIGHT_GAP*.8) || out.some(o=>Math.hypot(o.x-r.x,o.z-r.z)<LIGHT_GAP)) continue;
     const a=r.seg.ang||0, nx=-Math.sin(a), nz=Math.cos(a);
-    for(const s of [side,-side]){ const x=r.x+nx*s*1.15, z=r.z+nz*s*1.15, k=cellIdx(x,z);   // V2.89: direkt am Wegrand (Weg ist 1,5 m breit)
+    const s = pn ? (nx*pn[0]+nz*pn[1]>=0 ? 1 : -1) : 1; pn=[nx*s, nz*s];
+    { const x=r.x+nx*s*1.15, z=r.z+nz*s*1.15, k=cellIdx(x,z);   // direkt am Wegrand (Weg ist 1,5 m breit)
       if(k<0 || G.grid[k] || getH(x,z)<WATER_Y+.2) continue;
-      out.push({x,z}); side=-side; break; } }
+      out.push({x,z}); } }
   return out;
 }
 function buildRoadLights(b){
