@@ -4363,7 +4363,7 @@ function qPlan(b, items){ const p=G.players[0], av={...p.res}; let room=qRoom(),
       for(const r in c) av[r]-=c[r]; if(it.pop) room--; if(it.mil) roomM--; if(it.farmer) free--; n++; }
     out.push(n); }
   const why=[]; const mr=Object.entries(miss).map(([r,m])=>Math.ceil(m)+'\u00a0'+RES_DE[r]); if(mr.length) why.push(mr.join(', '));
-  if(lackRoom) why.push('Platz für '+lackRoom+' (Hütten)'); if(lackM) why.push('Platz für '+lackM+' Krieger (Kriegerhütte)'); if(lackFree) why.push(lackFree+' freie Bauern');
+  if(lackRoom) why.push('Platz für '+lackRoom+' (Hütten)'); if(lackM) why.push('Kriegerhütten voll ('+milNow(0)+'/'+milCap(0)+' Krieger) – noch eine Kriegerhütte bauen'); if(lackFree) why.push(lackFree+' freie Bauern');
   return {n:out, why}; }
 // V2.84: Bestätigen wie die anderen Karten: runder grüner Haken als Bild, Name, Kosten (überall gleich)
 const QOK_SVG='<svg viewBox="0 0 24 24"><defs><linearGradient id="qokg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6e676"/><stop offset="1" stop-color="#3b8424"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#qokg)" stroke="#1d3a12" stroke-width="1.2"/><path d="M6.5 12.5l3.6 3.6 7.4-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
