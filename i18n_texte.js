@@ -5264,6 +5264,22 @@ window.EE_TEXTE = {
 "Select",
 "Seç"
 ],
+"Mehrere": [
+  "Multiple",
+  "Birden fazla"
+],
+"Mehrere bauen: nach ✓ gleich das nächste setzen – ✕ beendet": [
+  "Build multiple: after ✓ place the next one right away – ✕ ends",
+  "Birden fazla inşa: ✓ sonrası hemen sonrakini yerleştir – ✕ bitirir"
+],
+"Nur ein Gebäude": [
+  "Only one building",
+  "Sadece bir bina"
+],
+"Tipp: − / + gedrückt halten = 10er-Schritte": [
+  "Tip: hold − / + = steps of 10",
+  "İpucu: − / + basılı tut = 10'ar adım"
+],
 "Wieder zu Bauern machen": [
 "Turn back into farmers",
 "Yeniden çiftçi yap"
@@ -5282,4 +5298,4 @@ window.EE_TEXTE = {
 ]
 };
 /* Satzmuster: Deutsch (RegExp) → Englisch, Türkisch; $1 wird selbst übersetzt */
-window.EE_MUSTER = [["^(\\d+) ausgebildet$", "$1 trained", "$1 eğitimli"], ["^(\\d+) werden Bauern?$", "$1 become farmers", "$1 çiftçi olur"], ["^(\\d+) vorhanden$", "$1 present", "$1 mevcut"], ["^(\\d+) bleiben$", "$1 stay", "$1 kalır"], ["^(\\d+) → Bauern$", "$1 → farmers", "$1 → çiftçi"], ["^1 → Bauer$", "1 → farmer", "1 → çiftçi"], ["^✓ (\\d+) (.+) sind wieder Bauern$", "✓ $1 $2 are farmers again", "✓ $1 $2 yeniden çiftçi"], ["^✓ 1 (.+) ist wieder Bauer$", "✓ 1 $1 is a farmer again", "✓ 1 $1 yeniden çiftçi"], ["^⏸ (.+) ruhen – „Weiter“ in der Hütte$", "⏸ $1 are resting – “Resume” in the hut", "⏸ $1 dinleniyor – kulübede “Devam”"], ["^▶ (.+) arbeiten wieder$", "▶ $1 are working again", "▶ $1 yeniden çalışıyor"], ["^🏳 (.+) (kapituliert|kapitulieren) – alle Bauten verschwinden$", "🏳 $1 surrendered – all their buildings vanish", "🏳 $1 teslim oldu – tüm yapıları kayboluyor"], ["^🔨 (\\d+) Bauern gehen bauen: (.+)$", "🔨 $1 farmers go to build: $2", "🔨 $1 çiftçi inşa etmeye gidiyor: $2"], ["^🔨 1 Bauer geht bauen: (.+)$", "🔨 1 farmer goes to build: $1", "🔨 1 çiftçi inşa etmeye gidiyor: $1"], ["^⏳ (.+): Wartet auf freie Bauern$", "⏳ $1: Waiting for free farmers", "⏳ $1: Boş çiftçi bekleniyor"], ["^(.+) fertig gebaut$", "$1 finished", "$1 tamamlandı"], ["^(.+) ausbilden$", "Train $1", "$1 yetiştir"], ["^(.+) hierher$", "$1 here", "$1 buraya"], ["^100 (.+) verkaufen$", "Sell 100 $1", "100 $1 sat"], ["^100 (.+) kaufen$", "Buy 100 $1", "100 $1 satın al"], ["^Alle (.+)$", "All $1", "Tüm $1"], ["^(\\d+) frei$", "$1 free", "$1 boş"], ["^(\\d+) Bäume gepflanzt$", "$1 trees planted", "$1 ağaç dikildi"], ["^bisher (.+) abgegeben$", "so far $1 delivered", "şimdiye kadar $1 teslim edildi"], ["^Zurück zum Bauern$", "Back to worker", "Köylüye geri dön"]];
+window.EE_MUSTER = [["^(\\d+) gesetzt – nächstes platzieren$", "$1 placed – place the next", "$1 yerleştirildi – sonrakini yerleştir"], ["^(\\d+) ausgebildet$", "$1 trained", "$1 eğitimli"], ["^(\\d+) werden Bauern?$", "$1 become farmers", "$1 çiftçi olur"], ["^(\\d+) vorhanden$", "$1 present", "$1 mevcut"], ["^(\\d+) bleiben$", "$1 stay", "$1 kalır"], ["^(\\d+) → Bauern$", "$1 → farmers", "$1 → çiftçi"], ["^1 → Bauer$", "1 → farmer", "1 → çiftçi"], ["^✓ (\\d+) (.+) sind wieder Bauern$", "✓ $1 $2 are farmers again", "✓ $1 $2 yeniden çiftçi"], ["^✓ 1 (.+) ist wieder Bauer$", "✓ 1 $1 is a farmer again", "✓ 1 $1 yeniden çiftçi"], ["^⏸ (.+) ruhen – „Weiter“ in der Hütte$", "⏸ $1 are resting – “Resume” in the hut", "⏸ $1 dinleniyor – kulübede “Devam”"], ["^▶ (.+) arbeiten wieder$", "▶ $1 are working again", "▶ $1 yeniden çalışıyor"], ["^🏳 (.+) (kapituliert|kapitulieren) – alle Bauten verschwinden$", "🏳 $1 surrendered – all their buildings vanish", "🏳 $1 teslim oldu – tüm yapıları kayboluyor"], ["^🔨 (\\d+) Bauern gehen bauen: (.+)$", "🔨 $1 farmers go to build: $2", "🔨 $1 çiftçi inşa etmeye gidiyor: $2"], ["^🔨 1 Bauer geht bauen: (.+)$", "🔨 1 farmer goes to build: $1", "🔨 1 çiftçi inşa etmeye gidiyor: $1"], ["^⏳ (.+): Wartet auf freie Bauern$", "⏳ $1: Waiting for free farmers", "⏳ $1: Boş çiftçi bekleniyor"], ["^(.+) fertig gebaut$", "$1 finished", "$1 tamamlandı"], ["^(.+) ausbilden$", "Train $1", "$1 yetiştir"], ["^(.+) hierher$", "$1 here", "$1 buraya"], ["^100 (.+) verkaufen$", "Sell 100 $1", "100 $1 sat"], ["^100 (.+) kaufen$", "Buy 100 $1", "100 $1 satın al"], ["^Alle (.+)$", "All $1", "Tüm $1"], ["^(\\d+) frei$", "$1 free", "$1 boş"], ["^(\\d+) Bäume gepflanzt$", "$1 trees planted", "$1 ağaç dikildi"], ["^bisher (.+) abgegeben$", "so far $1 delivered", "şimdiye kadar $1 teslim edildi"], ["^Zurück zum Bauern$", "Back to worker", "Köylüye geri dön"]];

@@ -347,7 +347,7 @@ function buildUI(){
   <button id="bFollowOff" aria-label="Kamera zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Zurück</button>
   <button class="hb" id="bNorth" aria-label="Kameradrehung zurücksetzen"><img class="ic" src="ui/ic_norden.png" alt=""></button>
   <div id="panel"></div>
-  <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb undo hidden" id="pUndo" aria-label="Letzten Schritt zurück">↶</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
+  <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb gate hidden" id="pMulti" aria-label="Mehrere hintereinander bauen">Mehrere</button><button class="pb undo hidden" id="pUndo" aria-label="Letzten Schritt zurück">↶</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
   <div id="fps" class="hidden"></div>
   <div id="sos" class="hidden"></div>
   <div id="offer" class="hidden"></div>
@@ -395,6 +395,7 @@ function buildUI(){
   $('#pOk').onclick = confirmPlace;
   $('#pGate').onclick = ()=>{ if(G.place&&G.place.kind==='wall'){ G.place.gate=!G.place.gate; $('#pGate').classList.toggle('on',G.place.gate); EE.click(); } };
   $('#pNo').onclick = cancelPlace;
+  $('#pMulti').onclick = ()=>{ G.multiB=!G.multiB; $('#pMulti').classList.toggle('on',!!G.multiB); EE.click(); EE.toast(G.multiB?'Mehrere bauen: nach ✓ gleich das nächste setzen – ✕ beendet':'Nur ein Gebäude'); };   /* V3.15 */
   $('#pUndo').onclick = undoPlace;
   $('#dClose').onclick = closeDip;
   $$('#dip .dtab').forEach(b=>b.onclick=()=>{ EE.click(); G.dipUI.tab=b.dataset.t; renderDip(); });
@@ -475,7 +476,7 @@ function drawPanel(){
   const el = $('#panel'); if(!el) return;
   const p = G.players[0];
   if(G.place){ el.innerHTML=''; el.className='hidden'; return; }
-  if(G.jpop && G.selB && G.selB===G.jpopB && JOB_OF_B[G.selB.kind]===G.jpop && G.selB.owner===0){ el.innerHTML=jobPopHTML(G.jpop); el.className='bwin'; fitPanel(el); el.querySelectorAll('.ab,.qb,.btab,.pclose[data-a]').forEach(b=>b.onclick=()=>action(b.dataset.a)); return; }
+  if(G.jpop && G.selB && G.selB===G.jpopB && JOB_OF_B[G.selB.kind]===G.jpop && G.selB.owner===0){ el.innerHTML=jobPopHTML(G.jpop); el.className='bwin'; fitPanel(el); bindPanelBtns(el); return; }
   if(G.selB && G.selBs && G.selBs.length>1){
     const bs=G.selBs.filter(o=>!o.dead), back={}; for(const o of bs){ const r=refundOf(o); for(const k in r) back[k]=(back[k]||0)+r[k]; }
     const isRoad=G.selB.kind==='road', pl=isRoad?[]:wallTowerPlan(G.selB), tot={}; for(const r in WT_COST) tot[r]=WT_COST[r]*pl.length;
@@ -604,7 +605,7 @@ function drawPanel(){
     else { el.innerHTML=''; el.className='hidden'; }
   }
   fitPanel(el);
-  el.querySelectorAll('.ab,.qb,.btab,.pclose[data-a]').forEach(b=>b.onclick=()=>action(b.dataset.a));   // V2.72: kein Vorspulen – jeder Tipp zählt genau 1
+  bindPanelBtns(el);   // V2.72: jeder Tipp zählt genau 1 · V3.15: gedrückt halten = 10er-Schritte
   el.querySelectorAll('.sx').forEach(b=>b.onclick=()=>{ EE.click(); select([],null); });
   if(G.sel.length){ const ws=G.sel.slice(); el.querySelectorAll('.pic').forEach(b=>b.onclick=()=>{ EE.click(); const u=ws[+b.dataset.u]; if(u){ select([u],null); } }); el.querySelectorAll('.gpic').forEach(b=>b.onclick=()=>{ EE.click(); const us=ws.filter(u=>(u.kind==='worker'&&u.job?'worker.'+u.job:u.kind)===b.dataset.g); if(us.length && us.length<ws.length) select(us,null); }); }
 }
@@ -1264,6 +1265,18 @@ const storeSVG = () => '<svg viewBox="0 0 24 24"><rect x="3" y="15" width="18" h
 
 // Beim Abreißen gibt es 40 % der Baukosten zurück
 function refundOf(b){ const c = b.wallT ? WT_COST : (BUILD[b.kind].cost||{}), out={}; for(const r in c) out[r]=Math.floor(c[r]*.4); return out; }
+/* V3.15: −/+ gedrückt halten → in 10er-Schritten (alle Mengen-Knöpfe: Bauern, Krieger, Ochsen, Berufe, zu Bauern machen …) */
+function bindPanelBtns(el){
+  el.querySelectorAll('.ab,.qb,.btab,.pclose[data-a]').forEach(b=>{
+    b.onclick=()=>{ if(performance.now()-(G.lpEnd||0)<350) return; action(b.dataset.a);
+      if(b.classList.contains('qb')){ try{ if(!localStorage.getItem('ee_tip10')){ localStorage.setItem('ee_tip10','1'); EE.toast('Tipp: − / + gedrückt halten = 10er-Schritte'); } }catch(e){} } };
+    if(b.classList.contains('qb')) b.onpointerdown=()=>{ const a=b.dataset.a; clearTimeout(G.lpT); clearInterval(G.lpI); G.lpOn=false;
+      const step=()=>{ G.lpOn=true; for(let i=0;i<10;i++) action(a); EE.vib(15); };
+      G.lpT=setTimeout(()=>{ step(); G.lpI=setInterval(step,450); },420); };
+  });
+}
+addEventListener('pointerup',()=>{ clearTimeout(G&&G.lpT); clearInterval(G&&G.lpI); if(G&&G.lpOn){ G.lpEnd=performance.now(); G.lpOn=false; } });
+addEventListener('pointercancel',()=>{ if(G){ clearTimeout(G.lpT); clearInterval(G.lpI); G.lpOn=false; } });
 function action(a){
   if(a==='finishNet'){ const b=G.selB; if(!b || b.owner!==0) return;
     const net=(G.selBs&&G.selBs.length>1?G.selBs:(isWallPart(b)?wallNet(b).flat():[b])).filter(o=>!o.dead && o.built<1);
@@ -6314,7 +6327,7 @@ function startWall(kind){
   const g = groundAtNDC(0,-.1) || {x:G.camS.x, z:G.camS.z};
   G.place = {kind, line:true, ax:g.x, az:g.z, bx:g.x+4, bz:g.z, gate:false, ghosts:[], cells:[], ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll};
   $('#pTxt').textContent='Mit dem Finger eine Linie ziehen';
-  $('#pGate').classList.toggle('hidden', kind!=='wall'); $('#pGate').classList.remove('on');
+  $('#pGate').classList.toggle('hidden', kind!=='wall'); $('#pGate').classList.remove('on'); $('#pMulti').classList.add('hidden');
   $('#placebar').classList.remove('hidden');
   drawPanel(); updateWallGhost();
 }
@@ -6835,7 +6848,7 @@ function startPlace(kind){
   const pad = new T.Mesh(new T.PlaneGeometry(BUILD[kind].size,BUILD[kind].size), new T.MeshBasicMaterial({color:0x44ff66, transparent:true, opacity:.4, depthWrite:false}));
   pad.rotation.x=-Math.PI/2; G.scene.add(ghost); G.scene.add(pad);
   const g = groundAtNDC(0,-.1) || {x:G.camS.x, z:G.camS.z};
-  G.place = {kind, ghost, pad, x:g.x, z:g.z, ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll}; $('#pUndo').classList.add('hidden');
+  G.place = {kind, ghost, pad, x:g.x, z:g.z, ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll, sel0:G.sel.filter(u=>u.owner===0), nB:0}; $('#pUndo').classList.add('hidden'); $('#pMulti').classList.toggle('hidden', kind==='tc'); $('#pMulti').classList.toggle('on', !!G.multiB && kind!=='tc');
   $('#placebar').classList.remove('hidden');
   drawPanel();
 }
@@ -6868,14 +6881,20 @@ function confirmPlace(){
   const pl=G.place, p=G.players[0];
   if(!pl.ok){ EE.toast(pl.why || 'Hier kann nicht gebaut werden'); EE.sfx('error'); return; }
   if(!canPay(p,bcost(0,pl.kind))){ EE.toast(BUILD[pl.kind].name+': '+missingTxt(p,bcost(0,pl.kind))); EE.sfx('error'); EE.vib(30); return; }
-  if(pl.all) pl.workers=nearIn(pl.workers,pl.x,pl.z,pl.kind==='tc'?4:2);   // alle freien Bauern gewählt: nur die nächsten gehen
+  const multi=G.multiB && pl.kind!=='tc';
+  if(multi){ const rest=pl.sel0.filter(u=>!u.dead && !(pl.usedW&&pl.usedW.includes(u))); pl.workers=nearIn(rest,pl.x,pl.z,2); }   // V3.15: mehrere Hütten – je Baustelle die 2 nächsten der gewählten Bauern, danach freie Bauern
+  else if(pl.all) pl.workers=nearIn(pl.workers,pl.x,pl.z,pl.kind==='tc'?4:2);   // alle freien Bauern gewählt: nur die nächsten gehen
   const auto=!pl.workers.length; if(auto) pl.workers=nearFree(pl.x,pl.z,pl.kind==='tc'?4:2);
+  if(multi) pl.usedW=(pl.usedW||[]).concat(pl.workers);
   pay(p,bcost(0,pl.kind));
   const b = addBuilding(pl.kind,0,pl.x,pl.z,false);
   pl.workers.forEach(u=>cmdBuild(u,b)); iconMarker(b,'hammer');
   if(auto) autoBuildMsg(b, pl.workers.length);
   else if(pl.kind==='tc') EE.toast('Stadtzentrum wird gebaut – deine Bauern sind unterwegs');
   EE.sfx('place'); EE.vib(20);
+  if(multi){ pl.nB=(pl.nB||0)+1; const sz=BUILD[pl.kind].size||3, ox=pl.x, oz=pl.z;   // gleich das nächste daneben setzen (frei wählbar)
+    for(const [dx,dz] of [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){ pl.x=ox+dx*(sz+1.2); pl.z=oz+dz*(sz+1.2); updateGhost(); if(pl.ok) break; }
+    $('#pTxt').textContent=pl.nB+' gesetzt – nächstes platzieren'; updateHUD(); return; }
   endPlace(); updateHUD(); if(auto){ G.buildMenu=false; drawPanel(); } else select(pl.workers,null);
 }
 // V2.94: die nächsten freien Bauern (ohne Beruf, nicht beschäftigt) gehen bauen
