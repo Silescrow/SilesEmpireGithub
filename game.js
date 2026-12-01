@@ -4318,6 +4318,8 @@ function jobRelease(j,k){ const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.in
     .sort((a,b)=>(a.state==='idle'?0:1)-(b.state==='idle'?0:1)); let back=0;
   for(const u of us.slice(0,k)){ if(u.carry && u.carry.amt>0){ G.players[0].res[u.carry.type]+=u.carry.amt; u.carry.amt=0; }
     u.job=null; u.auto=true; if(u.mesh.weapon){ if(u.mesh.weapon.parent) u.mesh.weapon.parent.remove(u.mesh.weapon); u.mesh.weapon=null; u.mesh.bowInHand=undefined; if(u.mesh.club) u.mesh.club.visible=true; } u.state='idle'; u.target=null; autoJob(u); back++; }
+  // V3.10: Wunschzahl mit absenken – sonst bildet die Vormerkung die frei gewordenen Bauern sofort wieder aus
+  if(back){ G.jw=G.jw||{}; const n=jobNow(j); G.jw[j]=Math.min(jobWant(j), n.have+n.tr); }
   return back; }
 function qCards(b, items0, okAction){ const items=items0.map(it=>it.o<0?{...it,o:0,neg:-it.o}:it), P=qPlan(b, items), any=items.some(it=>it.o>0||it.neg); let h='';
   items.forEach((it,i)=>{ const red=it.o>P.n[i];
