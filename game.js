@@ -4358,6 +4358,8 @@ const isSolK = k => !!(k && UNIT[k] && k!=='worker' && k!=='kid' && k!=='ox');
 const milCap = o => (G.builds.filter(b=>b.owner===o&&b.kind==='barracks'&&b.built>=1&&!b.dead).length*MIL_PER_B);
 /* V3.22: wie Empire Earth – EIN Limit nur für die Gesamtbevölkerung der ganzen Karte (alle Völker zusammen, Bauern + Krieger + Kinder):
    klein 1000, mittel 2000, groß 3000, riesig 4000. Wer mehr Land und Hütten hat, hat mehr Leute – ist die Welt voll, wächst nur, wer andere besiegt. */
+const milNow = o => G.units.filter(u=>u.owner===o&&!u.dead&&isSoldier(u)).length;   // V3.26: war beim Umbau V3.22 versehentlich gelöscht → Absturz
+function milRoom(o){ const q=G.builds.filter(b=>b.owner===o&&!b.dead&&b.queue).reduce((a,b)=>a+b.queue.filter(isSolK).length,0); return Math.max(0, milCap(o)-milNow(o)-q); }
 const MAP_POP = [1000,2000,3000,4000];
 const worldMax = () => MAP_POP[G.mapI|0]||2000;
 const worldNow = () => G.units.reduce((a,u)=>a+(u.dead?0:1),0);
