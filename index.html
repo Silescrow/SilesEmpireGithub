@@ -681,6 +681,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 #dPlay .nat:not(.pkn):not(.pka):not(.pkd):not(.me){opacity:.42;filter:saturate(.5)}
 #dPlay .nat.pkn{border-color:#d8dde8!important;box-shadow:0 0 0 1px #d8dde8 inset}
 #dPlay .morebtn{white-space:nowrap}#dPlay .morebtn>*{white-space:nowrap}
+#dPlay .natpop .nprm{display:block;text-align:center;font:600 12px sans-serif;color:#c9a0a0;text-decoration:underline;padding:2px 0 0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -690,7 +691,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 3.55</div>
+    <div class="ver2">Version 3.56</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -711,12 +712,12 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V3.55</div>
+  <div class="ver">Siles Empire · V3.56</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <div class="wz"><span class="wztabs" id="wzTabs" hidden></span><button class="mebtn" id="meBtn">👑 <span id="meName"></span> <i>✎</i></button><b id="wzT" hidden></b><span id="wzH">Tippe das Volk an, mit dem du spielen willst</span><button class="wzdice" id="wzDice" aria-label="Zufällig">🎲<small>Zufall</small></button></div>
     <div class="cols">
-      <div class="wzgrid"><div class="nats" id="nats"></div><div class="natpop hidden" id="natPop"><b id="npName"></b><button data-v="me">👑 Ich spiele dieses Volk</button><button data-v="n">⚪ Neutral</button><button data-v="a">🤝 Verbündet</button></div><div class="bonus" id="bonus"></div><span id="pkRest" hidden></span></div>
+      <div class="wzgrid"><div class="nats" id="nats"></div><div class="natpop hidden" id="natPop"><b id="npName"></b><button data-v="n">⚪ Neutral</button><button data-v="a">🤝 Verbündet</button><button data-v="f">⚔ Feind</button><a class="nprm" data-v="x">entfernen</a></div><div class="bonus" id="bonus"></div><span id="pkRest" hidden></span></div>
       <div>
         <div class="row w4"><label>🌍 Welt</label><div class="seg" data-k="map"><button>Klein<small>bis 10</small></button><button>Mittel<small>bis 15</small></button><button>Groß<small>bis 20</small></button><button>Riesig<small>alle 30</small></button></div></div>
         <div class="row w2"><label>👥 Völker</label><div class="step"><button id="aiMinus" aria-label="weniger">−</button><b id="aiN">3</b><button id="aiPlus" aria-label="mehr">+</button><button id="aiAll" class="all maxb">Max</button><small class="aihint" id="aiHint">zufällige Völker</small><span hidden><button id="pickMode">⚔</button><button id="pickOnly">🎲</button><button id="pickReset">↺</button></span></div></div>
@@ -749,9 +750,9 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=3.55"></script>
-<script src="i18n.js?v=3.55"></script>
-<script src="audio.js?v=3.55"></script>
+<script src="i18n_texte.js?v=3.56"></script>
+<script src="i18n.js?v=3.56"></script>
+<script src="audio.js?v=3.56"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -957,7 +958,7 @@ $('#epPop').addEventListener('click',e=>{ e.stopPropagation(); const b=e.target.
   if(epMode==='end'){ if(i<(S.epoch|0)) return; S.epochEnd=i; } else { S.epoch=i; if(S.epochEnd<i) S.epochEnd=i; }
   save(); drawEp(); $('#epPop').classList.add('hidden'); drawNats(); drawCiv(); drawPicks(); click(); });
 document.addEventListener('click',()=>$('#epPop').classList.add('hidden'));
-let picking=false; if(S.picks&&typeof S.picks==='object') for(const k in S.picks) if(S.picks[k]!=='a') S.picks[k]='n'; if(!S.picks||typeof S.picks!=='object') S.picks={};
+let picking=false; if(!S.picks||typeof S.picks!=='object') S.picks={};
 const PK_TXT={1:'⚔',2:'⚔',3:'⚔',f:'⚔',a:'🤝',n:'⚪'};
 const drawPicks=()=>{ $$('.nat').forEach((b,i)=>{ b.classList.toggle('me', i===S.civ); const v=S.picks[i]; let t=b.querySelector('.pk'); if(v==null||i===S.civ){ if(t) t.remove(); b.classList.remove('pkd','pka','pkn'); return; }
     if(!t){ t=document.createElement('b'); t.className='pk'; b.appendChild(t); } t.textContent=PK_TXT[v]; t.classList.toggle('a',v==='a'); t.classList.toggle('n',v==='n'); b.classList.toggle('pka',v==='a'); b.classList.toggle('pkn',v==='n'); b.classList.toggle('pkd',v!=='a'&&v!=='n'); });
@@ -970,13 +971,13 @@ const drawPicks=()=>{ $$('.nat').forEach((b,i)=>{ b.classList.toggle('me', i===S
 // V3.51: Volk antippen → kleine Auswahl direkt daneben (Ich · Gegner · Verbündeter · Nicht dabei) – keine Reiter mehr
 let popI=-1; $('#dPlay .card').appendChild($('#natPop'));
 const closePop=()=>{ $('#natPop').classList.add('hidden'); popI=-1; };
-$('#natPop').addEventListener('click',e=>{ e.stopPropagation(); const v=(e.target.closest('button')||{}).dataset?.v; if(!v||popI<0) return; const i=popI;
+$('#natPop').addEventListener('click',e=>{ e.stopPropagation(); const v=(e.target.closest('[data-v]')||{}).dataset?.v; if(!v||popI<0) return; const i=popI;
   if(v==='me'){ S.civ=i; delete S.picks[i]; save(); drawCiv(); }
-  else if(v==='x' || (i!==S.civ && S.picks[i]!=null && (S.picks[i]===v || (v==='n' && S.picks[i]!=='a')))){ delete S.picks[i]; }   // V3.52: gewählten Knopf nochmal tippen = wieder raus
+  else if(v==='x'){ delete S.picks[i]; S.ai=othersIdx().length; }   // V3.52: gewählten Knopf nochmal tippen = wieder raus
   else { if(i===S.civ){ toast('Das ist dein eigenes Volk'); return; }
     const cur=S.picks[i];
     if(cur==null && nPicks()>=aiMaxM()){ toast('Auf dieser Karte höchstens '+aiMaxM()+' andere Völker – größere Welt wählen'); vib(15); return; }
-    if(v==='a' && cur!=='a' && nPicks('a')>=Math.max(nPicks()+(cur==null?1:0),S.ai||3)-1){ toast('Mindestens ein Gegner muss bleiben – sonst gibt es keinen Krieg'); vib(15); return; }
+
     S.picks[i]=v; if((S.ai||3)<nPicks()) S.ai=nPicks(); }
   save(); closePop(); try{ drawAI(); }catch(e){} drawWz(); click(); vib(8); });
 document.addEventListener('click',e=>{ if(!e.target.closest('#natPop')&&!e.target.closest('.nat')) closePop(); });
@@ -984,16 +985,14 @@ let chooseMe=false;
 $('#meBtn').addEventListener('click',e=>{ e.stopPropagation(); chooseMe=!chooseMe; drawWz(); click(); });
 $('#nats').addEventListener('click',e=>{const b=e.target.closest('.nat');if(!b)return; const i=+b.dataset.i;
   // V3.54: ein Klick reicht – frei → ⚪ neutral dabei → 🤝 verbündet → wieder raus; dein Volk über 👑 oben ändern
-  if(chooseMe){ const n=othersIdx().length; if(S.picks[i]!=null) delete S.picks[i]; S.civ=i; chooseMe=false; save(); drawCiv(); fillTo(n); drawAI(); drawWz(); click(); vib(10); return; }
+  // V3.56: 1. eigenes Volk wählen, 2. Völker antippen (kommen neutral dazu) oder 🎲, 3. gewähltes Volk antippen → Neutral · Verbündet · Feind
+  closePop();
+  if(chooseMe){ if(S.picks[i]!=null) delete S.picks[i]; S.civ=i; chooseMe=false; save(); drawCiv(); try{ drawAI(); }catch(e){} drawWz(); click(); vib(10); return; }
   if(i===S.civ){ toast('Das bist du – zum Ändern oben auf 👑 tippen'); vib(10); return; }
-  { const cur=S.picks[i];
-    if(cur==null){ if(othersIdx().length>=aiMaxM()){ toast('Auf dieser Karte höchstens '+aiMaxM()+' Völker – größere Welt wählen'); vib(15); return; } S.picks[i]='n'; }
-    else if(cur!=='a'){ if(nPicks('a')>=othersIdx().length-1 && othersIdx().length>1 && false){} S.picks[i]='a'; }
-    else delete S.picks[i];
-    if(!othersIdx().length){ S.picks[i]='n'; toast('Mindestens ein anderes Volk spielt mit'); }
-    S.ai=othersIdx().length; save(); try{ drawAI(); }catch(e){} drawWz(); click(); vib(8); return; }
+  if(S.picks[i]==null){ if(othersIdx().length>=aiMaxM()){ toast('Auf dieser Karte höchstens '+aiMaxM()+' Völker – größere Welt wählen'); vib(15); return; }
+    S.picks[i]='n'; S.ai=othersIdx().length; save(); try{ drawAI(); }catch(e){} drawWz(); click(); vib(8); return; }
   { const P=$('#natPop'), card=$('#dPlay .card'), z=parseFloat(card.style.zoom)||1, br=b.getBoundingClientRect(), cr=card.getBoundingClientRect();
-    popI=i; $('#npName').textContent=(b.querySelector('span')||{}).textContent||CIVS[i][0]; const pv=S.picks[i], cur=i===S.civ?'me':(pv==null?'x':pv==='a'?'a':'n');
+    popI=i; $('#npName').textContent=(b.querySelector('span')||{}).textContent||CIVS[i][0]; const pv=S.picks[i], cur=pv==null?'x':(pv==='a'||pv==='n')?pv:'f';
     $$('#natPop button').forEach(x=>x.classList.toggle('on', x.dataset.v===cur));
     P.classList.remove('hidden'); const pw=P.offsetWidth, ph=P.offsetHeight;
     let x=(br.right-cr.left)/z+4, y=(br.top-cr.top)/z; if(x+pw>card.clientWidth-6) x=(br.left-cr.left)/z-pw-4; if(y+ph>card.clientHeight-6) y=card.clientHeight-ph-6;
@@ -1027,7 +1026,7 @@ const drawWz=()=>{ const d=$('#dPlay'); wzStep=1; if(othersIdx().length>aiMaxM()
   const W=WZ[wzStep]; $('#wzT').textContent=W.t;
   let h=W.h; if(wzStep===2){ const n=nPicks(); h = n ? n+' gewählt · '+Math.max(0,(S.ai||3)-n)+' zufällig' : 'Tippe Gegner an – sonst kommen '+(S.ai||3)+' zufällig'; }
   if(wzStep===3){ const n=nPicks('a'); h = n ? n+' verbündet · '+Math.max(1,(S.ai||3)-n)+(Math.max(1,(S.ai||3)-n)===1?' Gegner bleibt':' Gegner bleiben')+'' : W.h; }
-  { const n=nPicks(), na=nPicks('a'), nf=n-na-nPicks('n'), z=Math.max(0,(S.ai||3)-n); h = chooseMe ? 'Tippe jetzt dein Volk an' : !n ? 'Tippe die Völker an, die mitspielen – oder 🎲 Zufall' : (n===1?'1 Volk':n+' Völker')+' dabei'+(na?' · '+na+' verbündet':'')+' · '+((S.sdip|0)?'starten im Krieg':'starten neutral')+' · antippen: ⚪ → 🤝 → raus'; }
+  { const n=nPicks(), na=nPicks('a'), nf=n-na-nPicks('n'), z=Math.max(0,(S.ai||3)-n); h = chooseMe ? '① Tippe zuerst dein eigenes Volk an' : !n ? '② Tippe die Völker an, die mitspielen – oder 🎲 Zufall' : (n===1?'1 Volk':n+' Völker')+' dabei'+(na?' · '+na+' verbündet':'')+(nf?' · '+nf+' Feind'+(nf>1?'e':''):'')+' · ③ antippen: Neutral, Verbündet oder Feind'; }
   $('#wzH').textContent=h; $('#wzDice').classList.toggle('hide',!W.dice); $('#wzDice').title=W.dice;
 
   try{ drawPicks(); }catch(e){} requestAnimationFrame(fitPlay); };
@@ -1042,7 +1041,7 @@ $('#wzDice').addEventListener('click',()=>{ click(); vib(10); const N=CIVS.lengt
     if(nPicks('a')>=(S.ai||3)-1){ toast('Mindestens ein Gegner muss bleiben – sonst gibt es keinen Krieg'); return; } const k=foes[R(foes.length)]; S.picks[k]='a'; save(); toast('🎲 '+CIVS[+k][0]+' ist jetzt dein Verbündeter'); }
   drawWz(); });
 // V3.55: beim Öffnen ist nichts vorgemerkt – Völker selbst antippen oder 🎲 drücken
-document.addEventListener('click',e=>{ if(e.target.closest('[data-open="dPlay"]')){ wzStep=1; S.picks={}; S.ai=0; save(); setTimeout(()=>{ try{ drawAI(); }catch(e){} drawWz(); },0); } });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-open="dPlay"]')){ wzStep=1; S.picks={}; S.ai=0; chooseMe=true; save(); setTimeout(()=>{ try{ drawAI(); }catch(e){} drawWz(); },0); } });
 document.addEventListener('click',e=>{ if(e.target.closest('#bStart') && !othersIdx().length){ e.stopImmediatePropagation(); e.preventDefault(); toast('Wähle zuerst Völker aus – antippen oder 🎲 Zufall'); vib(20); } }, true);
 const drawMore=()=>{ const ep=(typeof EPOCHS!=='undefined'?EPOCHS:[])[S.epoch|0]||'Steinzeit', sr=['wenig','normal','viel'][(S.sres??1)|0], hv=['×1','×1,5','×2,5'][S.harv|0]; $('#moreSum').textContent=ep+' · '+((S.sdip|0)?'Krieg':'neutral')+' · Vorrat '+sr+' · Ernte '+hv; };
 $('#moreBtn').addEventListener('click',e=>{ e.stopPropagation(); $('#more').classList.remove('hidden'); click(); });
@@ -1118,7 +1117,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.55',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.56',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -1145,10 +1144,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=3.55"></script>
-<script src="game.js?v=3.55"></script>
-<script src="silescrow.js?v=3.55"></script>
-<script src="online.js?v=3.55"></script>
+<script src="three.min.js?v=3.56"></script>
+<script src="game.js?v=3.56"></script>
+<script src="silescrow.js?v=3.56"></script>
+<script src="online.js?v=3.56"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
