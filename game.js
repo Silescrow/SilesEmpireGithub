@@ -172,6 +172,8 @@ async function start(sv){
   [civ, ...others.slice(0,foes)].forEach((c,i)=>{ const pk=sv?null:pickOf[c[0]], dS=S.diff|0;
     const diff = i===0 ? 1 : sv ? ((sv.pd&&sv.pd[i])??Math.min(2,dS)) : (pk && pk!=='a' && pk!=='f') ? pk-1 : dS===3 ? (Math.random()*3|0) : pk==='a' ? 1 : Math.min(2,dS);
     G.players.push({id:i, civ:c, res:{...START_SETS[clamp((EE.S.sres??1)|0,0,2)]}, pop:0, popCap:0, tc:null, color:COLORS[i], diff, ally0:pk==='a'}); });
+  // V3.47: mindestens ein Gegner – sind alle anderen Verbündete, wird der letzte zum Gegner
+  if(G.players.length>1 && G.players.slice(1).every(p=>p.ally0)) G.players[G.players.length-1].ally0=false;
   // Teamfarbe = Hauptfarbe der eigenen Flagge (Türkei rot …); ist sie einem anderen Volk zu ähnlich, eine gut unterscheidbare Ersatzfarbe
   { const rgb=h=>[h>>16&255,h>>8&255,h&255], dist=(a,b)=>{ const A=rgb(a),B=rgb(b); return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]); }, used=[];
     const okL = c=>{ const L=rgb(c).reduce((a,b)=>a+b,0)/765; return L>.1 && L<.85; };
