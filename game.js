@@ -6694,7 +6694,7 @@ function addWall(owner, c, ang, id, road){
    ============================================================ */
 const REG_S0 = 70;
 // V3.38: auf der kleinen Karte kleinere Gebiete, damit z. B. Europa genug Gebiete zum Ausbreiten hat
-const REG_BY_NX={1920:100, 2880:120, 4160:140, 6400:160};   // V3.60: große Gebiete – Platz für eine ganze Stadt
+const REG_BY_NX={1920:30, 2880:30, 4160:30, 6400:30};   // V3.61: Gebiete 30 × 30 m (ca. 20 Gebäude) – Türkei auf Klein 2–3 Gebiete, auf größeren Karten mehr
 const regS = () => !G ? REG_S0 : (REG_BY_NX[G.NX] || (G.NX<=1400 ? 45 : REG_S0));
 function initRegions(){
   const S=regS(), gw=Math.ceil(G.NX/S), gh=Math.ceil(G.NZ/S), R=rng(G.seed^0x5bd1e995);
