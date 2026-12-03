@@ -148,7 +148,7 @@ async function start(sv){
   EE.hideMenu();
   const S = EE.S;
   const mapI = sv ? (sv.map!=null ? sv.map : 1) : S.map|0;   // V3.37: Kartengröße wird jetzt richtig gespeichert
-  const NX = sv ? (sv.nx || [3840,5760,8320,12800][mapI] || 5760) : ([1280,1920,2880,4160][Math.min(3,mapI)] || 1920),   // V3.40: alle Karten halb so groß wie bis V3.37, „Riesig“ wieder da (alte Spielstände behalten ihre Größe)
+  const NX = sv ? (sv.nx || [3840,5760,8320,12800][mapI] || 5760) : ([1920,2880,4160,6400][Math.min(3,mapI)] || 2880),   // V3.59: ein Viertel der Fläche vom Anfang (halbe Breite) – alte Spielstände behalten ihre Größe
        HS = NX<=6000?8:16, NZ = Math.round(NX*(LAT0-LAT1)/360/TILE)*TILE;
   const byName = n => EE.civBy(n);
   const civ = sv ? byName(sv.civs[0]) : (EE.CIVS[S.civ] || EE.CIVS[0]);
@@ -2455,9 +2455,10 @@ function ensureTile(ti,tj){
   for(let cj=0;cj<TILE;cj++) for(let ci=0;ci<TILE;ci++){
     const gi=gi0+ci, gj=gj0+cj, x=x0+ci+.5, z=z0+cj+.5, hh=tileH(t,x,z);
     const edge = gi<2||gj<2||gi>NX-3||gj>NZ-3;
-    const steep = Math.abs(tileH(t,x+.5,z)-tileH(t,x-.5,z))+Math.abs(tileH(t,x,z+.5)-tileH(t,x,z-.5)) > 1.8;
+    const steep = Math.abs(tileH(t,x+.5,z)-tileH(t,x-.5,z))+Math.abs(tileH(t,x,z+.5)-tileH(t,x,z-.5)) > 1.8*Math.max(1,3840/G.NX);   // V3.59: kleinere Welt = steileres Gelände – nur echte Felswände sperren
     const high = hh > WATER_Y+snowLineAt(x,z)+1.5 && !G.bases.some(b=>Math.abs(b.x-x)<40 && Math.abs(b.z-z)<40);   /* V3.14: Berge bis unter die Schneegipfel begehbar und bebaubar (später Burg auf dem Berg) – nur Felswände (steep) und Gipfel sperren */   // Hochland um eine Startstadt bleibt begehbar   // Hochgebirge: nicht begehbar, nur am Fuß des Bergs kann man laufen und bauen
-    if(hh<WATER_Y+.15 || edge || steep || high) G.grid[gj*NX+gi]=1;
+    if(hh<WATER_Y+.15 || edge || steep || high){ G.grid[gj*NX+gi]=1; const W=G.gw||(G.gw={w:0,s:0,h:0,n:0}); if(hh<WATER_Y+.15) W.w++; else if(steep) W.s++; else if(high) W.h++; }
+    if(G.gw) G.gw.n++; else G.gw={w:0,s:0,h:0,n:1};
   }
   return t;
 }
