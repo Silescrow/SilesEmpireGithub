@@ -1484,7 +1484,7 @@ function initDip(){
   // V3.51: wie in der Steinzeit kennt sich am Anfang niemand – alle neutral, außer du hast Feind oder Verbündeter gewählt
   for(let i=1;i<G.players.length;i++){ const P=G.players[i];
     G.dip[i] = P.ally0 ? {state:'ally', mood:80, ask:200, hard:false, greed:.6+G.rand()*1.2}
-      : {state:(P.foe0||P.ally0===undefined)?'enemy':'neutral', mood:Math.round((G.rand()-.5)*40), ask:120+G.rand()*200, hard:G.rand()<.3, greed:.6+G.rand()*1.2, warT:300+G.rand()*400}; }   // greed: jedes Volk verhandelt anders (gierig oder genügsam)   // hard = unversöhnlich: im Krieg kein Bündnis, auch nicht für Gold
+      : {state:(P.foe0||P.ally0===undefined||(EE.S.sdip|0)===1)?'enemy':'neutral',   /* V3.54: „Alle im Krieg“ unter Mehr */ mood:Math.round((G.rand()-.5)*40), ask:120+G.rand()*200, hard:G.rand()<.3, greed:.6+G.rand()*1.2, warT:300+G.rand()*400}; }   // greed: jedes Volk verhandelt anders (gierig oder genügsam)   // hard = unversöhnlich: im Krieg kein Bündnis, auch nicht für Gold
   G.dipUI = {tab:'rel', who:1, give:'wood', get:'gold', amt:50};
 }
 const hostile = (a,b) => { if(a===b) return false; const o=a===0?b:b===0?a:-1; if(o<0) return true; return G.dip[o].state==='enemy'; };
