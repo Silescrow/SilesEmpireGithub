@@ -211,10 +211,12 @@ async function start(sv){
     if(!G || !G.running) return;
     if(G.inMenu){ last = now; G.raf = requestAnimationFrame(loop); return; }
     const dt = clamp((now-last)/1000, 0, .05); fpsTick(now); last = now; G.pfDeadline = performance.now() + 6; G.pfLeft = 4;   // pro Bild: 6 ms Wegsuche, aber immer mindestens 4 Wege – sonst bleiben bei vielen Leuten welche stehen (V2.29)
-    if(!G.paused) update(dt);
-    render();
-    G.raf = requestAnimationFrame(loop);
+    G.raf = requestAnimationFrame(loop);   // V3.25: nächstes Bild immer zuerst anmelden – ein Fehler darf das Spiel nicht einfrieren (0 FPS, schwarzes Bild)
+    try{ if(!G.paused) update(dt); }catch(e){ loopErr(e,'update'); }
+    try{ render(); }catch(e){ loopErr(e,'render'); }
   };
+  function loopErr(e,w){ const msg=(e&&e.message||e)+' @'+w+' '+((e&&e.stack||'').split('\n')[1]||'').trim().slice(0,90);
+    console.error(e); if(G.errMsg===msg) return; G.errMsg=msg; try{ localStorage.setItem('ee_lasterr', new Date().toISOString()+' V'+(window.EE_VER||'')+' '+msg); }catch(_){} try{ EE.toast('⚠️ Fehler: '+msg.slice(0,120)); }catch(_){} }
   G.raf = requestAnimationFrame(loop);
   EE.toast(CN(civ)+' '+cv(civ,'erwacht','erwachen')+' in der Steinzeit');
   EE.music('calm');
@@ -827,6 +829,7 @@ function updatePopulation(dt){
   // ohne Zuhause: Hütte suchen
   let homeless=0;
   for(const u of G.units){ if(u.dead) continue;
+    if(isSoldier(u)) continue;   // V3.25: Krieger wohnen in der Kriegerhütte, nicht in Wohnhütten
     if(u.home && (u.home.dead || !homeCap(u.home))) u.home=null;
     if(!u.home){ const h=findHome(u, occ, u.oldHome && !u.oldHome.dead ? u.oldHome : null); if(h){ u.home=h; occ.set(h,(occ.get(h)||0)+1); if(u.homeless){ u.homeless=false; if(u.kind==='worker' && u.state==='idle') autoJob(u); } } else { u.homeless=true; if(u.owner===0) homeless++; } }
     if(u.moveOut && u.state==='idle'){ u.moveOut=false; if(u.home) autoJob(u); }
@@ -835,9 +838,11 @@ function updatePopulation(dt){
   // Neue leere Hütte: ein Paar aus einem vollen Haus zieht ein
   for(const h of G.builds){
     if(h.kind!=='house' || !homeCap(h) || (occ.get(h)||0)>0) continue;
-    const src=G.builds.find(b=>b.owner===h.owner && b!==h && (occ.get(b)||0)>=3 && G.units.some(u=>u.home===b && u.sex==='m' && u.kind!=='kid') && G.units.some(u=>u.home===b && u.sex==='f' && u.kind!=='kid'));
+    const adult=(u,b,sx)=>u.home===b && u.sex===sx && u.kind==='worker' && !u.dead;   // V3.25: nur lebende Bauern (Krieger/Tote ließen das Spiel einfrieren)
+    const src=G.builds.find(b=>b.owner===h.owner && b!==h && (occ.get(b)||0)>=3 && G.units.some(u=>adult(u,b,'m')) && G.units.some(u=>adult(u,b,'f')));
     if(!src) continue;
-    const pair=[G.units.find(u=>u.home===src && u.sex==='m' && u.kind!=='kid' && !u.dead), G.units.find(u=>u.home===src && u.sex==='f' && u.kind!=='kid' && !u.dead)];
+    const pair=[G.units.find(u=>adult(u,src,'m')), G.units.find(u=>adult(u,src,'f'))];
+    if(!pair[0] || !pair[1]) continue;
     for(const u of pair){ u.home=h; }
     occ.set(src,(occ.get(src)||0)-2); occ.set(h,2);
     if(h.owner===0) EE.toast('Ein Paar ist in die neue Hütte gezogen');
