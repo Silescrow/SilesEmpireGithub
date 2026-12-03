@@ -657,10 +657,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 #dPlay .wzdice{flex:none;display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:10px;border:2px solid #c8a060;background:#2a2238;color:#ffe9b0;font:700 18px sans-serif}
 #dPlay .wzdice small{font:700 12px "Cinzel",Georgia,serif}#dPlay .wzdice.hide{visibility:hidden}
 #dPlay h2{display:none}
-#dPlay .row.w2,#dPlay .row.w4{display:none!important}
-#dPlay.s2 .row.w2,#dPlay.s4 .row.w4{display:grid!important}
-#dPlay.s4 .wzgrid{display:none}
-#dPlay.s4 .cols>div:last-child{grid-template-columns:minmax(0,1fr)!important}
+#dPlay .wztabs{display:flex;gap:6px;flex:none}#dPlay .wztabs button{padding:5px 12px;border-radius:10px;border:2px solid #6b5636;background:#1a2236;color:#e8d8b0;font:700 14px "Cinzel",Georgia,serif;white-space:nowrap}#dPlay .wztabs button.on{background:linear-gradient(#f3cf6b,#c8952e);color:#2a1a04;border-color:#ffe9a0}
 #dPlay:not(.s1) .bonus{display:none}
 #dPlay .nat.me{outline:3px solid #f3cf6b;outline-offset:-3px}
 #dPlay:not(.s1) .nat.me{opacity:.45}
@@ -677,7 +674,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 3.47</div>
+    <div class="ver2">Version 3.48</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -698,23 +695,23 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V3.47</div>
+  <div class="ver">Siles Empire · V3.48</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
-    <div class="wz"><span class="wzdots" id="wzDots"><i></i><i></i><i></i><i></i></span><b id="wzT">Dein Volk</b><span id="wzH">Tippe das Volk an, mit dem du spielen willst</span><button class="wzdice" id="wzDice" aria-label="Zufällig">🎲<small>Zufall</small></button></div>
+    <div class="wz"><span class="wztabs" id="wzTabs"><button data-s="1" class="on">👑 Ich</button><button data-s="2">⚔ Gegner</button><button data-s="3">🤝 Verbündete</button></span><b id="wzT" hidden></b><span id="wzH">Tippe das Volk an, mit dem du spielen willst</span><button class="wzdice" id="wzDice" aria-label="Zufällig">🎲<small>Zufall</small></button></div>
     <div class="cols">
       <div class="wzgrid"><div class="nats" id="nats"></div><div class="bonus" id="bonus"></div><span id="pkRest" hidden></span></div>
       <div>
-        <div class="row w4"><label>🌍 Welt</label><div class="seg" data-k="map"><button>Klein<small>bis 10 Gegner</small></button><button>Mittel<small>bis 15 Gegner</small></button><button>Groß<small>bis 20 Gegner</small></button><button>Riesig<small>alle 29 Völker</small></button></div></div>
+        <div class="row w4"><label>🌍 Welt</label><div class="seg" data-k="map"><button>Klein<small>bis 10</small></button><button>Mittel<small>bis 15</small></button><button>Groß<small>bis 20</small></button><button>Riesig<small>alle</small></button></div></div>
         <div class="row w2"><label>⚔ Gegner</label><div class="step"><button id="aiMinus" aria-label="weniger">−</button><b id="aiN">3</b><button id="aiPlus" aria-label="mehr">+</button><small class="aihint" id="aiHint">zufällige Völker</small><span hidden><button id="aiAll">Max</button><button id="pickMode">⚔</button><button id="pickOnly">🎲</button><button id="pickReset">↺</button></span></div></div>
         <div class="row w4"><label>💪 Stärke</label><div class="seg" data-k="diff"><button>Leicht<small>für Einsteiger</small></button><button>Mittel<small>ausgeglichen</small></button><button>Schwer<small>für Profis</small></button></div></div>
-        <div class="row w4"><label></label><button class="morebtn" id="moreBtn">⚙ Mehr Optionen<small id="moreSum">Steinzeit · Normal</small></button></div>
+        <div class="row w4"><label></label><button class="morebtn" id="moreBtn">⚙ Mehr<small id="moreSum">Steinzeit · Normal</small></button></div>
         <div class="more hidden" id="more"><div class="morecard"><button class="winx" id="moreX" aria-label="Schließen">✕</button><h3>Mehr Optionen</h3>
         <div class="row"><label>Epochen</label><div class="eprow"><button class="epbtn" id="epBtn">Steinzeit <span>▾</span></button><b class="epbis">bis</b><button class="epbtn" id="epEnd">Steinzeit <span>▾</span></button><div class="eppop hidden" id="epPop"></div></div></div>
         <div class="row"><label>Start-Vorrat</label><div class="seg" data-k="sres"><button>Wenig<small>150 Holz</small></button><button>Normal<small>250 Holz</small></button><button>Viel<small>500 Holz</small></button></div></div>
         <div class="row"><label>Erntemenge</label><div class="seg" data-k="harv"><button>Normal<small>×1</small></button><button>Viel<small>×1,5</small></button><button>Sehr viel<small>×2,5</small></button></div></div>
         <div class="acts"><button class="btn main small" id="moreOk">Fertig</button></div></div></div>
-        <div class="acts"><button class="btn small" id="wzBack">◀ Zurück</button><button class="btn main small" id="wzNext">Weiter ▶</button><button class="btn main small" id="bStart">⚔ Schlacht starten</button></div>
+        <div class="acts"><button class="btn small" id="wzBack">Zurück</button><button class="btn main small hidden" id="wzNext">Weiter</button><button class="btn main small" id="bStart">Schlacht starten</button></div>
       </div>
     </div>
   </div></div>
@@ -735,9 +732,9 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=3.47"></script>
-<script src="i18n.js?v=3.47"></script>
-<script src="audio.js?v=3.47"></script>
+<script src="i18n_texte.js?v=3.48"></script>
+<script src="i18n.js?v=3.48"></script>
+<script src="audio.js?v=3.48"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -956,33 +953,34 @@ const drawPicks=()=>{ $$('.nat').forEach((b,i)=>{ b.classList.toggle('me', i===S
 $('#nats').addEventListener('click',e=>{const b=e.target.closest('.nat');if(!b)return; const i=+b.dataset.i;
   if(picking){ if(i===S.civ){ toast('Das ist dein eigenes Volk'); vib(15); return; }
     const cur=S.picks[i];
-    if(wzStep===2){ if(cur!=null) delete S.picks[i]; else { if(nPicks()>=aiMaxM()){ toast('Auf dieser Karte höchstens '+aiMaxM()+' Gegner – größere Welt in Schritt 4'); vib(15); return; } S.picks[i]='f'; } }
+    if(wzStep===2){ if(cur!=null) delete S.picks[i]; else { if(nPicks()>=aiMaxM()){ toast('Auf dieser Karte höchstens '+aiMaxM()+' Gegner – größere Welt wählen'); vib(15); return; } S.picks[i]='f'; } }
     else { if(cur!=='a' && nPicks('a')>=Math.max(nPicks(),S.ai||3)-1){ toast('Mindestens ein Gegner muss bleiben – sonst gibt es keinen Krieg'); vib(15); return; }
       if(cur==='a') S.picks[i]='f'; else if(cur!=null) S.picks[i]='a'; else { if(nPicks()>=aiMaxM()){ toast('Auf dieser Karte höchstens '+aiMaxM()+' andere Völker'); vib(15); return; } S.picks[i]='a'; } }
     const n=nPicks(); if((S.ai||3)<n){ S.ai=n; } try{ drawAI(); }catch(e){}
     save(); drawWz(); click(); vib(8); return; }
   S.civ=i; delete S.picks[i]; save();drawCiv();drawPicks();click();vib(10)});
 
-/* V3.45: Freies Spiel als Assistent in 4 Schritten – 1 Dein Volk · 2 Gegner · 3 Verbündete · 4 Welt & Start; jeder Schritt mit Würfel */
+/* V3.48: Freies Spiel auf EINER Seite – oben drei Reiter (Ich · Gegner · Verbündete) sagen, was ein Tipp aufs Volk bewirkt, jeweils mit Würfel */
 let wzStep=1;
 const WZ=[null,
-  {t:'👑 Dein Volk', h:'Tippe das Volk an, mit dem du spielen willst', dice:'Zufälliges Volk für dich'},
+  {t:'👑 Ich', h:'Tippe dein Volk an', dice:'Zufälliges Volk für dich'},
   {t:'⚔ Deine Gegner', h:'Tippe Völker an, gegen die du spielen willst – der Rest kommt zufällig dazu', dice:'Gegner zufällig wählen'},
   {t:'🤝 Verbündete', h:'Freiwillig: tippe einen Gegner an, um ihn zum Verbündeten zu machen', dice:'Einen zufälligen Verbündeten'},
-  {t:'🌍 Welt & Start', h:'Wähle die Weltkarte und wie stark die Gegner sind', dice:''}];
+  null];
 const nPicks=k=>Object.entries(S.picks||{}).filter(([i,v])=>+i!==S.civ&&(!k||v===k)).length;
-const drawWz=()=>{ const d=$('#dPlay'); for(let i=1;i<=4;i++) d.classList.toggle('s'+i, wzStep===i);
+const drawWz=()=>{ const d=$('#dPlay'); if(wzStep>3) wzStep=1; for(let i=1;i<=4;i++) d.classList.toggle('s'+i, wzStep===i);
+  $$('#wzTabs button').forEach(b=>b.classList.toggle('on', +b.dataset.s===wzStep));
   picking = wzStep===2||wzStep===3;
-  $$('#wzDots i').forEach((e,i)=>{ e.classList.toggle('on',i+1===wzStep); e.classList.toggle('done',i+1<wzStep); });
+
   const W=WZ[wzStep]; $('#wzT').textContent=W.t;
-  let h=W.h; if(wzStep===2){ const n=nPicks(); h = n ? n+' gewählt · '+Math.max(0,(S.ai||3)-n)+' kommen zufällig dazu' : 'Tippe Völker an – oder lass alle '+(S.ai||3)+' zufällig kommen'; }
-  if(wzStep===3){ const n=nPicks('a'); h = n ? n+' Verbündete'+(n>1?'':'r')+' · '+Math.max(1,(S.ai||3)-n)+(Math.max(1,(S.ai||3)-n)===1?' Gegner bleibt':' Gegner bleiben')+' – nochmal tippen macht wieder einen Gegner daraus' : W.h; }
+  let h=W.h; if(wzStep===2){ const n=nPicks(); h = n ? n+' gewählt · '+Math.max(0,(S.ai||3)-n)+' zufällig' : 'Tippe Gegner an – sonst kommen '+(S.ai||3)+' zufällig'; }
+  if(wzStep===3){ const n=nPicks('a'); h = n ? n+' verbündet · '+Math.max(1,(S.ai||3)-n)+(Math.max(1,(S.ai||3)-n)===1?' Gegner bleibt':' Gegner bleiben')+'' : W.h; }
   $('#wzH').textContent=h; $('#wzDice').classList.toggle('hide',!W.dice); $('#wzDice').title=W.dice;
-  $('#wzNext').classList.toggle('hidden', wzStep===4); $('#bStart').classList.toggle('hidden', wzStep!==4);
-  $('#wzBack').textContent = wzStep===1 ? '✕ Schließen' : '◀ Zurück';
+
   try{ drawPicks(); }catch(e){} };
 $('#wzNext').addEventListener('click',()=>{ wzStep=Math.min(4,wzStep+1); drawWz(); click(); });
-$('#wzBack').addEventListener('click',()=>{ if(wzStep===1){ $('#dPlay').classList.add('hidden'); click(); return; } wzStep--; drawWz(); click(); });
+$('#wzBack').addEventListener('click',()=>{ $('#dPlay').classList.add('hidden'); click(); });
+$('#wzTabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; wzStep=+b.dataset.s; drawWz(); click(); });
 $('#wzDice').addEventListener('click',()=>{ click(); vib(10); const N=CIVS.length, R=n=>Math.random()*n|0;
   if(wzStep===1){ let i; do{ i=R(N); }while(i===S.civ && N>1); S.civ=i; delete S.picks[i]; save(); drawCiv(); toast('🎲 Du spielst: '+CIVS[i][0]); }
   else if(wzStep===2){ for(const k in S.picks) if(S.picks[k]!=='a') delete S.picks[k]; const free=[...Array(N).keys()].filter(i=>i!==S.civ&&S.picks[i]==null).sort(()=>Math.random()-.5);
@@ -1056,7 +1054,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.47',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.48',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -1083,10 +1081,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=3.47"></script>
-<script src="game.js?v=3.47"></script>
-<script src="silescrow.js?v=3.47"></script>
-<script src="online.js?v=3.47"></script>
+<script src="three.min.js?v=3.48"></script>
+<script src="game.js?v=3.48"></script>
+<script src="silescrow.js?v=3.48"></script>
+<script src="online.js?v=3.48"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
