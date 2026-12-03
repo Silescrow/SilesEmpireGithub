@@ -148,7 +148,7 @@ async function start(sv){
   EE.hideMenu();
   const S = EE.S;
   const mapI = sv ? (sv.map!=null ? sv.map : 1) : S.map|0;   // V3.37: Kartengröße wird jetzt richtig gespeichert
-  const NX = sv ? (sv.nx || [3840,5760,8320,12800][mapI] || 5760) : ([2560,3840,5760,8320][mapI] || 3840),   // V3.37: alle Karten kleiner (alte Spielstände behalten ihre Größe)
+  const NX = sv ? (sv.nx || [3840,5760,8320,12800][mapI] || 5760) : ([1280,1920,2880][Math.min(2,mapI)] || 1920),   // V3.38: alle Karten halb so groß, „Riesig“ entfällt (alte Spielstände behalten ihre Größe)
        HS = NX<=6000?8:16, NZ = Math.round(NX*(LAT0-LAT1)/360/TILE)*TILE;
   const byName = n => EE.civBy(n);
   const civ = sv ? byName(sv.civs[0]) : (EE.CIVS[S.civ] || EE.CIVS[0]);
@@ -4827,17 +4827,17 @@ const depositAt = (x,z,type,rad=2.6) => G.res.find(r=>r.alive && r.type===type &
    V2.66 ZUFRIEDENHEIT & KÖNIG (wie Anno): Bedürfnisse je Epoche, Steuern, Bittschriften des Volkes
    Zufrieden: schneller + mehr Kinder · unzufrieden: langsamer · wütend: Streik
    ============================================================ */
-const TAX_LV = ['keine','niedrig','normal','hoch'], TAX_HAPPY=[8,0,-9,-22], TAX_RATE=[0,.1,.2,.35];
+const TAX_LV = ['keine','niedrig','normal','hoch'], TAX_HAPPY=[20,10,0,-20], TAX_RATE=[0,.1,.2,.35];
 const TAX_ERA = e => [.5,1,1.6,1.6,2.2,2.2,2.6,2.6,3,3][Math.min(9,e|0)];   // Steinzeit wenig, später viel
 const adultsOf = o => G.units.filter(u=>u.owner===o && !u.dead && u.kind!=='kid' && u.kind!=='ox').length;
 const soldiersOf = o => G.units.filter(u=>u.owner===o && !u.dead && isSoldier(u)).length;
 // Bedürfnisse: v = 0 … 1 (erfüllt). era = ab welcher Epoche. Spätere Epochen sind schon vorbereitet.
 const NEEDS = [
-  {k:'food',  era:0, n:'Nahrung',    ic:'res_nahrung', w:28, v:o=>{ const p=G.players[o], a=Math.max(1,adultsOf(o)); return p.res.food>=a*4?1 : p.res.food>=a*1.5?.5 : 0; },
+  {k:'food',  era:0, n:'Nahrung',    ic:'res_nahrung', w:20, v:o=>{ const p=G.players[o], a=Math.max(1,adultsOf(o)); return p.res.food>=a*4?1 : p.res.food>=a*1.5?.5 : 0; },
    ask:'Majestät, wir hungern! Wir brauchen mehr Nahrung.', hint:'Jäger, Fischer oder Beeren sammeln'},
-  {k:'home',  era:0, n:'Wohnraum',   ic:'bd_wohnen', w:16, v:o=>{ const hl=G.units.filter(u=>u.owner===o&&!u.dead&&u.homeless).length; return hl===0?1 : hl<=2?.5 : 0; },
+  {k:'home',  era:0, n:'Wohnraum',   ic:'bd_wohnen', w:10, v:o=>{ const hl=G.units.filter(u=>u.owner===o&&!u.dead&&u.homeless).length, a=Math.max(1,adultsOf(o)); return hl<=Math.max(2,a*.1)?1 : hl<=a*.25?.5 : 0; },
    ask:'Majestät, nicht alle haben ein Dach über dem Kopf!', hint:'Mehr Hütten bauen'},
-  {k:'safe',  era:0, n:'Sicherheit', ic:'bd_sicherheit', w:14, v:o=>{ const a=Math.max(1,adultsOf(o)), s=soldiersOf(o)+G.builds.filter(b=>b.owner===o&&!b.dead&&b.built>=1&&(b.kind==='tower'))*0+G.builds.filter(b=>b.owner===o&&!b.dead&&b.built>=1&&b.kind==='tower').length*4; return s*8>=a?1 : s*16>=a?.5 : 0; },
+  {k:'safe',  era:0, n:'Sicherheit', ic:'bd_sicherheit', w:8, v:o=>{ const a=Math.max(1,adultsOf(o)), s=soldiersOf(o)+G.builds.filter(b=>b.owner===o&&!b.dead&&b.built>=1&&(b.kind==='tower'))*0+G.builds.filter(b=>b.owner===o&&!b.dead&&b.built>=1&&b.kind==='tower').length*4; return s*15>=a?1 : s*30>=a?.5 : 0; },
    ask:'Majestät, wir fühlen uns nicht sicher! Wir brauchen Krieger.', hint:'Krieger ausbilden oder Wachtürme bauen'},
   {k:'bread', era:1, n:'Brot',       ic:'ic_brot', w:12, v:()=>null},
   {k:'temple',era:1, n:'Tempel',     ic:'bd_tempel', w:10, v:()=>null},
@@ -4851,9 +4851,9 @@ const happyFace = h => h==null||h>=70 ? (h==null?'zf_ok':'zf_sehr') : h>=45 ? 'z
 const happyTxt  = h => h>=70?'begeistert':h>=45?'zufrieden':h>=22?'unzufrieden':'wütend – Streik!';
 const happyMul = o => { const p=G&&G.players&&G.players[o]; if(!p||p.happy==null) return 1; const h=p.happy; return h>=70?1.1 : h>=45?1 : h>=22?.88 : .35; };
 const birthK  = o => { const p=G.players[o]; const h=p&&p.happy!=null?p.happy:55; return h>=70?1.4 : h>=45?1 : h>=22?.6 : .3; };
-function happyTarget(o){ const p=G.players[o]; let t=30, wsum=0;
-  for(const N of needsNow()){ const v=N.v(o); if(v==null) continue; t+=N.w*v; wsum+=N.w; }
-  t += (58-wsum)*0;   // später kommen weitere Bedürfnisse dazu
+// V3.38: Balance wie EE2 – Grundlaune 56 (froh), die Steuern zählen am meisten; fehlende Bedürfnisse ziehen ab (w = Abzug, wenn ganz unerfüllt)
+function happyTarget(o){ const p=G.players[o]; let t=56;
+  for(const N of needsNow()){ const v=N.v(o); if(v==null) continue; t-=N.w*(1-v); }
   t += TAX_HAPPY[p.tax==null?1:p.tax];
   if(p.joy && G.t<p.joy.t) t+=p.joy.v;
   return clamp(t,0,100); }
@@ -5174,7 +5174,7 @@ function updateAIWar(p, mine, tc){
   if(p.expT<=0 && workers.length>=10 && canPay(p, bcost(p.id,'tc')) && !G.builds.some(b=>b.owner===p.id && b.kind==='tc' && b.built<1)){
     p.expT = (200 + G.rand()*160)*D.wave;
     const cand=[]; for(const [id,ow] of G.reg.owner) if(ow===p.id) for(const n of regNeighbors(id)) if(regOwner(n.id)<0) cand.push(n);
-    for(let t=0;t<40 && cand.length;t++){ const n=cand[(G.rand()*cand.length)|0], a=G.rand()*6.28, r=G.rand()*REG_S*.3, x=n.x+Math.cos(a)*r, z=n.z+Math.sin(a)*r;
+    for(let t=0;t<40 && cand.length;t++){ const n=cand[(G.rand()*cand.length)|0], a=G.rand()*6.28, r=G.rand()*regS()*.3, x=n.x+Math.cos(a)*r, z=n.z+Math.sin(a)*r;
       if(rawLand(x,z)<.7) continue;
       if(validPlace('tc',x,z,p.id)){ pay(p, bcost(p.id,'tc')); const b=addBuilding('tc',p.id,x,z,false); free.slice(0,4).forEach(w=>cmdBuild(w,b)); break; } }
   }
@@ -6676,9 +6676,11 @@ function addWall(owner, c, ang, id, road){
    Ein Stadtzentrum macht das ganze Gebiet zu deinem. Weitere Gebiete holt man sich mit neuen
    Stadtzentren in Nachbargebieten – fremde Gebiete erst, wenn deren Stadtzentrum zerstört ist.
    ============================================================ */
-const REG_S = 70;
+const REG_S0 = 70;
+// V3.38: auf der kleinen Karte kleinere Gebiete, damit z. B. Europa genug Gebiete zum Ausbreiten hat
+const regS = () => G && G.NX<=1400 ? 45 : REG_S0;
 function initRegions(){
-  const S=REG_S, gw=Math.ceil(G.NX/S), gh=Math.ceil(G.NZ/S), R=rng(G.seed^0x5bd1e995);
+  const S=regS(), gw=Math.ceil(G.NX/S), gh=Math.ceil(G.NZ/S), R=rng(G.seed^0x5bd1e995);
   G.reg={S, gw, gh, seeds:new Array(gw*gh).fill(null), owner:new Map(), poly:new Map()};
   for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){
     const x=(i+.2+R()*.6)*S-G.NX/2, z=(j+.2+R()*.6)*S-G.NZ/2;

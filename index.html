@@ -637,7 +637,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 3.37</div>
+    <div class="ver2">Version 3.38</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -658,7 +658,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V3.37</div>
+  <div class="ver">Siles Empire · V3.38</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <h2>Freies Spiel</h2>
@@ -666,7 +666,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
       <div><div class="nats" id="nats"></div><div class="bonus" id="bonus"></div><div class="pkhint">Volk antippen: ⚔ Leicht → ⚔⚔ Mittel → ⚔⚔⚔ Schwer → 🤝 Verbündet → frei · <span id="pkRest">Rest wird zufällig aufgefüllt</span></div></div>
       <div>
         <div class="row"><label>Epochen</label><div class="eprow"><button class="epbtn" id="epBtn">Steinzeit <span>▾</span></button><b class="epbis">bis</b><button class="epbtn" id="epEnd">Steinzeit <span>▾</span></button><div class="eppop hidden" id="epPop"></div></div></div>
-        <div class="row"><label>Weltkarte</label><div class="seg" data-k="map"><button>Klein</button><button>Mittel</button><button>Groß</button><button>Riesig</button></div></div>
+        <div class="row"><label>Weltkarte</label><div class="seg" data-k="map"><button>Klein</button><button>Mittel</button><button>Groß</button></div></div>
         <div class="row"><label>Gegner</label><div class="step"><button id="aiMinus" aria-label="weniger">−</button><b id="aiN">3</b><button id="aiPlus" aria-label="mehr">+</button><button id="aiAll" class="all">Max</button><button id="pickMode" class="all pick" aria-label="Völker wählen">⚔</button><button id="pickOnly" class="all" aria-label="Rest zufällig oder nur meine Auswahl">🎲</button><button id="pickReset" class="all" aria-label="Alle zurücksetzen">↺</button></div></div>
         <div class="row"><label>Schwierigkeit</label><div class="seg" data-k="diff"><button>Leicht<small>KI gemächlich</small></button><button>Mittel<small>KI normal</small></button><button>Schwer<small>KI schnell</small></button><button>Gemischt<small>zufällig</small></button></div></div>
         <div class="row"><label>Start</label><div class="seg" data-k="sres"><button>Wenig<small>150 Holz</small></button><button>Normal<small>250 Holz</small></button><button>Viel<small>500 Holz</small></button></div></div>
@@ -692,9 +692,9 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=3.37"></script>
-<script src="i18n.js?v=3.37"></script>
-<script src="audio.js?v=3.37"></script>
+<script src="i18n_texte.js?v=3.38"></script>
+<script src="i18n.js?v=3.38"></script>
+<script src="audio.js?v=3.38"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -926,13 +926,13 @@ drawCiv();
 const IS_PC = matchMedia('(pointer:fine)').matches && Math.min(screen.width,screen.height)>=700 && (navigator.deviceMemory||8)>=4;
 const AI_MAX = IS_PC ? 29 : 14;   // höchstens 15 Völker auf einer Karte (du + 14 KI) – die Hälfte der 30 – sonst wird es auf dem Handy ruckelig
 /* V3.37: Völker je Kartengröße wie Empire Earth – klein bis 4, mittel 8, groß 12, riesig 15 (Gegner = Völker − 1) */
-const aiMaxM=()=>Math.min(AI_MAX,[3,7,11,AI_MAX][S.map|0]??7);
+const aiMaxM=()=>Math.min(AI_MAX,[3,7,AI_MAX][S.map|0]??7);
 const drawAI=()=>{ if((S.ai||3)>aiMaxM()) S.ai=aiMaxM();  const n=Object.keys(S.picks||{}).length; if(S.only&&n) S.ai=n; $('#aiN').textContent=S.ai; $('#aiAll').classList.toggle('on',S.ai>=aiMaxM()); };
 document.addEventListener('click',e=>{ if(e.target.closest('.seg[data-k="map"]')) setTimeout(()=>{ drawAI(); save(); },0); });
 $('#aiMinus').addEventListener('click',()=>{ S.ai=Math.max(1,Object.keys(S.picks||{}).length,(S.ai||3)-1); save(); drawAI(); click(); });
 $('#aiPlus').addEventListener('click',()=>{ S.ai=Math.min(aiMaxM(),(S.ai||3)+1); save(); drawAI(); click(); });
 $('#aiAll').addEventListener('click',()=>{ S.ai=aiMaxM(); save(); drawAI(); click(); });
-if(!S.ai) S.ai=3; if(S.ai>AI_MAX) S.ai=AI_MAX; if(S.map>3) S.map=1; drawAI(); drawPicks();
+if(!S.ai) S.ai=3; if(S.ai>AI_MAX) S.ai=AI_MAX; if(S.map>2) S.map=2; drawAI(); drawPicks();
 
 // Update: neue Version auf GitHub? Dann unten klein mit Balken automatisch herunterladen und neu starten
 const CUR_VER=(document.querySelector('.ver2')||{}).textContent.replace(/[^0-9.]/g,'');
@@ -978,7 +978,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.37',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.38',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -1005,10 +1005,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=3.37"></script>
-<script src="game.js?v=3.37"></script>
-<script src="silescrow.js?v=3.37"></script>
-<script src="online.js?v=3.37"></script>
+<script src="three.min.js?v=3.38"></script>
+<script src="game.js?v=3.38"></script>
+<script src="silescrow.js?v=3.38"></script>
+<script src="online.js?v=3.38"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
