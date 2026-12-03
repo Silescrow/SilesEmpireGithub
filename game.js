@@ -16,10 +16,7 @@ const clamp = (v,a,b) => v<a?a:v>b?b:v;
 const lerp = (a,b,t) => a+(b-a)*t;
 function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function hash2(x,y,s){ let h=Math.sin(x*127.1+y*311.7+s*74.7)*43758.5453; return h-Math.floor(h); }
-function vnoise(x,y,s){ const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
-  const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
-  const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);
-  return lerp(lerp(a,b,u),lerp(c,d,u),v); }
+function vnoise(x,y,s){ return vnoise2(x,y); }   // V3.27: wurde seit V2.78 durch eine gleichnamige Funktion ersetzt – genau so belassen, damit die Landschaft gleich bleibt
 function ridged(x,y,s){ let f=0,a=.55,fr=1,w=1; for(let i=0;i<5;i++){ let n=1-Math.abs(vnoise(x*fr,y*fr,s+i*13)*2-1); n*=n; n*=w; w=clamp(n*1.7,0,1); f+=n*a; a*=.5; fr*=2.07; } return f; }
 function fbm(x,y,s){ let f=0,a=.5,fr=1; for(let i=0;i<4;i++){ f+=a*vnoise(x*fr,y*fr,s+i*13); fr*=2; a*=.5; } return f; }
 
@@ -5008,7 +5005,7 @@ function pileSlot(type, i){
   if(type==='wood') return [ (k-(per-1)/2)*.0, .11+layer*.2, (k-(per-1)/2)*.23, 0 ];
   const a=k/per*6.28+layer*.5, r=[.38,.26,.14,0][layer]; return [Math.cos(a)*r, .12+layer*.17, Math.sin(a)*r, a];
 }
-function updatePiles(b){
+function updateStorePiles(b){   // V3.27: hieß wie updatePiles() weiter unten und wurde davon überschrieben – Lager-Haufen wurden nie gezeigt
   if(b.built<1 || b.dead || !BUILD[b.kind].drop) return;
   pileGeo(); const p=G.players[b.owner];
   if(!b.piles){ b.piles={}; const off=b.size*.17;
@@ -5024,7 +5021,7 @@ function updatePiles(b){
 function removePiles(b){ if(b.piles){ for(const t in b.piles) G.scene.remove(b.piles[t]); b.piles=null; } }
 function updateBuilding(b,dt){
   // Rohstoffe: im Stadtzentrum unsichtbar, im Lager wachsen die Vorräte sichtbar IM Gebäude (V1.59)
-  if(b.kind==='store'){ b.pileT=(b.pileT||0)-dt; if(b.pileT<=0){ b.pileT=1; updatePiles(b); } }
+  if(b.kind==='store'){ b.pileT=(b.pileT||0)-dt; if(b.pileT<=0){ b.pileT=1; updateStorePiles(b); } }
   if(b.owner===0 || b.hp<BUILD[b.kind].hp) updateBBar(b); else if(b.bar) b.bar.visible=false;
   if(b.kind==='tower' && b.built>=1) towerAutoFire(b,dt);
   if(b.kind==='pen' && b.built>=1){ const p=G.players[b.owner]; if(p){ p.res.food+=dt*.5; b.bonus=(b.bonus||0)+dt*.5; } }   // Viehgehege: 30 Nahrung pro Minute
@@ -5717,7 +5714,7 @@ function arrowTo(x,X0,Z0,X1,Z1,col,w,dash){ const a=Math.atan2(Z1-Z0,X1-X0), h=M
    (mit Gebietsfarbe und Grenzen), nach und nach im Hintergrund – nichts wird mehr aufgebläht und verwaschen */
 const BM_TP=128;
 const _hs=(i,j)=>{ let h=(i*374761393+j*668265263)|0; h=(h^(h>>>13))*1274126177|0; return ((h^(h>>>16))>>>0)/4294967296; };
-function vnoise(x,z){ const i=Math.floor(x), j=Math.floor(z), fx=x-i, fz=z-j, u=fx*fx*(3-2*fx), v=fz*fz*(3-2*fz);
+function vnoise2(x,z){ const i=Math.floor(x), j=Math.floor(z), fx=x-i, fz=z-j, u=fx*fx*(3-2*fx), v=fz*fz*(3-2*fz);
   const a=_hs(i,j), b=_hs(i+1,j), c=_hs(i,j+1), d=_hs(i+1,j+1); return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v; }
 function bmTile(TS, ti, tj){ const P=BM_TP, P1=P+2, c=document.createElement('canvas'); c.width=c.height=P; const x=c.getContext('2d'), img=x.createImageData(P,P), st=TS/P, x0=-G.NX/2+ti*TS, z0=-G.NZ/2+tj*TS;
   // Rand von 1 Pixel ringsum, damit Küsten und Grenzen über Kachelgrenzen hinweg stimmen
@@ -5727,7 +5724,7 @@ function bmTile(TS, ti, tj){ const P=BM_TP, P1=P+2, c=document.createElement('ca
   for(let j=0;j<P;j++) for(let i=0;i<P;i++){ const wx=x0+(i+.5)*st, wz=z0+(j+.5)*st, k=(j+1)*P1+(i+1); let c=mmColor(wx,wz,Math.max(st,2));
     const L=land[k], nb=land[k-1]+land[k+1]+land[k-P1]+land[k+P1];
     // Geländestruktur: weiches Rauschen in Weltkoordinaten (bleibt beim Zoomen gleich, keine Streifen)
-    const n=(vnoise(wx*.05,wz*.05)-.5)*.16+(vnoise(wx*.25,wz*.25)-.5)*(st<1.5?.08:0); c=[c[0]*(1+n),c[1]*(1+n),c[2]*(1+n)];
+    const n=(vnoise2(wx*.05,wz*.05)-.5)*.16+(vnoise2(wx*.25,wz*.25)-.5)*(st<1.5?.08:0); c=[c[0]*(1+n),c[1]*(1+n),c[2]*(1+n)];
     if(L && nb<4) c=[c[0]*.55,c[1]*.55,c[2]*.5];                       // dunkle Küstenlinie
     else if(!L && nb>0) c=[c[0]+(200-c[0])*.45,c[1]+(230-c[1])*.45,c[2]+(240-c[2])*.45];   // Brandung
     const ow=ids[k];
