@@ -1237,10 +1237,12 @@ function surrenderTick(){ if(G.over) return;
   // (Stadtzentrum, Kriegerhütte). Dann werden alle seine Bauten zerstört und das Land geht an den Eroberer. Gilt für dich und die KI.
   for(let i=0;i<G.players.length;i++){ const p=G.players[i]; if(!p || p.out) continue;
     const prod=G.builds.some(b=>b.owner===i && (b.kind==='tc'||b.kind==='barracks') && !b.dead), mil=G.units.some(u=>u.owner===i && !u.dead && isSoldier(u));
-    if(prod){ p.hadProd=true; p.noProdT=0; continue; }
-    /* V3.34: Stadtzentrum und Kriegerhütten zerstört → nur noch verstreute Krieger: nach 30 s ist das Volk erobert (wie EE2, kein ewiges Warten auf den letzten Krieger) */
-    if(mil && p.hadProd){ p.noProdT=(p.noProdT||0)+2; if(i===0 && p.noProdT===2) EE.toast('⚠️ Du hast kein Stadtzentrum und keine Kriegerhütte mehr – bau schnell eins, sonst ist dein Volk in 30 s besiegt'); if(p.noProdT<30) continue; }
-    else if(mil){ continue; }
+    /* V3.35: wie Empire Earth 2, nur ohne Suchen nach dem letzten Krieger: Sind ALLE Stadtzentren und Kriegerhütten eines Volkes
+       (in allen seinen Ländern) zerstört, ist es sofort erobert – übrige Bauern und Krieger zählen nicht. Eine Baustelle zählt mit. */
+    if(prod){ p.hadProd=true;
+      if(i===0){ const n=G.builds.filter(b=>b.owner===0 && (b.kind==='tc'||b.kind==='barracks') && !b.dead).length;
+        p.maxProd=Math.max(p.maxProd||0,n); if(n===1 && p.maxProd>1 && !p.lastWarn){ p.lastWarn=true; EE.toast('⚠️ Nur noch ein Stadtzentrum bzw. eine Kriegerhütte – fällt es, ist dein Volk besiegt'); } else if(n>1) p.lastWarn=false; }
+      continue; }
     if(p.hadProd){ surrender(i,'conq'); if(i===0) return; } }
   // Die KI kapituliert, wenn es aussichtslos ist: keine Krieger, keine Kriegerhütte, ihr Stadtzentrum stark beschädigt und Feinde davor
   for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(!p || p.out) continue;

@@ -5276,6 +5276,10 @@ window.EE_TEXTE = {
   "Build multiple",
   "Birden fazla inşa et"
 ],
+"⚠️ Nur noch ein Stadtzentrum bzw. eine Kriegerhütte – fällt es, ist dein Volk besiegt": [
+  "⚠️ Only one town center or warrior hut left – if it falls, your people are defeated",
+  "⚠️ Sadece bir şehir merkezi veya savaşçı kulübesi kaldı – düşerse halkın yenilir"
+],
 "Mehrere": [
   "Multiple",
   "Birden fazla"
