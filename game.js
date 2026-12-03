@@ -1225,6 +1225,10 @@ function surrender(i,why){ const p=G.players[i]; if(!p) return;
   for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true);
   for(const id of ids){ if(win!=null) G.reg.owner.set(id,win); else G.reg.owner.delete(id); }
   if(win===0 && ids.size) setTimeout(()=>EE.toast('🚩 '+ids.size+' '+(ids.size===1?'Gebiet gehört':'Gebiete gehören')+' jetzt dir'),1800);
+  /* V3.28: Beute – der Eroberer bekommt alle gesammelten Rohstoffe des Besiegten */
+  if(win!=null && p.res){ const W=G.players[win], loot={}; let any=0;
+    for(const k of ['food','wood','stone','gold']){ const v=Math.max(0,Math.floor(p.res[k]||0)); if(v){ W.res[k]=(W.res[k]||0)+v; loot[k]=v; any+=v; } p.res[k]=0; }
+    if(win===0 && any){ updateHUD(); setTimeout(()=>EE.toast('💰 Beute: '+['food','wood','stone','gold'].filter(k=>loot[k]).map(k=>loot[k]+' '+({food:'Nahrung',wood:'Holz',stone:'Stein',gold:'Gold'})[k]).join(', ')),3400); } }
   if(i===0){ try{localStorage.removeItem(SAVE_KEY)}catch(e){} select([],null); drawPanel(); EE.toast(why==='conq'?'💀 Niederlage – kein Stadtzentrum, keine Kriegerhütte und keine Krieger mehr':'🏳 Du hast kapituliert – dein Volk verlässt das Land'); EE.sfx('error'); }
   else { EE.toast(why==='conq'?'⚔ '+CN(p)+' ist besiegt – alle Bauten verschwinden, das Land gehört dem Eroberer':'🏳 '+CN(p)+' '+cv(p,'kapituliert','kapitulieren')+' – alle Bauten verschwinden'); EE.sfx('fanfare',.6); checkEnd(); } }
 function surrenderTick(){ if(G.over) return;
@@ -6066,6 +6070,10 @@ function initPC(c){
   addEventListener('blur', ()=>PC.keys.clear());
   c.addEventListener('mousemove', e=>{ PC.mx=e.clientX; PC.my=e.clientY; PC.inside=true;
     if(G && G.place && !G.place.line && !P.size){ const g=groundAt(e.clientX,e.clientY); if(g){ G.place.x=g.x; G.place.z=g.z; } } });   // Bauplatz folgt der Maus
+  /* V3.28: wie Empire Earth 2 – mit gewählten Kriegern wird der Mauszeiger über Feinden (Gebäude oder Einheit) zum Schwert */
+  let curT=0; c.addEventListener('mousemove', e=>{ const now=performance.now(); if(now-curT<90) return; curT=now;
+    let atk=false; try{ if(G && !G.place && !G.inMenu && G.sel.some(u=>u.owner===0 && !u.dead && u.kind!=='ox')){ const h=pickAt(e.clientX,e.clientY); const o=h && (h.b||h.u); atk=!!(o && o.owner!=null && o.owner!==0 && hostile(0,o.owner)); } }catch(_){}
+    c.style.cursor = atk ? SWORD_CUR : ''; });
   c.addEventListener('mouseleave', ()=>{ PC.inside=false; });
 }
 function pDown(e){
@@ -6166,7 +6174,7 @@ function tapAt(sx,sy){
       } else select([hit.u], null);
       lastTap={t:now,u:hit.u}; EE.click(); return;
     }
-    if(mine.length){ if(hostile(0,hit.u.owner)){ mine.forEach(u=>(u.auto=u.seek=u.hold=false,u.post=null,u.pin&&setPin(u,false),0)||cmdAttack(u,hit.u)); marker(hit.u.x,hit.u.z,0xff4444); EE.vib(12); drawPanel(); }
+    if(mine.length){ if(hostile(0,hit.u.owner)){ mine.forEach(u=>(u.auto=u.seek=u.hold=false,u.post=null,u.pin&&setPin(u,false),0)||cmdAttack(u,hit.u)); marker(hit.u.x,hit.u.z,0xff4444); iconMarker(hit.u,'sword'); EE.vib(12); drawPanel(); }
       else EE.toast('Ihr habt keinen Krieg mit '+cn(G.players[hit.u.owner],1)+' – das geht in der Diplomatie');
       return; }
     select([], null); EE.toast(UNIT[hit.u.kind].name+' aus '+cn(G.players[hit.u.owner],1)); return;
@@ -6182,7 +6190,7 @@ function tapAt(sx,sy){
     if(hit && hit.b && hit.b.owner===0 && (hit.b.built<1 || hit.b.hp<BUILD[hit.b.kind].hp)){ const bs=mine.filter(u=>u.kind==='worker'); if(!bs.length){ EE.toast('Nur Bauern können bauen'); return; } bs.forEach(u=>cmdBuild(u,hit.b)); iconMarker(hit.b,'hammer'); if(bs.length>1) EE.toast(bs.length+' Bauern '+(hit.b.built<1?'bauen':'reparieren')+' zusammen – das geht schneller'); marker(hit.b.x,hit.b.z,0xffd24a); EE.vib(10); drawPanel(); return; }
     if(hit && hit.b && hit.b.owner===0 && hit.b.mineR && hit.b.mineR.alive){ const ws=mine.filter(u=>u.kind==='worker'); let n=0; ws.forEach(u=>{ if(cmdGather(u,hit.b.mineR)!==false) n++; }); if(n){ marker(hit.b.x,hit.b.z,0xffffff); EE.vib(10); } return; }
     if(hit && hit.b && hit.b.owner===0 && BUILD[hit.b.kind].drop){ mine.forEach(u=>{ if(u.carry.amt>0 && u.state!=='trade'){u.state='drop';u.path=null;} }); marker(hit.b.x,hit.b.z,0xffffff); return; }
-    if(hit && hit.b && hit.b.owner!==0){ if(hostile(0,hit.b.owner)){ mine.forEach(u=>(u.auto=u.seek=u.hold=false,u.post=null,u.pin&&setPin(u,false),0)||cmdAttack(u,hit.b)); marker(hit.b.x,hit.b.z,0xff4444); EE.vib(12); }
+    if(hit && hit.b && hit.b.owner!==0){ if(hostile(0,hit.b.owner)){ mine.forEach(u=>(u.auto=u.seek=u.hold=false,u.post=null,u.pin&&setPin(u,false),0)||cmdAttack(u,hit.b)); marker(hit.b.x,hit.b.z,0xff4444); iconMarker(hit.b,'sword'); EE.vib(12); }   /* V3.28: Schwert über dem angegriffenen Gebäude */
       else EE.toast('Ihr habt keinen Krieg mit '+cn(G.players[hit.b.owner],1)); return; }
     if(hit && hit.b){ tapBuilding(hit.b); return; }
     // Doppeltipp auf den Boden: Auswahl aufheben
@@ -6242,6 +6250,7 @@ function selectIdle(){
 }
 const markers=[];
 // Kleines Werkzeug-Symbol über dem Ziel, wenn man Bauern hinschickt (Axt am Baum, Spitzhacke am Stein/Gold, Hammer am Bau …)
+let SWORD_CUR='';
 const ICON_SVG = {
   axe:'<path d="M20 44L44 20" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><path d="M36 10c10 0 18 8 18 18l-8 2-12-12z" fill="#cfd6dc" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>',
   pick:'<path d="M22 46L42 18" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><path d="M14 20c10-10 30-12 42 2-12-4-26-2-34 6z" fill="#cfd6dc" stroke="#2b2b2b" stroke-width="3" stroke-linejoin="round"/>',
@@ -6251,6 +6260,7 @@ const ICON_SVG = {
   pin:'<path d="M22 6h20l-3 18 9 9H16l9-9z" fill="#e23b3b" stroke="#7a1010" stroke-width="3" stroke-linejoin="round"/><path d="M32 33v25" stroke="#e8eef2" stroke-width="5" stroke-linecap="round"/>',
   basket:'<path d="M14 28h36l-5 20H19z" fill="#c8913c" stroke="#5a3a16" stroke-width="3" stroke-linejoin="round"/><path d="M20 28c0-10 24-10 24 0" fill="none" stroke="#5a3a16" stroke-width="3"/><circle cx="26" cy="25" r="4" fill="#c0283a"/><circle cx="34" cy="24" r="4" fill="#c0283a"/><circle cx="40" cy="26" r="3.5" fill="#7b1f4a"/>'
 };
+SWORD_CUR = 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 64 64"><g style="filter:drop-shadow(0 0 2px #000)">'+ICON_SVG.sword+'</g></svg>')+'") 16 16, crosshair';
 const iconTex = {};
 function iconTexture(k){
   if(iconTex[k]) return iconTex[k];
