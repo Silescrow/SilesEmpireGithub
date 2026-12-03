@@ -148,7 +148,7 @@ async function start(sv){
   EE.hideMenu();
   const S = EE.S;
   const mapI = sv ? (sv.map!=null ? sv.map : 1) : S.map|0;   // V3.37: Kartengröße wird jetzt richtig gespeichert
-  const NX = sv ? (sv.nx || [3840,5760,8320,12800][mapI] || 5760) : ([1920,2880,4160,6400][Math.min(3,mapI)] || 2880),   // V3.59: ein Viertel der Fläche vom Anfang (halbe Breite) – alte Spielstände behalten ihre Größe
+  const NX = sv ? (sv.nx || [3840,5760,8320,12800][mapI] || 5760) : ([3840,5760,8320,12800][Math.min(3,mapI)] || 5760),   // V3.62: Karten doppelt so groß wie in V3.61 (alte Spielstände behalten ihre Größe)
        HS = NX<=6000?8:16, NZ = Math.round(NX*(LAT0-LAT1)/360/TILE)*TILE;
   const byName = n => EE.civBy(n);
   const civ = sv ? byName(sv.civs[0]) : (EE.CIVS[S.civ] || EE.CIVS[0]);
@@ -6694,7 +6694,7 @@ function addWall(owner, c, ang, id, road){
    ============================================================ */
 const REG_S0 = 70;
 // V3.38: auf der kleinen Karte kleinere Gebiete, damit z. B. Europa genug Gebiete zum Ausbreiten hat
-const REG_BY_NX={1920:30, 2880:30, 4160:30, 6400:30};   // V3.61: Gebiete 30 × 30 m (ca. 20 Gebäude) – Türkei auf Klein 2–3 Gebiete, auf größeren Karten mehr
+const REG_BY_NX={1920:30, 2880:30, 4160:30, 6400:30, 3840:60, 5760:60, 8320:60, 12800:60};   // V3.62: Gebiete 60 × 60 m (doppelt so groß) – Türkei auf Klein weiter 2–3 Gebiete
 const regS = () => !G ? REG_S0 : (REG_BY_NX[G.NX] || (G.NX<=1400 ? 45 : REG_S0));
 function initRegions(){
   const S=regS(), gw=Math.ceil(G.NX/S), gh=Math.ceil(G.NZ/S), R=rng(G.seed^0x5bd1e995);
