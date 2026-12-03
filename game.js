@@ -2408,7 +2408,9 @@ function rawH(x,z){
       const ridge = rg*rg*(3-2*rg);
       h += land*(m2*5 + mm*ridge*m2*19 + mm*(rg2-.5)*m2*4); }   // V3.14: Gebirge deutlich höher (Gipfel über der Schneegrenze)
     // berühmte Gipfel an ihrem echten Ort (Höhe in Spiel-Metern, Radius in Grad)
-    for(const p of PEAKS){ const dl=(lon-p[0])*Math.cos(lat*Math.PI/180), dd=Math.hypot(dl, lat-p[1]); if(dd<p[3]*2.2){ const q=dd/p[3], f=Math.exp(-q*q*2.2); h = Math.max(h, WATER_Y + p[2]*1.8*f*(.9+.1*fbm(x*.08,z*.08,H_SEED+5)) ); } }
+    // V3.60: auf kleineren Karten sind die Gipfel flacher und mindestens 28 m breit – Bergmassive statt Nadeln, an den Hängen kann man bauen
+    { const pk=clamp(G.NX/5760,.45,1), rmin=28/(G.NX/360);
+      for(const p of PEAKS){ const pr=Math.max(p[3],rmin), dl=(lon-p[0])*Math.cos(lat*Math.PI/180), dd=Math.hypot(dl, lat-p[1]); if(dd<pr*2.2){ const q=dd/pr, f=Math.exp(-q*q*1.6); h = Math.max(h, WATER_Y + p[2]*1.8*pk*f*(.9+.1*fbm(x*.08,z*.08,H_SEED+5)) ); } } }
     const ds = desertAt(lon,lat);
     if(ds>0) h += ds*land*Math.sin(x*.9+Math.sin(z*.35)*2)*.12;   // Dünen
   }
@@ -2550,15 +2552,17 @@ function genWorld(){
   });
   // V2.69: Das Stadtzentrum steht immer mittig im Startgebiet – so kann man schön Mauern drumherum ziehen
   initRegions();
-  if(G.cen) for(const b of G.bases){ const id=regionAt(b.x,b.z); if(id<0) continue; const P=regPoly(id); if(!P||P.length<3) continue;
-    // Mitte des LAND-Teils (Gebiete an der Küste reichen sonst weit aufs Meer)
-    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const q of P){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); z0=Math.min(z0,q[1]); z1=Math.max(z1,q[1]); }
-    let n=0,cx=0,cz=0; for(let z=z0;z<=z1;z+=3) for(let x=x0;x<=x1;x+=3){ if(regionAt(x,z)!==id || rawLand(x,z)<.62) continue; n++; cx+=x; cz+=z; }
-    if(!n) continue; cx/=n; cz/=n;
-    let ok=null; for(let r=0;r<=30 && !ok;r+=1.5) for(let k=0;k<Math.max(1,Math.round(r*2.5));k++){ const an=k/Math.max(1,Math.round(r*2.5))*Math.PI*2, x=cx+Math.cos(an)*r, z=cz+Math.sin(an)*r;
-      if(rawLand(x,z)<.7 || landFrac(x,z,8)<.75 || regionAt(x,z)!==id) continue;
-      if(G.bases.some(o=>o!==b && Math.hypot(o.x-x,o.z-z)<minD*.6)) continue; ok=[x,z]; break; }
-    if(ok){ b.x=Math.round(ok[0]); b.z=Math.round(ok[1]); } }
+  // V3.60: jedes Volk bekommt ein EIGENES Gebiet (das nächste freie bei seiner echten Heimat) und startet genau in dessen Mitte
+  if(G.cen){ const taken=new Set(), S=regS();
+    const regCenter=id=>{ const P=regPoly(id); if(!P||P.length<3) return null;
+      let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const q of P){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); z0=Math.min(z0,q[1]); z1=Math.max(z1,q[1]); }
+      let an=0,ax=0,az=0,ln=0; const st=Math.max(2,S/30); for(let z=z0;z<=z1;z+=st) for(let x=x0;x<=x1;x+=st){ if(regionAt(x,z)!==id) continue; an++; ax+=x; az+=z; if(rawLand(x,z)>=.62) ln++; }
+      if(!an || ln<an*.35) return null; ax/=an; az/=an;
+      for(let r=0;r<=S*.5;r+=1.5){ const m=Math.max(1,Math.round(r*2.5)); for(let k=0;k<m;k++){ const a=k/m*Math.PI*2, x=ax+Math.cos(a)*r, z=az+Math.sin(a)*r;
+        if(regionAt(x,z)!==id || rawLand(x,z)<.7 || landFrac(x,z,8)<.75) continue; return {x,z}; } }
+      return null; };
+    for(const b of G.bases){ const c=G.reg.seeds.filter(Boolean).map(sd=>[sd,(sd.x-b.x)**2+(sd.z-b.z)**2]).sort((p,q)=>p[1]-q[1]).slice(0,60);
+      for(const [sd] of c){ if(taken.has(sd.id)) continue; const m=regCenter(sd.id); if(!m) continue; taken.add(sd.id); b.x=Math.round(m.x); b.z=Math.round(m.z); break; } } }
   const saveB = G.bases; G.bases = [];
   saveB.forEach(b=>{ b.h = Math.max(WATER_Y+.7, rawH(b.x,b.z)); });
   G.bases = saveB;
@@ -6690,7 +6694,8 @@ function addWall(owner, c, ang, id, road){
    ============================================================ */
 const REG_S0 = 70;
 // V3.38: auf der kleinen Karte kleinere Gebiete, damit z. B. Europa genug Gebiete zum Ausbreiten hat
-const regS = () => G && G.NX<=1400 ? 45 : REG_S0;
+const REG_BY_NX={1920:100, 2880:120, 4160:140, 6400:160};   // V3.60: große Gebiete – Platz für eine ganze Stadt
+const regS = () => !G ? REG_S0 : (REG_BY_NX[G.NX] || (G.NX<=1400 ? 45 : REG_S0));
 function initRegions(){
   const S=regS(), gw=Math.ceil(G.NX/S), gh=Math.ceil(G.NZ/S), R=rng(G.seed^0x5bd1e995);
   G.reg={S, gw, gh, seeds:new Array(gw*gh).fill(null), owner:new Map(), poly:new Map()};
