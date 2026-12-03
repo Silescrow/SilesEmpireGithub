@@ -170,9 +170,9 @@ async function start(sv){
         players:[], sel:[], selB:null, place:null, running:true, raf:0, msgT:0 };
   G.rand = rng(G.seed);
   [civ, ...others.slice(0,foes)].forEach((c,i)=>{ const pk=sv?null:pickOf[c[0]], dS=S.diff|0;
-    const diff = i===0 ? 1 : sv ? ((sv.pd&&sv.pd[i])??Math.min(2,dS)) : (pk && pk!=='a' && pk!=='f') ? pk-1 : dS===3 ? (Math.random()*3|0) : pk==='a' ? 1 : Math.min(2,dS);
-    G.players.push({id:i, civ:c, res:{...START_SETS[clamp((EE.S.sres??1)|0,0,2)]}, pop:0, popCap:0, tc:null, color:COLORS[i], diff, ally0:pk==='a'}); });
-  // V3.47: mindestens ein Gegner – sind alle anderen Verbündete, wird der letzte zum Gegner
+    const diff = i===0 ? 1 : sv ? ((sv.pd&&sv.pd[i])??Math.min(2,dS)) : (pk && pk!=='a' && pk!=='f' && pk!=='n') ? pk-1 : dS===3 ? (Math.random()*3|0) : pk==='a' ? 1 : Math.min(2,dS);
+    G.players.push({id:i, civ:c, res:{...START_SETS[clamp((EE.S.sres??1)|0,0,2)]}, pop:0, popCap:0, tc:null, color:COLORS[i], diff, ally0:pk==='a', foe0:!!pk && pk!=='a' && pk!=='n'}); });
+  // V3.51: alle starten neutral (außer als Feind/Verbündeter gewählt); sind alle Verbündete, wird der letzte neutral
   if(G.players.length>1 && G.players.slice(1).every(p=>p.ally0)) G.players[G.players.length-1].ally0=false;
   // Teamfarbe = Hauptfarbe der eigenen Flagge (Türkei rot …); ist sie einem anderen Volk zu ähnlich, eine gut unterscheidbare Ersatzfarbe
   { const rgb=h=>[h>>16&255,h>>8&255,h&255], dist=(a,b)=>{ const A=rgb(a),B=rgb(b); return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]); }, used=[];
@@ -1481,7 +1481,10 @@ const RES_VAL = {food:1, wood:1, stone:1.3, gold:2};
 const dipSVG = () => '<svg viewBox="0 0 24 24"><path d="M2 11l4-4 4 2 3-2 4 1 5 4-3 3-2-1-4 4q-1 1-2 0l-6-5z" fill="#e8b64a"/><path d="M9 13l2 2M11 11l3 3M13 10l3 3" stroke="#7a4a12" stroke-width="1.3" stroke-linecap="round"/></svg>';
 function initDip(){
   G.dip = {};
-  for(let i=1;i<G.players.length;i++) G.dip[i] = G.players[i].ally0 ? {state:'ally', mood:80, ask:200, hard:false, greed:.6+G.rand()*1.2} : {state:'enemy', mood:Math.round((G.rand()-.5)*40), ask:120+G.rand()*200, hard:G.rand()<.3, greed:.6+G.rand()*1.2};   // greed: jedes Volk verhandelt anders (gierig oder genügsam)   // hard = unversöhnlich: im Krieg kein Bündnis, auch nicht für Gold
+  // V3.51: wie in der Steinzeit kennt sich am Anfang niemand – alle neutral, außer du hast Feind oder Verbündeter gewählt
+  for(let i=1;i<G.players.length;i++){ const P=G.players[i];
+    G.dip[i] = P.ally0 ? {state:'ally', mood:80, ask:200, hard:false, greed:.6+G.rand()*1.2}
+      : {state:(P.foe0||P.ally0===undefined)?'enemy':'neutral', mood:Math.round((G.rand()-.5)*40), ask:120+G.rand()*200, hard:G.rand()<.3, greed:.6+G.rand()*1.2, warT:300+G.rand()*400}; }   // greed: jedes Volk verhandelt anders (gierig oder genügsam)   // hard = unversöhnlich: im Krieg kein Bündnis, auch nicht für Gold
   G.dipUI = {tab:'rel', who:1, give:'wood', get:'gold', amt:50};
 }
 const hostile = (a,b) => { if(a===b) return false; const o=a===0?b:b===0?a:-1; if(o<0) return true; return G.dip[o].state==='enemy'; };
@@ -1835,6 +1838,12 @@ function updateDip(dt){
     d.mood += dt*(d.state==='ally'?.08:d.state==='enemy'?-.04:.02) - d.mood*dt*.002;
     d.mood = clamp(d.mood,-100,100);
     d.ask -= dt;
+    // V3.51: neutrale KI kann dir selbst den Krieg erklären – öfter, wenn sie schlecht gelaunt, hart oder stark ist; nie in den ersten Minuten
+    if(d.state==='neutral' && G.t>420){ d.warT=(d.warT??300)-dt;
+      if(d.warT<=0){ d.warT=180+G.rand()*240; const p=G.players[k];
+        const strong = soldiersOf(+k) > soldiersOf(0)*1.2, diffK=[.6,1,1.5][clamp(p.diff|0,0,2)];
+        const chance = (.08 + (d.mood<0?.18:0) + (d.mood<-40?.2:0) + (d.hard?.12:0) + (strong?.12:0) - (d.mood>40?.12:0)) * diffK;
+        if(G.rand()<chance){ setDip(+k,'enemy',true); EE.toast('⚔ '+NM(p)+' erklärt dir den Krieg!'); EE.sfx('error',.8); EE.vib && EE.vib(40); } } }
     if(d.ask<=0){ d.ask = 150+G.rand()*200;
       const p=G.players[k], me=G.players[0], st=d.state==='enemy'?'neutral':'ally';
       if(G.offer || d.state==='ally' || (d.hard && d.state==='enemy')) continue;
