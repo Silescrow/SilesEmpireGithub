@@ -209,8 +209,9 @@ async function start(sv){
     if(G.inMenu){ last = now; G.raf = requestAnimationFrame(loop); return; }
     const dt = clamp((now-last)/1000, 0, .05); fpsTick(now); last = now; G.pfDeadline = performance.now() + 6; G.pfLeft = 4;   // pro Bild: 6 ms Wegsuche, aber immer mindestens 4 Wege – sonst bleiben bei vielen Leuten welche stehen (V2.29)
     G.raf = requestAnimationFrame(loop);   // V3.25: nächstes Bild immer zuerst anmelden – ein Fehler darf das Spiel nicht einfrieren (0 FPS, schwarzes Bild)
-    try{ if(!G.paused) update(dt); }catch(e){ loopErr(e,'update'); }
-    try{ render(); }catch(e){ loopErr(e,'render'); }
+    const t0=performance.now(); try{ if(!G.paused) update(dt); }catch(e){ loopErr(e,'update'); }
+    const t1=performance.now(); try{ render(); }catch(e){ loopErr(e,'render'); }
+    const t2=performance.now(); G.msU=(G.msU||0)*.9+(t1-t0)*.1; G.msR=(G.msR||0)*.9+(t2-t1)*.1;   // V3.30: Messung für die FPS-Anzeige
   };
   function loopErr(e,w){ const msg=(e&&e.message||e)+' @'+w+' '+((e&&e.stack||'').split('\n')[1]||'').trim().slice(0,90);
     console.error(e); if(G.errMsg===msg) return; G.errMsg=msg; try{ localStorage.setItem('ee_lasterr', new Date().toISOString()+' V'+(window.EE_VER||'')+' '+msg); }catch(_){} try{ EE.toast('⚠️ Fehler: '+msg.slice(0,120)); }catch(_){} }
@@ -5619,7 +5620,7 @@ function dynResOld(fps){
   G.dynScale=sc; applyRes();
   if(sc<.75 && G.renderer.shadowMap.enabled && G.gfx<2){ G.renderer.shadowMap.enabled=false; G.noShadowDyn=true; G.scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); }); }
 }
-function fpsTick(now){ fpsN++; if(now-fpsT>=500){ dynRes(fpsN*1000/Math.max(1,now-fpsT)); const el=document.getElementById('fps'); if(el){ const on=!!(EE.S.fps|0); el.classList.toggle('hidden',!on); if(on){ G.fpsTxt=Math.round(fpsN*1000/(now-fpsT))+' FPS'; el.textContent=G.fpsTxt;   // V2.94: unten rechts, über dem Fenster falls offen
+function fpsTick(now){ fpsN++; if(now-fpsT>=500){ dynRes(fpsN*1000/Math.max(1,now-fpsT)); const el=document.getElementById('fps'); if(el){ const on=!!(EE.S.fps|0); el.classList.toggle('hidden',!on); if(on){ const fv=Math.round(fpsN*1000/(now-fpsT)); G.fpsTxt=fv+' FPS'+(fv<25&&G.renderer?' · Logik '+Math.round(G.msU||0)+' ms · Bild '+Math.round(G.msR||0)+' ms · '+G.renderer.info.render.calls+' Teile · '+Math.round(G.renderer.info.render.triangles/1000)+'k Dreiecke · '+G.units.length+' Figuren':'');   // V3.30: bei Ruckeln zeigt die Anzeige, woran es liegt el.textContent=G.fpsTxt;   // V2.94: unten rechts, über dem Fenster falls offen
       const P=document.getElementById('panel'), pr=P&&!P.classList.contains('hidden')&&P.offsetParent?P.getBoundingClientRect():null; const bt=pr&&pr.height>2?Math.round(innerHeight-pr.top+6):6; el.style.bottom=bt+'px'; el.style.visibility=(innerHeight-bt-24<120)?'hidden':''; } } fpsN=0; fpsT=now; } }
 function camResetStep(dt){
   const S=G.camS, n=$('#needle');
