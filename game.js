@@ -1230,7 +1230,7 @@ function surrender(i,why){ const p=G.players[i]; if(!p) return;
     for(const k of ['food','wood','stone','gold']){ const v=Math.max(0,Math.floor(p.res[k]||0)); if(v){ W.res[k]=(W.res[k]||0)+v; loot[k]=v; any+=v; } p.res[k]=0; }
     if(win===0 && any){ updateHUD(); setTimeout(()=>EE.toast('💰 Beute: '+['food','wood','stone','gold'].filter(k=>loot[k]).map(k=>loot[k]+' '+({food:'Nahrung',wood:'Holz',stone:'Stein',gold:'Gold'})[k]).join(', ')),3400); } }
   if(i===0){ try{localStorage.removeItem(SAVE_KEY)}catch(e){} select([],null); drawPanel(); EE.toast(why==='conq'?'💀 Niederlage – kein Stadtzentrum, keine Kriegerhütte und keine Krieger mehr':'🏳 Du hast kapituliert – dein Volk verlässt das Land'); EE.sfx('error'); }
-  else { EE.toast(why==='conq'?'⚔ '+CN(p)+' ist besiegt – alle Bauten verschwinden, das Land gehört dem Eroberer':'🏳 '+CN(p)+' '+cv(p,'kapituliert','kapitulieren')+' – alle Bauten verschwinden'); EE.sfx('fanfare',.6); checkEnd(); } }
+  else { EE.toast(why==='conq'?(win===0?'⚔ Du hast '+cn(p,2)+' komplett erobert – die Zivilisation wurde ausgelöscht. Ihr Land und ihre Rohstoffe gehören jetzt dir':'⚔ '+CN(p)+' wurde ausgelöscht – ihr Land gehört jetzt '+(win!=null?cn(G.players[win],1):'niemandem')):'🏳 '+CN(p)+' '+cv(p,'kapituliert','kapitulieren')+' – alle Bauten verschwinden'+(win===0?'. Ihr Land und ihre Rohstoffe gehören jetzt dir':'')); EE.sfx('fanfare',.6); checkEnd(); } }
 function surrenderTick(){ if(G.over) return;
   // V3.11: Eroberung wie in Empire Earth 2 – ein Volk ist besiegt, wenn es keine Krieger und kein Gebäude mehr hat, das Leute hervorbringt
   // (Stadtzentrum, Kriegerhütte). Dann werden alle seine Bauten zerstört und das Land geht an den Eroberer. Gilt für dich und die KI.
@@ -1250,11 +1250,11 @@ function checkEnd(){
   // V2.33: Ein Volk ist erst besiegt, wenn sein Hauptgebäude UND alle Nebengebäude zerstört sind (Straßen und Mauern zählen nicht).
   // Das Spiel endet erst, wenn nur noch du und deine Verbündeten übrig sind – alle anderen Völker müssen vernichtet sein.
   if(G.over) return;
-  const has = i => G.builds.some(b=>b.owner===i && !b.dead && !isWallPart(b) && b.kind!=='road' && (b.built>=1 || b.kind==='tc'));
+  const has = i => G.builds.some(b=>b.owner===i && !b.dead && !isWallPart(b) && b.kind!=='road' && b.kind!=='torch' && b.kind!=='wall' && b.kind!=='gate' && (b.built>=1 || b.kind==='tc'));   // V3.29: Fackeln zählen auch nicht
   const fall = i => { for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true);   // übrige Leute eines besiegten Volkes geben auf
     for(const b of G.builds.slice()) if(b.owner===i && !b.dead){ b.quietRemove=true; destroyBuilding(b); } };   // V3.11: übrige Straßen und Mauern verschwinden auch
   if(!has(0)){ G.over=true; fall(0); try{localStorage.removeItem(SAVE_KEY)}catch(e){} setTimeout(()=>{ EE.toast('Niederlage – alle deine Gebäude sind zerstört'); EE.sfx('error'); }, 400); return; }
-  for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(!p.out && !has(i)){ p.out=true; fall(i); EE.toast(CN(p)+' '+cv(p,'ist','sind')+' besiegt!'); EE.sfx('fanfare',.8); } }
+  for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(!p.out && !has(i)){ surrender(i,'conq'); if(G.over) return; } }   // V3.29: alle Gebäude zerstört → Volk besiegt: Land + Beute an den Eroberer, alles Übrige verschwindet
   const rest = G.players.map((p,i)=>i).filter(i=>i>0 && !G.players[i].out && !(G.dip[i] && G.dip[i].state==='ally'));
   if(!rest.length){ G.over=true; try{localStorage.removeItem(SAVE_KEY)}catch(e){}
     const al = G.players.filter((p,i)=>i>0 && !p.out).length;
@@ -1721,9 +1721,10 @@ function laterName(p){ return (G.era|0)>=4 ? '' : `<em class="later">später ${p
 function renderDip(){
   const el=$('#dipBody'); if(!el || !G.dipOpen) return;
   const U=G.dipUI, me=G.players[0];
+  if(U.who!=null && G.players[U.who] && G.players[U.who].out){ const a=G.players.find(q=>q.id && !q.out); U.who=a?a.id:U.who; }
   $$('#dip .dtab').forEach(b=>b.classList.toggle('on', b.dataset.t===U.tab));
   const col=i=>'#'+COLORS[i].toString(16).padStart(6,'0');
-  const civBtns = (onlyPeace)=> G.players.slice(1).map(p=>`<button class="dciv${U.who===p.id?' on':''}${onlyPeace&&G.dip[p.id].state==='enemy'?' off':''}" data-w="${p.id}"><i style="background:${col(p.id)}"></i>${NM(p)}</button>`).join('');
+  const civBtns = (onlyPeace)=> G.players.slice(1).filter(p=>!p.out).map(p=>`<button class="dciv${U.who===p.id?' on':''}${onlyPeace&&G.dip[p.id].state==='enemy'?' off':''}" data-w="${p.id}"><i style="background:${col(p.id)}"></i>${NM(p)}</button>`).join('');
   const resBtns = (k)=> RES.map(r=>`<button class="dres${U[k]===r?' on':''}" data-${k}="${r}">${ICON[r]}<span>${RES_DE[r]}</span></button>`).join('');
   const have = Math.floor(me.res[U.give]||0), needPay = U.tab==='trade' || U.tab==='trib';
   const RT0 = (U.tab==='trade'||U.tab==='trib') ? tradeRoute(0, U.who) : {}, rafts=(G.boats||[]).filter(b=>b.owner===0).length;
@@ -1746,7 +1747,7 @@ function renderDip(){
       h += `<div class="dbribe"><i style="background:${col(B.i)}"></i><span><b>${CN(bp)}</b> ${cv(bp,'lehnt','lehnen')} ${B.st==='ally'?'das Bündnis':'den Frieden'} ab – für <b class="${ok?'ok':'miss'}">${wantTxt(B.want)}</b> stimmen sie zu.</span><button class="btn small" id="dBrNo">Nein</button><button class="btn main small" id="dBrYes">Geben</button></div>`; }
     else { U.bribe=null; h += `<p class="dnote">Lehnen sie ab, helfen Geschenke – jeder will etwas anderes. ⚔ = unversöhnlich, ●●● = Stärke.</p>`; }
     h += `<div class="drows${G.players.length>17?' three':G.players.length>7?' two':''}">`;
-    for(const p of G.players.slice(1)){ const d=G.dip[p.id];
+    for(const p of G.players.slice(1)){ if(p.out) continue; const d=G.dip[p.id];   // V3.29: besiegte Völker gibt es nicht mehr
       h += `<div class="drow st-${d.state}"><i style="background:${col(p.id)}"></i>${dipFlag(p)}<div class="dn"><b>${NM(p)}<em class="pw" title="Stärke: ${['leicht','mittel','schwer'][p.diff|0]}">${'●'.repeat((p.diff|0)+1)}${'○'.repeat(2-(p.diff|0))}</em>${d.hard&&d.state==='enemy'?' <em class="hard" title="unversöhnlich">⚔</em>':''}</b><span class="dsub">${laterName(p)}<span class="mood" title="${d.hard&&d.state==='enemy'?'unversöhnlich':moodTxt(d.mood)}"><s style="width:${(d.mood+100)/2}%"></s></span></span></div>
         <div class="dst">${['ally','neutral','enemy'].map(s=>`<button class="${s}${d.state===s?' on':''}" data-p="${p.id}" data-s="${s}"><span>${DIP_IC[s]}</span>${DIP_DE[s]}</button>`).join('')}</div></div>`; }
     h += `</div>`;
