@@ -148,7 +148,7 @@ async function start(sv){
   EE.hideMenu();
   const S = EE.S;
   const mapI = sv ? (sv.map!=null ? sv.map : 1) : S.map|0;   // V3.37: Kartengröße wird jetzt richtig gespeichert
-  const NX = sv ? (sv.nx || [3840,5760,8320,12800][mapI] || 5760) : ([1280,1920,2880][Math.min(2,mapI)] || 1920),   // V3.38: alle Karten halb so groß, „Riesig“ entfällt (alte Spielstände behalten ihre Größe)
+  const NX = sv ? (sv.nx || [3840,5760,8320,12800][mapI] || 5760) : ([1280,1920,2880,4160][Math.min(3,mapI)] || 1920),   // V3.40: alle Karten halb so groß wie bis V3.37, „Riesig“ wieder da (alte Spielstände behalten ihre Größe)
        HS = NX<=6000?8:16, NZ = Math.round(NX*(LAT0-LAT1)/360/TILE)*TILE;
   const byName = n => EE.civBy(n);
   const civ = sv ? byName(sv.civs[0]) : (EE.CIVS[S.civ] || EE.CIVS[0]);
