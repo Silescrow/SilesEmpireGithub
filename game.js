@@ -2519,12 +2519,12 @@ function genWorld(){
   // Startorte der Zivilisationen (echte Orte, bei Platzmangel etwas verschoben)
   G.bases = [];
   const nP = G.players.length;
-  const minD = Math.max(40, Math.round(NX/360*(nP<=2 ? 12 : nP<=4 ? 9 : nP<=8 ? 7 : 5)));
+  const minD = Math.max(40, Math.round(regS()*1.3), Math.round(NX/360*(nP<=2 ? 12 : nP<=4 ? 9 : nP<=8 ? 7 : 5)));
   const landFrac=(x,z,r)=>{ let n=0; for(let i=0;i<24;i++){ const a=i/24*6.283, rr=r*(i%2?1:.55); if(rawLand(x+Math.cos(a)*rr, z+Math.sin(a)*rr)>.55) n++; } return n/24; };
   G.players.forEach(p=>{
     const ll = CIV_POS[p.civ[0]] || [0,30];
     let bx=fromLon(ll[0]), bz=fromLat(ll[1]), found=false;
-    for(let r=0;r<Math.max(60,minD*2.5) && !found;r+=2){
+    for(let r=0;r<Math.max(60,minD*2.5,Math.min(NX/4,420)) && !found;r+=(r<120?2:4)){   // V3.41: viele Völker auf kleiner Karte – notfalls weiter weg suchen, nie aufeinander
       for(let k=0;k<Math.max(1,r*3);k++){
         const a=k/Math.max(1,r*3)*Math.PI*2, x=bx+Math.cos(a)*r, z=bz+Math.sin(a)*r;
         if(rawLand(x,z)<(r<6?.5:.7)) continue;
