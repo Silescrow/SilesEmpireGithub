@@ -2554,16 +2554,17 @@ function genWorld(){
   initRegions();
   // V3.60: jedes Volk bekommt ein EIGENES Gebiet (das nächste freie bei seiner echten Heimat) und startet genau in dessen Mitte
   if(G.cen){ const taken=new Set(), S=regS();
-    const regCenter=id=>{ const P=regPoly(id); if(!P||P.length<3) return null;
+    const regCenter=(id,minLand)=>{ const P=regPoly(id); if(!P||P.length<3) return null;
       let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const q of P){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); z0=Math.min(z0,q[1]); z1=Math.max(z1,q[1]); }
       let an=0,ax=0,az=0,ln=0; const st=Math.max(2,S/30); for(let z=z0;z<=z1;z+=st) for(let x=x0;x<=x1;x+=st){ if(regionAt(x,z)!==id) continue; an++; ax+=x; az+=z; if(rawLand(x,z)>=.62) ln++; }
-      if(!an || ln<an*.35) return null; ax/=an; az/=an;
+      if(!an || ln<an*(minLand||.35)) return null; ax/=an; az/=an;
       // V3.64: nur Gebiete, deren Mitte selbst bebaubar ist – das Stadtzentrum steht IMMER genau mittig (sonst nächstes Gebiet nehmen)
       for(let r=0;r<=2;r+=1){ const m=Math.max(1,Math.round(r*2.5)); for(let k=0;k<m;k++){ const a=k/m*Math.PI*2, x=ax+Math.cos(a)*r, z=az+Math.sin(a)*r;
         if(regionAt(x,z)!==id || rawLand(x,z)<.7 || landFrac(x,z,8)<.75) continue; return {x:ax,z:az}; } }
       return null; };
     for(const b of G.bases){ const c=G.reg.seeds.filter(Boolean).map(sd=>[sd,(sd.x-b.x)**2+(sd.z-b.z)**2]).sort((p,q)=>p[1]-q[1]).slice(0,120);
-      for(const [sd] of c){ if(taken.has(sd.id)) continue; const m=regCenter(sd.id); if(!m) continue; taken.add(sd.id); b.x=Math.round(m.x); b.z=Math.round(m.z); break; } } }
+      // V3.65: am liebsten ein Gebiet ganz an Land (keine Küste, die ein Stück abschneidet) – dann steht das Stadtzentrum sichtbar in der Mitte
+      let done=false; for(const ml of [.97,.85,.6,.35]){ for(const [sd] of c){ if(taken.has(sd.id)) continue; const m=regCenter(sd.id,ml); if(!m) continue; taken.add(sd.id); b.x=Math.round(m.x); b.z=Math.round(m.z); done=true; break; } if(done) break; } } }
   const saveB = G.bases; G.bases = [];
   saveB.forEach(b=>{ b.h = Math.max(WATER_Y+.7, rawH(b.x,b.z)); });
   G.bases = saveB;
@@ -4417,8 +4418,8 @@ function qPlan(b, items){ const p=G.players[0], av={...p.res}; let room=qRoom(),
   if(lackRoom) why.push('Platz für '+lackRoom+' (Hütten)'); if(lackM) why.push('Kriegerhütten voll ('+milNow(0)+'/'+milCap(0)+' Krieger) – noch eine Kriegerhütte bauen'); if(lackFree) why.push(lackFree+' freie Bauern');
   return {n:out, why}; }
 // V2.84: Bestätigen wie die anderen Karten: runder grüner Haken als Bild, Name, Kosten (überall gleich)
-const QOK_SVG='<svg viewBox="0 0 24 24"><defs><linearGradient id="qokg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6e676"/><stop offset="1" stop-color="#3b8424"/></linearGradient></defs><circle cx="12" cy="12" r="11" fill="url(#qokg)" stroke="#1d3a12" stroke-width="1.2"/><path d="M6.5 12.5l3.6 3.6 7.4-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const QOK_WAIT='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#5a2a14" stroke="#d9542e" stroke-width="1.4"/><path d="M8 6h8M8 18h8M9 6c0 4 6 4 6 6s-6 2-6 6M15 6c0 4-6 4-6 6s6 2 6 6" fill="none" stroke="#ffd9b0" stroke-width="1.5" stroke-linecap="round"/></svg>';
+const QOK_SVG='<img src="ui/ic_ok.png" alt="">';      // V3.65: gemalte 3D-Icons
+const QOK_WAIT='<img src="ui/ic_wartet.png" alt="">';
 // V3.09: Leute eines Berufs wieder zu Bauern machen (Werkzeug weg, Ladung ins Lager, sie suchen sich gleich Arbeit als Bauer)
 // V3.11: Untermenü einer Arbeitshütte für die vorhandenen Leute: wie viele wieder Bauern werden, Ruhen/Weiter, alle auswählen
 function jobPopHTML(j){ const J=JOBS[j], n=jobNow(j), rel=Math.min((G.jh&&G.jh[j])||0, n.have), r=jobRest(j), pic=`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`;
@@ -5816,7 +5817,7 @@ function drawAtlas(x, px, pz, W, F, z){
 
 /* V2.82: Gruppen auf der Weltkarte als Wappen-Medaille: Goldrand, Volksfarbe, gemaltes Steinzeit-Bild (Bauer oder Krieger), Zahl auf einem Schild darunter */
 const MEDAL_IMG={};
-function medalImg(k){ let im=MEDAL_IMG[k]; if(!im){ im=MEDAL_IMG[k]=new Image(); im.src=k==='krieger'?'ui/ic_angriff.png':'ui/ic_bauer.png'; im.onload=()=>{ G&&G.bmView&&bmDraw(); }; } return im; }
+function medalImg(k){ let im=MEDAL_IMG[k]; if(!im){ im=MEDAL_IMG[k]=new Image(); im.src=k==='krieger'?'ui/ic_angriff.png':k==='kampf'?'ui/ic_kampf.png':'ui/ic_bauer.png'; im.onload=()=>{ G&&G.bmView&&bmDraw(); }; } return im; }
 function medal(x, X, Z, r, col, kind, mine, n, F){
   x.save();
   x.shadowColor='rgba(0,0,0,.6)'; x.shadowBlur=5*F; x.shadowOffsetY=2*F;
@@ -5848,6 +5849,7 @@ function drawWar(x, px, pz, sc, big, view){ const blink=.5+.5*Math.sin(G.t*8), F
   if(big) for(const g of gs){ const X=px(g.x), Z=pz(g.z), r=Math.min(17, 9+Math.sqrt(g.n)*1.2)*F, col=colOf(g.o); medal(x, X, Z, r, col, g.sol>=g.n/2?'krieger':'bauer', g.o===0, g.n, F); }
   // 3) Kämpfe: blinkende gekreuzte Schwerter
   for(const g of gs){ if(!g.fight) continue; const X=px(g.x), Z=pz(g.z)-(big?(Math.min(15,5+Math.sqrt(g.n)*2.2)+9)*F:0), r=big?(8+blink*3)*F:3+blink*2.5;
+    const KI=medalImg('kampf'); if(big && KI.complete && KI.naturalWidth){ const sz=r*2.6; x.drawImage(KI,X-sz/2,Z-sz/2,sz,sz); continue; }
     x.fillStyle='rgba(180,20,10,'+(.55+.4*blink)+')'; x.beginPath(); x.arc(X,Z,r,0,7); x.fill(); swordsIcon(x,X,Z,r*.75,'#ffe9b0'); } }
 function bmDraw(){
   const ov=$('#bigmap'); if(!ov || ov.classList.contains('hidden')) return; bmClamp();
