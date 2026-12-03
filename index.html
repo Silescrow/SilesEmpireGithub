@@ -637,7 +637,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 3.43</div>
+    <div class="ver2">Version 3.44</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -658,7 +658,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V3.43</div>
+  <div class="ver">Siles Empire · V3.44</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <h2>Freies Spiel</h2>
@@ -692,9 +692,9 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=3.43"></script>
-<script src="i18n.js?v=3.43"></script>
-<script src="audio.js?v=3.43"></script>
+<script src="i18n_texte.js?v=3.44"></script>
+<script src="i18n.js?v=3.44"></script>
+<script src="audio.js?v=3.44"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -926,7 +926,7 @@ drawCiv();
 const IS_PC = matchMedia('(pointer:fine)').matches && Math.min(screen.width,screen.height)>=700 && (navigator.deviceMemory||8)>=4;
 const AI_MAX = 15;   // V3.43: höchstens 15 Gegner (Riesig)
 /* V3.37: Völker je Kartengröße wie Empire Earth – klein bis 4, mittel 8, groß 12, riesig 15 (Gegner = Völker − 1) */
-const aiMaxM=()=>[5,7,10,15][S.map|0]??7;   // V3.43: Gegner je Karte: Klein 5, Mittel 7, Groß 10, Riesig 15
+const aiMaxM=()=>[5,8,10,15][S.map|0]??8;   // V3.43: Gegner je Karte: Klein 5, Mittel 8, Groß 10, Riesig 15
 const drawAI=()=>{ if((S.ai||3)>aiMaxM()) S.ai=aiMaxM();  const n=Object.keys(S.picks||{}).length; if(S.only&&n) S.ai=n; $('#aiN').textContent=S.ai; $('#aiAll').classList.toggle('on',S.ai>=aiMaxM()); };
 document.addEventListener('click',e=>{ if(e.target.closest('.seg[data-k="map"]')) setTimeout(()=>{ drawAI(); save(); },0); });
 $('#aiMinus').addEventListener('click',()=>{ S.ai=Math.max(1,Object.keys(S.picks||{}).length,(S.ai||3)-1); save(); drawAI(); click(); });
@@ -978,7 +978,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.43',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.44',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -1005,10 +1005,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=3.43"></script>
-<script src="game.js?v=3.43"></script>
-<script src="silescrow.js?v=3.43"></script>
-<script src="online.js?v=3.43"></script>
+<script src="three.min.js?v=3.44"></script>
+<script src="game.js?v=3.44"></script>
+<script src="silescrow.js?v=3.44"></script>
+<script src="online.js?v=3.44"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
