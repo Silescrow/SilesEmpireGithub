@@ -166,7 +166,7 @@ async function start(sv){
   }
   const others = sv ? sv.civs.slice(1).map(byName) : chosen.slice(1);
   const gfx = S.gfx|0;
-  G = { mapI, tt5: !sv, jrest: sv && sv.jrest ? sv.jrest : undefined, jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false||S.tut===0?99:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
+  G = { mapI, tt5: !sv, jrest: sv && sv.jrest ? sv.jrest : undefined, jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, hexR: sv ? (sv.hexR|0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false||S.tut===0?99:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
         players:[], sel:[], selB:null, place:null, running:true, raf:0, msgT:0 };
   G.rand = rng(G.seed);
   [civ, ...others.slice(0,foes)].forEach((c,i)=>{ const pk=sv?null:pickOf[c[0]], dS=S.diff|0;
@@ -236,7 +236,7 @@ function saveGame(){
     const res = Object.assign({}, G.resMod||{});
     for(const r of G.res) if(!r.deer && !r.mine && (r.amt<r.max || !r.alive)) res[resKey(r.x,r.z)] = r.alive ? Math.round(r.amt) : 0;
     const liveB = G.builds.filter(b=>!b.dead);
-    const sv = { v:1, date:Date.now(), map:G.mapI, nx:G.NX, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd, tut:G.tut, tv:2, cen:G.cen?1:undefined, jw:G.jw||undefined, volkSeen:G.volkSeen?1:undefined, jrest:G.jrest||undefined, rg:G.reg&&G.reg.owner.size?[...G.reg.owner]:undefined, tt5:G.tt5?1:undefined,
+    const sv = { v:1, date:Date.now(), map:G.mapI, nx:G.NX, hexR:G.hexR|0, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd, tut:G.tut, tv:2, cen:G.cen?1:undefined, jw:G.jw||undefined, volkSeen:G.volkSeen?1:undefined, jrest:G.jrest||undefined, rg:G.reg&&G.reg.owner.size?[...G.reg.owner]:undefined, tt5:G.tt5?1:undefined,
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{}), tax:p.tax, happy:p.happy!=null?Math.round(p.happy):undefined})),
       dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0), gr:d.grudge>G.t?Math.round(d.grudge-G.t):undefined, bt:d.betray||undefined}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
@@ -520,7 +520,7 @@ function drawPanel(){
       const q = b.queue.length, hn=helpers(b).length, tm=Math.round((trainMul(b)-1)*100);
       { const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }   // V2.84: Ausbilden überall zuerst und gleich aufgebaut
       h += `<button class="ab" data-a="volk"><span class="ai"><img class="ic" src="ui/${happyFace(G.players[0].happy)}.png" alt=""></span>Volk & Steuern<span class="ac">${Math.round(G.players[0].happy??60)} 🙂</span></button>`;
-      h += `<button class="ab" data-a="helpin"><span class="ai">${ICON.pop}</span>Helfer rein${tm?`<span class="fx">+${tm}% Tempo</span>`:''}<span class="ac">${hn}/${HELP_MAX}</span></button>`;
+      // V3.63: „Helfer rein“ entfernt (nicht gebraucht); vorhandene Helfer kann man noch herausholen
       if(hn) h += `<button class="ab" data-a="helpout"><span class="ai">${ICON.pop}</span>Helfer raus<span class="ac">${hn}</span></button>`;
       // Diplomatie: jetzt über das Symbol oben in der Leiste (V2.42)
       { const n=techCount(0), ok=n>=AGE_NEED; h += `<button class="ab${ok?'':' lock'}" data-a="age"><span class="ai"><svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z" fill="#e8b64a"/></svg></span>Antike<span class="ac">${ok?costText({food:500,wood:300}):'Forschung '+n+'/'+AGE_NEED}</span></button>`; }
@@ -6694,18 +6694,24 @@ function addWall(owner, c, ang, id, road){
    ============================================================ */
 const REG_S0 = 70;
 // V3.38: auf der kleinen Karte kleinere Gebiete, damit z. B. Europa genug Gebiete zum Ausbreiten hat
-const REG_BY_NX={1920:30, 2880:30, 4160:30, 6400:30, 3840:60, 5760:60, 8320:60, 12800:60};   // V3.62: Gebiete 60 × 60 m (doppelt so groß) – Türkei auf Klein weiter 2–3 Gebiete
+const REG_BY_NX={1920:30, 2880:30, 4160:30, 6400:30, 3840:60, 5760:73, 8320:92, 12800:126};   // V3.63: Türkei Klein 2 · Mittel 3 · Groß 4 · Riesig 5 Gebiete;   // V3.62: Gebiete 60 × 60 m (doppelt so groß) – Türkei auf Klein weiter 2–3 Gebiete
 const regS = () => !G ? REG_S0 : (REG_BY_NX[G.NX] || (G.NX<=1400 ? 45 : REG_S0));
 function initRegions(){
-  const S=regS(), gw=Math.ceil(G.NX/S), gh=Math.ceil(G.NZ/S), R=rng(G.seed^0x5bd1e995);
-  G.reg={S, gw, gh, seeds:new Array(gw*gh).fill(null), owner:new Map(), poly:new Map()};
+  // V3.63: alle Gebiete gleich groß und symmetrisch – regelmäßige Sechsecke (Bienenwaben), gleiche Fläche wie ein Quadrat der Gebietsgröße
+  if(!G.hexR){ const S=regS(), gw=Math.ceil(G.NX/S), gh=Math.ceil(G.NZ/S), R=rng(G.seed^0x5bd1e995);   // alte Spielstände: alte Gebietsform
+    G.reg={S, gw, gh, seeds:new Array(gw*gh).fill(null), owner:new Map(), poly:new Map()};
+    for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){ const x=(i+.2+R()*.6)*S-G.NX/2, z=(j+.2+R()*.6)*S-G.NZ/2; if(rawLand(x,z)>.62) G.reg.seeds[j*gw+i]={id:j*gw+i, x, z}; }
+    return; }
+  const S0=regS(), S=S0/Math.sqrt(.866), SZ=S*.866, gw=Math.ceil(G.NX/S)+1, gh=Math.ceil(G.NZ/SZ)+1;
+  G.reg={S, SZ, hex:1, gw, gh, seeds:new Array(gw*gh).fill(null), owner:new Map(), poly:new Map()};
   for(let j=0;j<gh;j++) for(let i=0;i<gw;i++){
-    const x=(i+.2+R()*.6)*S-G.NX/2, z=(j+.2+R()*.6)*S-G.NZ/2;
-    if(rawLand(x,z)>.62) G.reg.seeds[j*gw+i]={id:j*gw+i, x, z};
+    const x=(i+(j&1?.5:0))*S-G.NX/2, z=j*SZ-G.NZ/2;
+    let land=rawLand(x,z)>.62; for(let k=0;k<6 && !land;k++){ const a=k/6*Math.PI*2; if(rawLand(x+Math.cos(a)*S*.33, z+Math.sin(a)*S*.33)>.62) land=true; }
+    if(land) G.reg.seeds[j*gw+i]={id:j*gw+i, x, z};
   }
 }
 function regionAt(x,z){
-  const g=G.reg; if(!g) return -1; const gi=Math.floor((x+G.NX/2)/g.S), gj=Math.floor((z+G.NZ/2)/g.S);
+  const g=G.reg; if(!g) return -1; const gi=Math.floor((x+G.NX/2)/g.S), gj=Math.floor((z+G.NZ/2)/(g.SZ||g.S));
   let best=-1, bd=1e18;
   for(let j=gj-2;j<=gj+2;j++) for(let i=gi-2;i<=gi+2;i++){ if(i<0||j<0||i>=g.gw||j>=g.gh) continue; const s=g.seeds[j*g.gw+i]; if(!s) continue; const d=(s.x-x)**2+(s.z-z)**2; if(d<bd){ bd=d; best=s.id; } }
   return best;
