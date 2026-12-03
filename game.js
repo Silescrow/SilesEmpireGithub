@@ -6214,8 +6214,8 @@ function tapAt(sx,sy){
   const now = performance.now();
   if(hit && hit.u){
     if(hit.u.owner===0){
-      if(now-lastTap.t<350 && lastTap.u===hit.u){ // Doppeltipp: alle sichtbaren eigenen Arbeiter
-        select(G.units.filter(u=>u.owner===0 && (()=>{const s=toScreen(u.x,getH(u.x,u.z),u.z); return s.ok&&s.x>0&&s.y>0&&s.x<G.W&&s.y<G.H;})()), null);
+      if(now-lastTap.t<350 && lastTap.u===hit.u){ // V3.68: Doppeltipp = alle sichtbaren eigenen der GLEICHEN Sorte (z. B. nur Bogenschützen) – wie Doppelklick am PC
+        const kk=kindKey(hit.u); select(G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && kindKey(u)===kk && (()=>{const s=toScreen(u.x,getH(u.x,u.z),u.z); return s.ok&&s.x>0&&s.y>0&&s.x<G.W&&s.y<G.H;})()), null); if(G.sel.length>1) EE.toast(G.sel.length+' '+kindName(kk)+' ausgewählt');
       } else select([hit.u], null);
       lastTap={t:now,u:hit.u}; EE.click(); return;
     }
