@@ -885,7 +885,7 @@ function attachWeapon(g, kind){
   if(g.club) g.club.visible=false;
 }
 // Bogen: auf dem Rücken getragen, nur beim Schießen senkrecht in der linken Hand
-const BOW_T = {back:{p:[0,.95,-.2], r:[0,0,.55]}, hand:{r:[Math.PI/2,-Math.PI/2,0]}};
+const BOW_T = {back:{p:[0,.95,-.2], r:[0,0,.55]}, hand:{r:[Math.PI/2,Math.PI/2,0]}};
 function setBowSlot(g, inHand){
   const w=g.weapon; if(!w || g.bowInHand===inHand) return; g.bowInHand=inHand;
   if(w.parent) w.parent.remove(w);
