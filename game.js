@@ -2050,6 +2050,11 @@ function showOffer(i, st){
 function initRenderer(){
   const c = $('#gc');
   const r = new T.WebGLRenderer({canvas:c, antialias:G.gfx>=1, powerPreference:'high-performance'});
+  /* V3.24: Handy nimmt dem Spiel manchmal die Grafik weg (WebGL-Kontext verloren → schwarzes Bild, Knöpfe bleiben).
+     Dann sofort speichern und das Spiel automatisch neu laden und fortsetzen. */
+  c.addEventListener('webglcontextlost', e=>{ e.preventDefault(); if(G.ctxLost) return; G.ctxLost=true;
+    try{ saveGame(); }catch(err){} try{ sessionStorage.setItem('ee_autoload','1'); }catch(err){}
+    try{ EE.toast('Grafik wird neu geladen …'); }catch(err){} setTimeout(()=>location.reload(), 900); }, false);
   r.setPixelRatio(gfxPR(G.gfx));
   r.shadowMap.enabled = G.gfx>=1;
   r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
