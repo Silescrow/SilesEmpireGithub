@@ -5620,7 +5620,7 @@ function dynResOld(fps){
   G.dynScale=sc; applyRes();
   if(sc<.75 && G.renderer.shadowMap.enabled && G.gfx<2){ G.renderer.shadowMap.enabled=false; G.noShadowDyn=true; G.scene.traverse(o=>{ if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); }); }
 }
-function fpsTick(now){ fpsN++; if(now-fpsT>=500){ dynRes(fpsN*1000/Math.max(1,now-fpsT)); const el=document.getElementById('fps'); if(el){ const on=!!(EE.S.fps|0); el.classList.toggle('hidden',!on); if(on){ const fv=Math.round(fpsN*1000/(now-fpsT)); G.fpsTxt=fv+' FPS'+(fv<25&&G.renderer?' · Logik '+Math.round(G.msU||0)+' ms · Bild '+Math.round(G.msR||0)+' ms · '+G.renderer.info.render.calls+' Teile · '+Math.round(G.renderer.info.render.triangles/1000)+'k Dreiecke · '+G.units.length+' Figuren':'');   /* V3.30: bei Ruckeln zeigt die Anzeige, woran es liegt */ el.textContent=G.fpsTxt;
+function fpsTick(now){ fpsN++; if(now-fpsT>=500){ dynRes(fpsN*1000/Math.max(1,now-fpsT)); const el=document.getElementById('fps'); if(el){ const on=!!(EE.S.fps|0); el.classList.toggle('hidden',!on); if(on){ const fv=Math.round(fpsN*1000/(now-fpsT)); G.fpsTxt=fv+' FPS';   /* V3.32: nur die Zahl */ el.textContent=G.fpsTxt;
       const P=document.getElementById('panel'), pr=P&&!P.classList.contains('hidden')&&P.offsetParent?P.getBoundingClientRect():null; /* V3.31: oben rechts unter den Knöpfen statt unten rechts */ } } fpsN=0; fpsT=now; } }
 function camResetStep(dt){
   const S=G.camS, n=$('#needle');
