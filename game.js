@@ -1239,10 +1239,18 @@ function surrenderTick(){ if(G.over) return;
     const prod=G.builds.some(b=>b.owner===i && (b.kind==='tc'||b.kind==='barracks') && !b.dead), mil=G.units.some(u=>u.owner===i && !u.dead && isSoldier(u));
     /* V3.35: wie Empire Earth 2, nur ohne Suchen nach dem letzten Krieger: Sind ALLE Stadtzentren und Kriegerhütten eines Volkes
        (in allen seinen Ländern) zerstört, ist es sofort erobert – übrige Bauern und Krieger zählen nicht. Eine Baustelle zählt mit. */
-    if(prod){ p.hadProd=true;
+    if(prod){ p.hadProd=true; p.lastStand=false;
       if(i===0){ const n=G.builds.filter(b=>b.owner===0 && (b.kind==='tc'||b.kind==='barracks') && !b.dead).length;
         p.maxProd=Math.max(p.maxProd||0,n); if(n===1 && p.maxProd>1 && !p.lastWarn){ p.lastWarn=true; EE.toast('⚠️ Nur noch ein Stadtzentrum bzw. eine Kriegerhütte – fällt es, ist dein Volk besiegt'); } else if(n>1) p.lastWarn=false; }
       continue; }
+    /* V3.36: genau wie Empire Earth 2 – solange noch Krieger leben, ist das Volk nicht besiegt. Damit man sie findet, blinken sie rot auf der kleinen Karte. */
+    if(mil && p.hadProd){ const n=G.units.filter(u=>u.owner===i && !u.dead && isSoldier(u)).length;
+      if(!p.lastStand){ p.lastStand=true; p.lsN=n;
+        if(i===0) EE.toast('⚠️ Kein Stadtzentrum und keine Kriegerhütte mehr – nur noch deine Krieger halten dein Volk am Leben. Lass Bauern schnell neu bauen!');
+        else if(hostile(0,i)) EE.toast('⚔ '+CN(G.players[i])+' '+cv(G.players[i],'hat','haben')+' kein Stadtzentrum mehr – noch '+n+' Krieger übrig (blinken rot auf der Karte)'); }
+      else if(i>0 && hostile(0,i) && n<p.lsN && n<=3){ p.lsN=n; EE.toast('⚔ '+CN(G.players[i])+': noch '+n+' Krieger übrig'); }
+      continue; }
+    p.lastStand=false;
     if(p.hadProd){ surrender(i,'conq'); if(i===0) return; } }
   // Die KI kapituliert, wenn es aussichtslos ist: keine Krieger, keine Kriegerhütte, ihr Stadtzentrum stark beschädigt und Feinde davor
   for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(!p || p.out) continue;
@@ -1256,7 +1264,8 @@ function checkEnd(){
   // V2.33: Ein Volk ist erst besiegt, wenn sein Hauptgebäude UND alle Nebengebäude zerstört sind (Straßen und Mauern zählen nicht).
   // Das Spiel endet erst, wenn nur noch du und deine Verbündeten übrig sind – alle anderen Völker müssen vernichtet sein.
   if(G.over) return;
-  const has = i => G.builds.some(b=>b.owner===i && !b.dead && !isWallPart(b) && b.kind!=='road' && b.kind!=='torch' && b.kind!=='wall' && b.kind!=='gate' && (b.built>=1 || b.kind==='tc'));   // V3.29: Fackeln zählen auch nicht
+  const has = i => G.builds.some(b=>b.owner===i && !b.dead && !isWallPart(b) && b.kind!=='road' && b.kind!=='torch' && b.kind!=='wall' && b.kind!=='gate' && (b.built>=1 || b.kind==='tc'))
+    || G.units.some(u=>u.owner===i && !u.dead && isSoldier(u));   // V3.36: wie EE2 – solange Krieger leben, ist ein Volk nicht besiegt · V3.29: Fackeln zählen auch nicht
   const fall = i => { for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true);   // übrige Leute eines besiegten Volkes geben auf
     for(const b of G.builds.slice()) if(b.owner===i && !b.dead){ b.quietRemove=true; destroyBuilding(b); } };   // V3.11: übrige Straßen und Mauern verschwinden auch
   if(!has(0)){ G.over=true; fall(0); try{localStorage.removeItem(SAVE_KEY)}catch(e){} setTimeout(()=>{ EE.toast('Niederlage – alle deine Gebäude sind zerstört'); EE.sfx('error'); }, 400); return; }
@@ -5921,6 +5930,8 @@ function drawMinimap(){
   for(const u of G.units){ if(u.dead || u.inside) continue; const own=u.owner===0, d=own?3:2.4, X=px(u.x), Z=pz(u.z);
     if(own){ x.fillStyle='#000'; x.fillRect(X-d/2-.7,Z-d/2-.7,d+1.4,d+1.4); }
     x.fillStyle = sel.has(u) ? '#ffffff' : '#'+COLORS[u.owner].toString(16).padStart(6,'0'); x.fillRect(X-d/2,Z-d/2,d,d); }
+  if((performance.now()/350|0)%2){ x.strokeStyle='#ff2a2a'; x.lineWidth=2;   // V3.36: letzte Krieger eines Volkes ohne Stadtzentrum blinken rot
+    for(const u of G.units){ if(u.dead || u.owner===0 || !G.players[u.owner] || !G.players[u.owner].lastStand || !isSoldier(u)) continue; x.beginPath(); x.arc(px(u.x),pz(u.z),5,0,6.29); x.stroke(); } }
   drawWar(x, px, pz, s, false, null);
   drawTrips(x, px, pz, 1);   // V2.66: Lieferungen und Handel sichtbar
   const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>groundAtNDC(a,b)).filter(Boolean);
