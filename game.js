@@ -2558,10 +2558,11 @@ function genWorld(){
       let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const q of P){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); z0=Math.min(z0,q[1]); z1=Math.max(z1,q[1]); }
       let an=0,ax=0,az=0,ln=0; const st=Math.max(2,S/30); for(let z=z0;z<=z1;z+=st) for(let x=x0;x<=x1;x+=st){ if(regionAt(x,z)!==id) continue; an++; ax+=x; az+=z; if(rawLand(x,z)>=.62) ln++; }
       if(!an || ln<an*.35) return null; ax/=an; az/=an;
-      for(let r=0;r<=S*.5;r+=1.5){ const m=Math.max(1,Math.round(r*2.5)); for(let k=0;k<m;k++){ const a=k/m*Math.PI*2, x=ax+Math.cos(a)*r, z=az+Math.sin(a)*r;
-        if(regionAt(x,z)!==id || rawLand(x,z)<.7 || landFrac(x,z,8)<.75) continue; return {x,z}; } }
+      // V3.64: nur Gebiete, deren Mitte selbst bebaubar ist – das Stadtzentrum steht IMMER genau mittig (sonst nächstes Gebiet nehmen)
+      for(let r=0;r<=2;r+=1){ const m=Math.max(1,Math.round(r*2.5)); for(let k=0;k<m;k++){ const a=k/m*Math.PI*2, x=ax+Math.cos(a)*r, z=az+Math.sin(a)*r;
+        if(regionAt(x,z)!==id || rawLand(x,z)<.7 || landFrac(x,z,8)<.75) continue; return {x:ax,z:az}; } }
       return null; };
-    for(const b of G.bases){ const c=G.reg.seeds.filter(Boolean).map(sd=>[sd,(sd.x-b.x)**2+(sd.z-b.z)**2]).sort((p,q)=>p[1]-q[1]).slice(0,60);
+    for(const b of G.bases){ const c=G.reg.seeds.filter(Boolean).map(sd=>[sd,(sd.x-b.x)**2+(sd.z-b.z)**2]).sort((p,q)=>p[1]-q[1]).slice(0,120);
       for(const [sd] of c){ if(taken.has(sd.id)) continue; const m=regCenter(sd.id); if(!m) continue; taken.add(sd.id); b.x=Math.round(m.x); b.z=Math.round(m.z); break; } } }
   const saveB = G.bases; G.bases = [];
   saveB.forEach(b=>{ b.h = Math.max(WATER_Y+.7, rawH(b.x,b.z)); });
