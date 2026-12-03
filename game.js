@@ -4827,17 +4827,17 @@ const depositAt = (x,z,type,rad=2.6) => G.res.find(r=>r.alive && r.type===type &
    V2.66 ZUFRIEDENHEIT & KÖNIG (wie Anno): Bedürfnisse je Epoche, Steuern, Bittschriften des Volkes
    Zufrieden: schneller + mehr Kinder · unzufrieden: langsamer · wütend: Streik
    ============================================================ */
-const TAX_LV = ['keine','niedrig','normal','hoch'], TAX_HAPPY=[20,10,0,-20], TAX_RATE=[0,.1,.2,.35];
+const TAX_LV = ['keine','niedrig','normal','hoch'], TAX_HAPPY=[12,6,0,-30], TAX_RATE=[0,.1,.2,.35];
 const TAX_ERA = e => [.5,1,1.6,1.6,2.2,2.2,2.6,2.6,3,3][Math.min(9,e|0)];   // Steinzeit wenig, später viel
 const adultsOf = o => G.units.filter(u=>u.owner===o && !u.dead && u.kind!=='kid' && u.kind!=='ox').length;
 const soldiersOf = o => G.units.filter(u=>u.owner===o && !u.dead && isSoldier(u)).length;
 // Bedürfnisse: v = 0 … 1 (erfüllt). era = ab welcher Epoche. Spätere Epochen sind schon vorbereitet.
 const NEEDS = [
-  {k:'food',  era:0, n:'Nahrung',    ic:'res_nahrung', w:20, v:o=>{ const p=G.players[o], a=Math.max(1,adultsOf(o)); return p.res.food>=a*4?1 : p.res.food>=a*1.5?.5 : 0; },
+  {k:'food',  era:0, n:'Nahrung',    ic:'res_nahrung', w:30, v:o=>{ const p=G.players[o], a=Math.max(1,adultsOf(o)); return p.res.food>=a?1 : p.res.food>0?.66 : 0; },   // Hungersnot erst, wenn die Vorräte leer sind
    ask:'Majestät, wir hungern! Wir brauchen mehr Nahrung.', hint:'Jäger, Fischer oder Beeren sammeln'},
-  {k:'home',  era:0, n:'Wohnraum',   ic:'bd_wohnen', w:10, v:o=>{ const hl=G.units.filter(u=>u.owner===o&&!u.dead&&u.homeless).length, a=Math.max(1,adultsOf(o)); return hl<=Math.max(2,a*.1)?1 : hl<=a*.25?.5 : 0; },
+  {k:'home',  era:0, n:'Wohnraum',   ic:'bd_wohnen', w:6, v:o=>{ const hl=G.units.filter(u=>u.owner===o&&!u.dead&&u.homeless).length, a=Math.max(1,adultsOf(o)); return hl<=Math.max(2,a*.1)?1 : hl<=a*.25?.5 : 0; },
    ask:'Majestät, nicht alle haben ein Dach über dem Kopf!', hint:'Mehr Hütten bauen'},
-  {k:'safe',  era:0, n:'Sicherheit', ic:'bd_sicherheit', w:8, v:o=>{ const a=Math.max(1,adultsOf(o)), s=soldiersOf(o)+G.builds.filter(b=>b.owner===o&&!b.dead&&b.built>=1&&(b.kind==='tower'))*0+G.builds.filter(b=>b.owner===o&&!b.dead&&b.built>=1&&b.kind==='tower').length*4; return s*15>=a?1 : s*30>=a?.5 : 0; },
+  {k:'safe',  era:0, n:'Sicherheit', ic:'bd_sicherheit', w:4, v:o=>{ const a=Math.max(1,adultsOf(o)), s=soldiersOf(o)+G.builds.filter(b=>b.owner===o&&!b.dead&&b.built>=1&&(b.kind==='tower'))*0+G.builds.filter(b=>b.owner===o&&!b.dead&&b.built>=1&&b.kind==='tower').length*4; return s*15>=a?1 : s*30>=a?.5 : 0; },
    ask:'Majestät, wir fühlen uns nicht sicher! Wir brauchen Krieger.', hint:'Krieger ausbilden oder Wachtürme bauen'},
   {k:'bread', era:1, n:'Brot',       ic:'ic_brot', w:12, v:()=>null},
   {k:'temple',era:1, n:'Tempel',     ic:'bd_tempel', w:10, v:()=>null},
@@ -4851,8 +4851,8 @@ const happyFace = h => h==null||h>=70 ? (h==null?'zf_ok':'zf_sehr') : h>=45 ? 'z
 const happyTxt  = h => h>=70?'begeistert':h>=45?'zufrieden':h>=22?'unzufrieden':'wütend – Streik!';
 const happyMul = o => { const p=G&&G.players&&G.players[o]; if(!p||p.happy==null) return 1; const h=p.happy; return h>=70?1.1 : h>=45?1 : h>=22?.88 : .35; };
 const birthK  = o => { const p=G.players[o]; const h=p&&p.happy!=null?p.happy:55; return h>=70?1.4 : h>=45?1 : h>=22?.6 : .3; };
-// V3.38: Balance wie EE2 – Grundlaune 56 (froh), die Steuern zählen am meisten; fehlende Bedürfnisse ziehen ab (w = Abzug, wenn ganz unerfüllt)
-function happyTarget(o){ const p=G.players[o]; let t=56;
+// V3.38: Balance wie EE2 – Grundlaune 62 (froh); unzufrieden nur bei zu hohen Steuern oder Hungersnot (realistisch), Wohnraum und Sicherheit nur kleine Abzüge; fehlende Bedürfnisse ziehen ab (w = Abzug, wenn ganz unerfüllt)
+function happyTarget(o){ const p=G.players[o]; let t=62;
   for(const N of needsNow()){ const v=N.v(o); if(v==null) continue; t-=N.w*(1-v); }
   t += TAX_HAPPY[p.tax==null?1:p.tax];
   if(p.joy && G.t<p.joy.t) t+=p.joy.v;
