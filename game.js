@@ -356,12 +356,10 @@ function buildUI(){
   <div id="offer" class="hidden"></div>
   <div id="dip" class="hidden"><div class="dcard"><div class="dhead"><button class="dtab" data-t="rel"><span>🤝</span>Beziehungen</button><button class="dtab" data-t="trade"><span>⚖️</span>Handel</button><button class="dtab" data-t="trib"><span>🎁</span>Schenken</button><button class="dtab" data-t="war"><span>⚔️</span>Krieg</button><button class="dx winx" id="dClose" aria-label="Schließen">✕</button></div><div id="dipBody"></div></div></div>
   <div id="rotate"><div>Bitte das Handy quer halten</div></div>
-  <div id="pause" class="hidden"><div class="pcard"><button class="winx" id="pX" aria-label="Schließen">✕</button><h2>Pause</h2>
-    <button class="btn main small" id="pWeiter">Weiter</button>
+  <div id="pause" class="hidden"><div class="pcard"><button class="winx" id="pX" aria-label="Schließen">✕</button><h2>Menü</h2>
     <button class="btn small" id="pSet">Einstellungen</button>
-    <button class="btn small hidden" id="pKap">Kapitulieren</button>
-    <button class="btn small" id="pNeu">Neu starten</button>
-    <button class="btn small" id="pMenu">Zum Hauptmenü</button></div></div>`;
+    <button class="btn small" id="pMenu">Zum Hauptmenü</button>
+    <span class="hidden"><button id="pWeiter"></button><button id="pKap"></button><button id="pNeu"></button></span></div></div>`;
   $('#bSOS').onclick = () => sosOpen();
   $('#bTech').onclick = () => { EE.click(); const tc=G.players[0].tc; let e=null, bd=1e9; for(const b of G.builds) if(b.owner===0 && b.kind==='elder' && !b.dead){ const d=tc?Math.hypot(b.x-tc.x,b.z-tc.z):0; if(d<bd){ bd=d; e=b; } }
     if(!e){ EE.toast('📜 Forschung gibt es in der Ältestenhütte – bau zuerst eine (Bauern → Bauen)'); return; }
