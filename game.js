@@ -399,7 +399,7 @@ function buildUI(){
   $('#pGate').onclick = ()=>{ if(G.place&&G.place.kind==='wall'){ G.place.gate=!G.place.gate; $('#pGate').classList.toggle('on',G.place.gate); EE.click(); } };
   $('#pNo').onclick = cancelPlace;
   $('#pFree').onclick = ()=>{ EE.S.roadFree = EE.S.roadFree ? 0 : 1; EE.save(); const f=!!EE.S.roadFree; $('#pFree').textContent=f?'Freihand':'Gerade'; $('#pFree').classList.toggle('on',f); EE.click();
-    EE.toast(f?'Freihand: Weg wie mit dem Stift malen':'Gerade: ziehen = gerade Linie – Strecke antippen und zur Seite ziehen = Kurve'); const pl=G.place; if(pl&&pl.line&&f){ pl.trail=null; pl.tapped=false; pl.bx=pl.ax; pl.bz=pl.az; updateWallGhost(); } };
+    const pl=G.place; EE.toast(pl&&!pl.line ? (f?'Freihand: Reihe wie mit dem Stift malen':'Gerade: Linie ziehen = Reihe') : (f?'Freihand: wie mit dem Stift malen':'Gerade: ziehen = gerade Linie – Strecke antippen und zur Seite ziehen = Kurve')); if(pl&&!pl.line){ rowClear(pl); updateGhost(); } if(pl&&pl.line&&f){ pl.trail=null; pl.tapped=false; pl.bx=pl.ax; pl.bz=pl.az; updateWallGhost(); } };
   $('#pMulti').onclick = ()=>{ G.multiB=!G.multiB; $('#pMulti').classList.toggle('on',!!G.multiB); EE.click(); EE.toast(G.multiB?'Mehrere bauen: nach ✓ gleich das nächste setzen – ✕ beendet':'Nur ein Gebäude'); };   /* V3.15 */
   $('#pUndo').onclick = undoPlace;
   $('#dClose').onclick = closeDip;
@@ -6156,12 +6156,16 @@ function pMove(e){
   if(gesture.type==='rpan'){ panBy(p.x-px, p.y-py); return; }
   if(gesture.type==='tap' && Math.hypot(p.x-p.sx,p.y-p.sy)>10){
     clearTimeout(longT);
-    const free = G.place && G.place.kind==='road' && !!EE.S.roadFree;
+    const free = G.place && G.place.kind!=='tc' && !!EE.S.roadFree;
     if(G.place && G.place.line && !free && G.place.tapped && (gesture=bendStart(p.sx,p.sy))){}   /* V3.72: Strecke antippen und zur Seite ziehen = Kurve */
     else if(G.place && G.place.line){ const g0=groundAt(p.sx,p.sy); if(g0){ G.place.ax=g0.x; G.place.az=g0.z; } G.place.trail = free && g0 ? [[g0.x,g0.z]] : null; G.place.tapped = false; gesture={type:'wall'};   /* V3.71: Ziehen = gerade Linie; Kurven durch Antippen weiterer Punkte */ }
+    else if(G.place && G.place.kind!=='tc' && G.place.kind!=='torch'){ const pl=G.place, g0=groundAt(p.sx,p.sy), sz=BUILD[pl.kind].size||3;   /* V3.76: neben dem Geisterhaus ziehen = Reihe bauen */
+      if(g0 && Math.hypot(g0.x-pl.x,g0.z-pl.z)>sz*.9){ rowClear(pl); pl.row={pts:[[g0.x,g0.z]], free:!!EE.S.roadFree}; gesture={type:'row'}; }
+      else { rowClear(pl); gesture={type:'ghost'}; } }
     else gesture = G.place ? {type:'ghost'} : {type:'box', x0:p.sx, y0:p.sy};
   }
   if(gesture.type==='pan'){ panBy(p.x-px, p.y-py); }
+  else if(gesture.type==='row'){ const g=groundAt(p.x,p.y), pl=G.place; if(g && pl && pl.row){ const P=pl.row.pts; if(pl.row.free){ const l=P[P.length-1]; if(Math.hypot(g.x-l[0],g.z-l[1])>1) P.push([g.x,g.z]); } else P[1]=[g.x,g.z]; rowUpdate(pl); } }
   else if(gesture.type==='ghost'){ const g=groundAt(p.x,p.y); if(g){ G.place.x=g.x; G.place.z=g.z; } }
   else if(gesture.type==='bend'){ const g=groundAt(p.x,p.y), pl=G.place; if(g && pl){ if(gesture.i==='end'){ pl.bx=g.x; pl.bz=g.z; if(pl.trail) pl.trail[pl.trail.length-1]=[g.x,g.z]; } else pl.trail[gesture.i]=[g.x,g.z]; updateWallGhost(); } }
   else if(gesture.type==='wall'){ const g=groundAt(p.x,p.y); if(g){ G.place.bx=g.x; G.place.bz=g.z; const T0=G.place.trail; if(T0){ const l=T0[T0.length-1]; if(Math.hypot(g.x-l[0],g.z-l[1])>1.2) T0.push([g.x,g.z]); } updateWallGhost(); } }   // Freihand: Spur mitmalen
@@ -6182,7 +6186,7 @@ function pUp(e){
   if(!p || !gesture) return;
   if(gesture.type==='look'){ if(P.size===0) gesture=null; return; }
   if(gesture.mouse){ if(gesture.type==='tap') pcSelectAt(p.x,p.y,gesture.add); else if(gesture.type==='rclick') pcCommandAt(p.x,p.y); else if(gesture.type==='box'){ boxSelect(gesture.x0,gesture.y0,p.x,p.y); hideBox(); } else if(gesture.type==='ghost'||gesture.type==='wall'){} gesture=null; return; }
-  if((gesture.type==='wall'||gesture.type==='bend') && G.place && G.place.line && !(G.place.kind==='road' && EE.S.roadFree)){ G.place.tapped=true; undoVis(); }   // nach dem Ziehen: jeder Tipp setzt einen Knick-/Kurvenpunkt dazu
+  if((gesture.type==='wall'||gesture.type==='bend') && G.place && G.place.line && !EE.S.roadFree){ G.place.tapped=true; undoVis(); }   // nach dem Ziehen: jeder Tipp setzt einen Knick-/Kurvenpunkt dazu
   if(gesture.type==='tap' && P.size===0) tapAt(p.x,p.y);
   else if(gesture.type==='box' && P.size===0){ boxSelect(gesture.x0,gesture.y0,p.x,p.y); hideBox(); }
   if(P.size===0) gesture=null;
@@ -6216,7 +6220,8 @@ function pickAt(sx,sy){
   return best;
 }
 function tapAt(sx,sy){
-  if(G.place){ const g=groundAt(sx,sy); if(g){ if(G.place.line){ const pl=G.place; if(pl.tapped){ (pl.trail||(pl.trail=[[pl.ax,pl.az],[pl.bx,pl.bz]])).push([g.x,g.z]); } pl.tapped=true; pl.bx=g.x; pl.bz=g.z; updateWallGhost(); } else { G.place.x=g.x; G.place.z=g.z; } } return; }
+  if(G.place){ const g=groundAt(sx,sy); if(g){ if(G.place.line){ const pl=G.place; let gx=g.x, gz=g.z; if(pl.tapped && pl.kind==='wall' && pl.trail && pl.trail.length>=3 && Math.hypot(gx-pl.ax,gz-pl.az)<Math.max(2.5,G.camS.dist*.05)){ gx=pl.ax; gz=pl.az; EE.toast('Mauerring geschlossen – ✓ zum Bauen'); }   // V3.76: Mauerzug zum Ring schließen
+      if(pl.tapped){ (pl.trail||(pl.trail=[[pl.ax,pl.az],[pl.bx,pl.bz]])).push([gx,gz]); } pl.tapped=true; pl.bx=gx; pl.bz=gz; updateWallGhost(); } else { rowClear(G.place); G.place.x=g.x; G.place.z=g.z; } } return; }
   const hit = pickAt(sx,sy);
   const mine = G.sel.filter(u=>u.owner===0);
   const now = performance.now();
@@ -6430,7 +6435,7 @@ function startWall(kind){
   const g = groundAtNDC(0,-.1) || {x:G.camS.x, z:G.camS.z};
   G.place = {kind, line:true, ax:g.x, az:g.z, bx:g.x+4, bz:g.z, gate:false, ghosts:[], cells:[], ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll};
   $('#pTxt').textContent='Mit dem Finger eine Linie ziehen';
-  $('#pGate').classList.toggle('hidden', kind!=='wall'); $('#pGate').classList.remove('on'); $('#pMulti').classList.add('hidden'); { const f=!!EE.S.roadFree; $('#pFree').classList.toggle('hidden', kind!=='road'); $('#pFree').textContent=f?'Freihand':'Gerade'; $('#pFree').classList.toggle('on',f); }
+  $('#pGate').classList.toggle('hidden', kind!=='wall'); $('#pGate').classList.remove('on'); $('#pMulti').classList.add('hidden'); { const f=!!EE.S.roadFree; $('#pFree').classList.toggle('hidden', kind!=='road' && kind!=='wall'); $('#pFree').textContent=f?'Freihand':'Gerade'; $('#pFree').classList.toggle('on',f); }
   $('#placebar').classList.remove('hidden');
   drawPanel(); updateWallGhost();
 }
@@ -6458,9 +6463,9 @@ function roadEndSnap(x,z){
   const r=best.size*.5+(best.kind==='tc'?2.2:.6);
   return [best.x, best.z+r];
 }
-function roadCurveGhost(pl, pts, road=true, own=new Set()){
-  // Chaikin-Glättung (zweimal), Ecken werden zu Kurven
-  for(let it=0; it<2 && pts.length>2; it++){ const o=[pts[0]]; for(let i=0;i<pts.length-1;i++){ const [x0,z0]=pts[i],[x1,z1]=pts[i+1]; o.push([x0*.75+x1*.25,z0*.75+z1*.25],[x0*.25+x1*.75,z0*.25+z1*.75]); } o.push(pts[pts.length-1]); pts=o; }
+function roadCurveGhost(pl, pts, road=true, own=new Set(), smooth=true){
+  // Chaikin-Glättung (zweimal), Ecken werden zu Kurven – Mauern im Gerade-Modus behalten scharfe Ecken
+  for(let it=0; it<2 && smooth && pts.length>2; it++){ const o=[pts[0]]; for(let i=0;i<pts.length-1;i++){ const [x0,z0]=pts[i],[x1,z1]=pts[i+1]; o.push([x0*.75+x1*.25,z0*.75+z1*.25],[x0*.25+x1*.75,z0*.25+z1*.75]); } o.push(pts[pts.length-1]); pts=o; }
   // gleichmäßig abtasten
   const out=[]; let acc=0; const step=1.15; let total=0;
   for(let i=1;i<pts.length;i++) total+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
@@ -6505,7 +6510,7 @@ function updateWallGhost(){
   pl.snapA=!!sa; pl.snapB=!!(sb&&sb!==sa);
   if(road){ const R=roadEndSnap(BX,BZ); if(R && !pl.snapB){ BX=R[0]; BZ=R[1]; } const R0=roadEndSnap(AX,AZ); if(R0 && !pl.snapA){ AX=R0[0]; AZ=R0[1]; } }
   // Kurven: beim Ziehen gemalte Spur bzw. angetippte Punkte → weiche Kurve, alle 1,15 m ein Wegstück
-  if(pl.trail && pl.trail.length>=2){ return roadCurveGhost(pl, [[AX,AZ], ...pl.trail.slice(1,-1), [BX,BZ]], road, own); }
+  if(pl.trail && pl.trail.length>=2){ return roadCurveGhost(pl, [[AX,AZ], ...pl.trail.slice(1,-1), [BX,BZ]], road, own, road || !!EE.S.roadFree); }
   const dx=BX-AX, dz=BZ-AZ, L=Math.min(Math.hypot(dx,dz), 150);
   if(L<.3){ pl.cells=[]; pl.ok=false; pl.cost=0; setCost({wood:0}); $('#pTxt').textContent = road ? 'Gerade ziehen – für eine Kurve die Strecke antippen und zur Seite ziehen' : 'Mit dem Finger eine Linie ziehen'; $('#pOk').classList.add('dim'); undoVis(); return; }
   const n = Math.max(1, Math.round(L/1.15)), seg = Math.max(.6, L/n);
@@ -7058,7 +7063,7 @@ function startPlace(kind){
   const pad = new T.Mesh(new T.PlaneGeometry(BUILD[kind].size,BUILD[kind].size), new T.MeshBasicMaterial({color:0x44ff66, transparent:true, opacity:.4, depthWrite:false}));
   pad.rotation.x=-Math.PI/2; G.scene.add(ghost); G.scene.add(pad);
   const g = groundAtNDC(0,-.1) || {x:G.camS.x, z:G.camS.z};
-  G.place = {kind, ghost, pad, x:g.x, z:g.z, ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll, sel0:G.sel.filter(u=>u.owner===0), nB:0}; $('#pUndo').classList.add('hidden'); $('#pFree').classList.add('hidden'); $('#pMulti').classList.toggle('hidden', kind==='tc'); G.multiB=false; $('#pMulti').classList.remove('on'); $('#pMulti').textContent = kind==='house' ? 'Mehrere Hütten bauen' : 'Mehrere bauen';   /* V3.16: „Mehrere“ ist bei jedem neuen Bauen wieder aus */
+  G.place = {kind, ghost, pad, x:g.x, z:g.z, ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll, sel0:G.sel.filter(u=>u.owner===0), nB:0}; $('#pUndo').classList.add('hidden'); $('#pFree').classList.toggle('hidden', kind==='tc'||kind==='torch'); { const f=!!EE.S.roadFree; $('#pFree').textContent=f?'Freihand':'Gerade'; $('#pFree').classList.toggle('on',f); } $('#pMulti').classList.add('hidden');   /* V3.76: statt „Mehrere bauen“ jetzt Reihe ziehen */ G.multiB=false; $('#pMulti').classList.remove('on'); $('#pMulti').textContent = kind==='house' ? 'Mehrere Hütten bauen' : 'Mehrere bauen';   /* V3.16: „Mehrere“ ist bei jedem neuen Bauen wieder aus */
   $('#placebar').classList.remove('hidden');
   drawPanel();
 }
@@ -7072,6 +7077,7 @@ function snapToRoad(pl){
   pl.x=best.x+Math.cos(a)*along+nx*side*off; pl.z=best.z+Math.sin(a)*along+nz*side*off; pl.snapRoad=true;
 }
 function updateGhost(){
+  if(G.place && G.place.row) return;   // Reihe: eigene Anzeige
   const pl=G.place; pl.snapRoad=false; if(pl.kind!=='tc' && !pl.line) snapToRoad(pl);
   const fp=footprint(pl.kind,pl.x,pl.z);
   const y = getH(fp.cx,fp.cz);
@@ -7086,8 +7092,33 @@ function updateGhost(){
   pl.pad.material.color.setHex(!pl.ok||!pay?0xff4444:slow?0xffcc33:0x44ff66);
   $('#pOk').classList.toggle('dim', !pl.ok || !pay); $('#pOk').disabled = false;
 }
+// V3.76: Häuser in einer Reihe – gerade gezogen oder frei gemalt, gleicher Abstand, nur freie Plätze
+function rowClear(pl){ if(!pl) return; if(pl.rowGh) for(const g of pl.rowGh) G.scene.remove(g); pl.rowGh=null; pl.rowPos=null; pl.row=null; if(pl.ghost) pl.ghost.visible=true; if(pl.pad) pl.pad.visible=true; }
+function rowUpdate(pl){
+  if(pl.rowGh) for(const g of pl.rowGh) G.scene.remove(g); pl.rowGh=[]; pl.rowPos=[];
+  const P=pl.row.pts; if(P.length<2) return; const sz=BUILD[pl.kind].size||3, step=sz+1.2;
+  let total=0; for(let i=1;i<P.length;i++) total+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
+  const at=d=>{ for(let k=1;k<P.length;k++){ const L=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]); if(d<=L||k===P.length-1){ const t=L>0?Math.min(1,d/L):0; return [P[k-1][0]+(P[k][0]-P[k-1][0])*t, P[k-1][1]+(P[k][1]-P[k-1][1])*t]; } d-=L; } return P[0]; };
+  const taken=[]; const n=Math.min(30, Math.floor(total/step)+1);
+  for(let k=0;k<n;k++){ const [x,z]=at(k*step); if(taken.some(q=>Math.hypot(q[0]-x,q[1]-z)<step*.9)) continue;
+    if(!validPlace(pl.kind,x,z,0) || terrCheck(0,pl.kind,x,z)) continue; taken.push([x,z]);
+    const fp=footprint(pl.kind,x,z), y=getH(fp.cx,fp.cz), gh=pl.ghost.clone(); gh.position.set(fp.cx,y,fp.cz); gh.visible=true; G.scene.add(gh); pl.rowGh.push(gh); pl.rowPos.push([x,z]); }
+  pl.ghost.visible=false; pl.pad.visible=false;
+  const c=bcost(0,pl.kind), p=G.players[0]; let afford=0; const tmp={...p.res}; while(afford<pl.rowPos.length && Object.keys(c).every(r=>(tmp[r]||0)>=c[r])){ for(const r in c) tmp[r]-=c[r]; afford++; }
+  const tot={}; for(const r in c) tot[r]=c[r]*pl.rowPos.length; setCost(tot);
+  $('#pTxt').textContent = pl.rowPos.length ? pl.rowPos.length+'× '+BUILD[pl.kind].name+(afford<pl.rowPos.length?' – Rohstoffe reichen für '+afford:' – hier bauen?') : 'Hier ist kein Platz';
+  $('#pOk').classList.toggle('dim', !afford);
+}
+function confirmRow(){ const pl=G.place, p=G.players[0], pos=pl.rowPos||[]; let n=0; const used=[];
+  for(const [x,z] of pos){ if(!canPay(p,bcost(0,pl.kind))) break; if(!validPlace(pl.kind,x,z,0)) continue;
+    const rest=pl.sel0.filter(u=>!u.dead && !used.includes(u)); let ws=nearIn(rest,x,z,2); if(!ws.length) ws=nearFree(x,z,1).filter(u=>!used.includes(u)); used.push(...ws);
+    pay(p,bcost(0,pl.kind)); const b=addBuilding(pl.kind,0,x,z,false); ws.forEach(u=>cmdBuild(u,b)); iconMarker(b,'hammer'); if(!ws.length) b.needB=true; n++; }
+  if(!n){ EE.toast(missingTxt(p,bcost(0,pl.kind))); EE.sfx('error'); return; }
+  EE.toast('🔨 '+n+'× '+BUILD[pl.kind].name+' bestellt'+(n<pos.length?' (Rohstoffe reichten nicht für alle)':'')); EE.sfx('place'); EE.vib(20);
+  rowClear(pl); endPlace(); updateHUD(); G.buildMenu=false; drawPanel(); }
 function confirmPlace(){
   if(G.place && G.place.line) return confirmWall();
+  if(G.place && G.place.rowPos && G.place.rowPos.length) return confirmRow();
   const pl=G.place, p=G.players[0];
   if(!pl.ok){ EE.toast(pl.why || 'Hier kann nicht gebaut werden'); EE.sfx('error'); return; }
   if(!canPay(p,bcost(0,pl.kind))){ EE.toast(BUILD[pl.kind].name+': '+missingTxt(p,bcost(0,pl.kind))); EE.sfx('error'); EE.vib(30); return; }
@@ -7120,6 +7151,7 @@ function endPlace(){
   const pl=G.place; if(!pl) return;
   if(pl.ghost) G.scene.remove(pl.ghost); if(pl.pad) G.scene.remove(pl.pad);
   if(pl.ghosts) for(const gh of pl.ghosts) G.scene.remove(gh);
+  if(pl.rowGh) for(const gh of pl.rowGh) G.scene.remove(gh);
   if(pl.regM){ G.scene.remove(pl.regM); pl.regM.geometry.dispose(); }
   G.place=null; G.costH=null; G.multiB=false; $('#pMulti').classList.remove('on');   /* V3.19: nach dem Bauen ist „Mehrere“ immer wieder aus */ $('#pCost').innerHTML=''; $('#placebar').classList.add('hidden'); $('#pGate').classList.add('hidden'); $('#pTxt').textContent='Gebäude mit dem Finger platzieren';
 }
@@ -7131,7 +7163,7 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{place:k=>startPlace(k), row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
 // V3.67: Ländergrenzen (Natural Earth, vereinfacht, 1/20 Grad) – nur für die Gebiete, nie als Namen auf der Karte
 const CTRY_ID=["AFG","AGO","ALB","ARE","ARG","ARM","ATF","AUS","AUT","AZE","BDI","BEL","BEN","BFA","BGD","BGR","BHS","BIH","BLR","BLZ","BMU","BOL","BRA","BRN","BTN","BWA","CAF","CAN","CHE","CHL","CHN","CIV","CMR","COD","COG","COL","CRI","CUB","NOR","CYP","CZE","DEU","DJI","DNK","DOM","DZA","ECU","EGY","ERI","ESP","EST","ETH","FIN","FJI","FLK","FRA","GAB","GBR","GEO","GHA","GIN","GMB","GNB","GNQ","GRC","GRL","GTM","GUF","GUY","HND","HRV","HTI","HUN","IDN","IND","IRL","IRN","IRQ","ISL","ISR","ITA","JAM","JOR","JPN","KAZ","KEN","KGZ","KHM","KOR","CS-KM","KWT","LAO","LBN","LBR","LBY","LKA","LSO","LTU","LUX","LVA","MAR","MDA","MDG","MEX","MKD","MLI","MLT","MMR","MNE","MNG","MOZ","MRT","MWI","MYS","NAM","NCL","NER","NGA","NIC","NLD","NOR","NPL","NZL","OMN","PAK","PAN","PER","PHL","PNG","POL","PRI","PRK","PRT","PRY","QAT","ROU","RUS","RWA","ESH","SAU","SDN","SSD","SEN","SLB","SLE","SLV","SOM","SOM","SRB","SUR","SVK","SVN","SWE","SWZ","SYR","TCD","TGO","THA","TJK","TKM","TLS","TTO","TUN","TUR","TWN","TZA","UGA","UKR","URY","USA","UZB","VEN","VNM","VUT","PSE","YEM","ZAF","ZMB","ZWE"];
