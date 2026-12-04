@@ -3650,8 +3650,7 @@ function floraMat(tex){
           vec3 au = mix(vec3(.95,.55,.12), vec3(.78,.2,.08), vHs); au = mix(au, vec3(.96,.82,.22), step(.72, vHs));
           float lum = dot(diffuseColor.rgb, vec3(.3,.59,.11));
           diffuseColor.rgb = mix(diffuseColor.rgb, au*(.45 + lum*1.4), vSea.x*(.6 + .4*vHs));
-          float ig = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
-          if(vSea.y > .03 && ig < vSea.y*(.8 + .2*vHs)) discard;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36,.30,.24), vSea.y*.55);   // V3.70: kahle Bäume werden braun statt gepunktet durchsichtig
         }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.0), vSea.z * step(.75, vMapUv.x) * .55);
       }`);
@@ -6770,14 +6769,18 @@ function initCountryRegions(){
   for(let k=0;k<N;k++){ const a=reg[k]; if(a<0) continue; const i=k%cw; const r=i<cw-1?reg[k+1]:-1, d=k+cw<N?reg[k+cw]:-1;
     if(r>=0&&r!==a){ nbs[a].add(r); nbs[r].add(a); } if(d>=0&&d!==a){ nbs[a].add(d); nbs[d].add(a); } }
   // Mitte jedes Gebiets: der Punkt mit dem meisten Bauplatz ringsum, möglichst nah am Schwerpunkt
+  // V3.70: Bauplatz = Flachland unter der Baumgrenze (kein Start auf Schneebergen)
+  const good=new Uint8Array(N); for(let k=0;k<N;k++){ if(!land[k]||reg[k]<0) continue; const x=(k%cw+.5)*cs-NX/2, z=(((k/cw)|0)+.5)*cs-NZ/2, hh=rawH(x,z)-WATER_Y; good[k]=hh>.6 && hh<snowLineAt(x,z)-10 ? 1 : 0; }
+  const gc=new Int32Array(RN); for(let k=0;k<N;k++) if(good[k]) gc[reg[k]]++;
+  for(let k=0;k<N;k++) if(land[k] && reg[k]>=0 && !gc[reg[k]]) good[k]=1;   // Gebiet ganz aus Bergen: dann eben dort
   const dist=new Int32Array(N).fill(-1); let h=0,t=0;
-  for(let k=0;k<N;k++){ if(reg[k]<0||!land[k]) continue; const i=k%cw, a=reg[k];
-    if(i===0||i===cw-1||k<cw||k>=N-cw||reg[k-1]!==a||reg[k+1]!==a||reg[k-cw]!==a||reg[k+cw]!==a||!land[k-1]||!land[k+1]||!land[k-cw]||!land[k+cw]){ dist[k]=0; Q[t++]=k; } }
-  while(h<t){ const k=Q[h++], i=k%cw; for(const n of [i>0?k-1:-1, i<cw-1?k+1:-1, k-cw, k+cw]){ if(n<0||n>=N||dist[n]>=0||!land[n]||reg[n]!==reg[k]) continue; dist[n]=dist[k]+1; Q[t++]=n; } }
+  for(let k=0;k<N;k++){ if(reg[k]<0||!good[k]) continue; const i=k%cw, a=reg[k];
+    if(i===0||i===cw-1||k<cw||k>=N-cw||reg[k-1]!==a||reg[k+1]!==a||reg[k-cw]!==a||reg[k+cw]!==a||!good[k-1]||!good[k+1]||!good[k-cw]||!good[k+cw]){ dist[k]=0; Q[t++]=k; } }
+  while(h<t){ const k=Q[h++], i=k%cw; for(const n of [i>0?k-1:-1, i<cw-1?k+1:-1, k-cw, k+cw]){ if(n<0||n>=N||dist[n]>=0||!good[n]||reg[n]!==reg[k]) continue; dist[n]=dist[k]+1; Q[t++]=n; } }
   const seeds=new Array(RN).fill(null), cx=new Float64Array(RN), cz=new Float64Array(RN), cn=new Float64Array(RN), md=new Int32Array(RN).fill(-1);
-  for(let k=0;k<N;k++){ const a=reg[k]; if(a<0||!land[k]) continue; cx[a]+=k%cw; cz[a]+=(k/cw)|0; cn[a]++; if(dist[k]>md[a]) md[a]=dist[k]; }
+  for(let k=0;k<N;k++){ const a=reg[k]; if(a<0||!good[k]) continue; cx[a]+=k%cw; cz[a]+=(k/cw)|0; cn[a]++; if(dist[k]>md[a]) md[a]=dist[k]; }
   const bd=new Float64Array(RN).fill(1e18), bk=new Int32Array(RN).fill(-1);
-  for(let k=0;k<N;k++){ const a=reg[k]; if(a<0||!land[k]||dist[k]<md[a]*.8) continue; const e=(k%cw-cx[a]/cn[a])**2+(((k/cw)|0)-cz[a]/cn[a])**2; if(e<bd[a]){ bd[a]=e; bk[a]=k; } }
+  for(let k=0;k<N;k++){ const a=reg[k]; if(a<0||!good[k]||dist[k]<md[a]*.8) continue; const e=(k%cw-cx[a]/cn[a])**2+(((k/cw)|0)-cz[a]/cn[a])**2; if(e<bd[a]){ bd[a]=e; bk[a]=k; } }
   for(let a=0;a<RN;a++){ const k=bk[a]; if(k<0) continue; seeds[a]={id:a, x:(k%cw+.5)*cs-NX/2, z:(((k/cw)|0)+.5)*cs-NZ/2}; }
   G.reg={cr:1, cs, cw, ch, id:reg, seeds, ctry:rc, off, cells, nb:nbs.map(s=>[...s]), owner:new Map(), poly:new Map(), S:Math.sqrt(A)*cs};
 }
