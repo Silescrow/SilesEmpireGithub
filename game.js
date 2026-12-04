@@ -6152,12 +6152,12 @@ function pMove(e){
   if(gesture.type==='rpan'){ panBy(p.x-px, p.y-py); return; }
   if(gesture.type==='tap' && Math.hypot(p.x-p.sx,p.y-p.sy)>10){
     clearTimeout(longT);
-    if(G.place && G.place.line){ const g0=groundAt(p.sx,p.sy); if(g0){ G.place.ax=g0.x; G.place.az=g0.z; } G.place.trail = g0 ? [[g0.x,g0.z]] : null; gesture={type:'wall'}; }
+    if(G.place && G.place.line){ const g0=groundAt(p.sx,p.sy); if(g0){ G.place.ax=g0.x; G.place.az=g0.z; } G.place.trail = null; G.place.tapped = false; gesture={type:'wall'};   /* V3.71: Ziehen = gerade Linie; Kurven durch Antippen weiterer Punkte */ }
     else gesture = G.place ? {type:'ghost'} : {type:'box', x0:p.sx, y0:p.sy};
   }
   if(gesture.type==='pan'){ panBy(p.x-px, p.y-py); }
   else if(gesture.type==='ghost'){ const g=groundAt(p.x,p.y); if(g){ G.place.x=g.x; G.place.z=g.z; } }
-  else if(gesture.type==='wall'){ const g=groundAt(p.x,p.y); if(g){ G.place.bx=g.x; G.place.bz=g.z; const T0=G.place.trail; if(T0){ const l=T0[T0.length-1]; if(Math.hypot(g.x-l[0],g.z-l[1])>1.2) T0.push([g.x,g.z]); } updateWallGhost(); } }
+  else if(gesture.type==='wall'){ const g=groundAt(p.x,p.y); if(g){ G.place.bx=g.x; G.place.bz=g.z; updateWallGhost(); } }
   else if(gesture.type==='box'){ showBox(gesture.x0,gesture.y0,p.x,p.y); }
   else if(gesture.type==='two' && P.size===2){
     const [a,b]=[...P.values()];
@@ -6175,6 +6175,7 @@ function pUp(e){
   if(!p || !gesture) return;
   if(gesture.type==='look'){ if(P.size===0) gesture=null; return; }
   if(gesture.mouse){ if(gesture.type==='tap') pcSelectAt(p.x,p.y,gesture.add); else if(gesture.type==='rclick') pcCommandAt(p.x,p.y); else if(gesture.type==='box'){ boxSelect(gesture.x0,gesture.y0,p.x,p.y); hideBox(); } else if(gesture.type==='ghost'||gesture.type==='wall'){} gesture=null; return; }
+  if(gesture.type==='wall' && G.place && G.place.line){ G.place.tapped=true; undoVis(); }   // nach dem Ziehen: jeder Tipp setzt einen Knick-/Kurvenpunkt dazu
   if(gesture.type==='tap' && P.size===0) tapAt(p.x,p.y);
   else if(gesture.type==='box' && P.size===0){ boxSelect(gesture.x0,gesture.y0,p.x,p.y); hideBox(); }
   if(P.size===0) gesture=null;
@@ -6489,7 +6490,7 @@ function updateWallGhost(){
   // Kurven: beim Ziehen gemalte Spur bzw. angetippte Punkte → weiche Kurve, alle 1,15 m ein Wegstück
   if(pl.trail && pl.trail.length>=2){ return roadCurveGhost(pl, [[AX,AZ], ...pl.trail.slice(1,-1), [BX,BZ]], road, own); }
   const dx=BX-AX, dz=BZ-AZ, L=Math.min(Math.hypot(dx,dz), 150);
-  if(L<.3){ pl.cells=[]; pl.ok=false; pl.cost=0; setCost({wood:0}); $('#pTxt').textContent = road ? 'Mit dem Finger den Weg ziehen' : 'Mit dem Finger eine Linie ziehen'; $('#pOk').classList.add('dim'); undoVis(); return; }
+  if(L<.3){ pl.cells=[]; pl.ok=false; pl.cost=0; setCost({wood:0}); $('#pTxt').textContent = road ? 'Gerade ziehen – für Kurven danach weitere Punkte antippen' : 'Mit dem Finger eine Linie ziehen'; $('#pOk').classList.add('dim'); undoVis(); return; }
   const n = Math.max(1, Math.round(L/1.15)), seg = Math.max(.6, L/n);
   const ux = L>0.01?dx/Math.hypot(dx,dz):1, uz = L>0.01?dz/Math.hypot(dx,dz):0;
   const ang = Math.atan2(uz, ux), mid = Math.floor(n/2);
