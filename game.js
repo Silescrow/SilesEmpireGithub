@@ -350,7 +350,7 @@ function buildUI(){
   <button id="bFollowOff" aria-label="Kamera zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Zurück</button>
   <button class="hb" id="bNorth" aria-label="Kameradrehung zurücksetzen"><img class="ic" src="ui/ic_norden.png" alt=""></button>
   <div id="panel"></div>
-  <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb gate hidden" id="pMulti" aria-label="Mehrere hintereinander bauen">Mehrere bauen</button><button class="pb undo hidden" id="pUndo" aria-label="Letzten Schritt zurück">↶</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
+  <div id="placebar" class="hidden"><span id="pCost"></span><span id="pTxt">Gebäude mit dem Finger platzieren</span><button class="pb gate hidden" id="pGate">+ Tore</button><button class="pb gate hidden" id="pFree" aria-label="Weg gerade oder freihändig">Gerade</button><button class="pb gate hidden" id="pMulti" aria-label="Mehrere hintereinander bauen">Mehrere bauen</button><button class="pb undo hidden" id="pUndo" aria-label="Letzten Schritt zurück">↶</button><button class="pb no" id="pNo">✕</button><button class="pb ok" id="pOk">✓</button></div>
   <div id="fps" class="hidden"></div>
   <div id="sos" class="hidden"></div>
   <div id="offer" class="hidden"></div>
@@ -398,6 +398,8 @@ function buildUI(){
   $('#pOk').onclick = confirmPlace;
   $('#pGate').onclick = ()=>{ if(G.place&&G.place.kind==='wall'){ G.place.gate=!G.place.gate; $('#pGate').classList.toggle('on',G.place.gate); EE.click(); } };
   $('#pNo').onclick = cancelPlace;
+  $('#pFree').onclick = ()=>{ EE.S.roadFree = EE.S.roadFree ? 0 : 1; EE.save(); const f=!!EE.S.roadFree; $('#pFree').textContent=f?'Freihand':'Gerade'; $('#pFree').classList.toggle('on',f); EE.click();
+    EE.toast(f?'Freihand: Weg wie mit dem Stift malen':'Gerade: ziehen = gerade Linie – Strecke antippen und zur Seite ziehen = Kurve'); const pl=G.place; if(pl&&pl.line&&f){ pl.trail=null; pl.tapped=false; pl.bx=pl.ax; pl.bz=pl.az; updateWallGhost(); } };
   $('#pMulti').onclick = ()=>{ G.multiB=!G.multiB; $('#pMulti').classList.toggle('on',!!G.multiB); EE.click(); EE.toast(G.multiB?'Mehrere bauen: nach ✓ gleich das nächste setzen – ✕ beendet':'Nur ein Gebäude'); };   /* V3.15 */
   $('#pUndo').onclick = undoPlace;
   $('#dClose').onclick = closeDip;
@@ -6152,14 +6154,15 @@ function pMove(e){
   if(gesture.type==='rpan'){ panBy(p.x-px, p.y-py); return; }
   if(gesture.type==='tap' && Math.hypot(p.x-p.sx,p.y-p.sy)>10){
     clearTimeout(longT);
-    if(G.place && G.place.line && G.place.tapped && (gesture=bendStart(p.sx,p.sy))){}   /* V3.72: Strecke antippen und zur Seite ziehen = Kurve */
-    else if(G.place && G.place.line){ const g0=groundAt(p.sx,p.sy); if(g0){ G.place.ax=g0.x; G.place.az=g0.z; } G.place.trail = null; G.place.tapped = false; gesture={type:'wall'};   /* V3.71: Ziehen = gerade Linie; Kurven durch Antippen weiterer Punkte */ }
+    const free = G.place && G.place.kind==='road' && !!EE.S.roadFree;
+    if(G.place && G.place.line && !free && G.place.tapped && (gesture=bendStart(p.sx,p.sy))){}   /* V3.72: Strecke antippen und zur Seite ziehen = Kurve */
+    else if(G.place && G.place.line){ const g0=groundAt(p.sx,p.sy); if(g0){ G.place.ax=g0.x; G.place.az=g0.z; } G.place.trail = free && g0 ? [[g0.x,g0.z]] : null; G.place.tapped = false; gesture={type:'wall'};   /* V3.71: Ziehen = gerade Linie; Kurven durch Antippen weiterer Punkte */ }
     else gesture = G.place ? {type:'ghost'} : {type:'box', x0:p.sx, y0:p.sy};
   }
   if(gesture.type==='pan'){ panBy(p.x-px, p.y-py); }
   else if(gesture.type==='ghost'){ const g=groundAt(p.x,p.y); if(g){ G.place.x=g.x; G.place.z=g.z; } }
   else if(gesture.type==='bend'){ const g=groundAt(p.x,p.y), pl=G.place; if(g && pl){ if(gesture.i==='end'){ pl.bx=g.x; pl.bz=g.z; if(pl.trail) pl.trail[pl.trail.length-1]=[g.x,g.z]; } else pl.trail[gesture.i]=[g.x,g.z]; updateWallGhost(); } }
-  else if(gesture.type==='wall'){ const g=groundAt(p.x,p.y); if(g){ G.place.bx=g.x; G.place.bz=g.z; updateWallGhost(); } }
+  else if(gesture.type==='wall'){ const g=groundAt(p.x,p.y); if(g){ G.place.bx=g.x; G.place.bz=g.z; const T0=G.place.trail; if(T0){ const l=T0[T0.length-1]; if(Math.hypot(g.x-l[0],g.z-l[1])>1.2) T0.push([g.x,g.z]); } updateWallGhost(); } }   // Freihand: Spur mitmalen
   else if(gesture.type==='box'){ showBox(gesture.x0,gesture.y0,p.x,p.y); }
   else if(gesture.type==='two' && P.size===2){
     const [a,b]=[...P.values()];
@@ -6177,7 +6180,7 @@ function pUp(e){
   if(!p || !gesture) return;
   if(gesture.type==='look'){ if(P.size===0) gesture=null; return; }
   if(gesture.mouse){ if(gesture.type==='tap') pcSelectAt(p.x,p.y,gesture.add); else if(gesture.type==='rclick') pcCommandAt(p.x,p.y); else if(gesture.type==='box'){ boxSelect(gesture.x0,gesture.y0,p.x,p.y); hideBox(); } else if(gesture.type==='ghost'||gesture.type==='wall'){} gesture=null; return; }
-  if((gesture.type==='wall'||gesture.type==='bend') && G.place && G.place.line){ G.place.tapped=true; undoVis(); }   // nach dem Ziehen: jeder Tipp setzt einen Knick-/Kurvenpunkt dazu
+  if((gesture.type==='wall'||gesture.type==='bend') && G.place && G.place.line && !(G.place.kind==='road' && EE.S.roadFree)){ G.place.tapped=true; undoVis(); }   // nach dem Ziehen: jeder Tipp setzt einen Knick-/Kurvenpunkt dazu
   if(gesture.type==='tap' && P.size===0) tapAt(p.x,p.y);
   else if(gesture.type==='box' && P.size===0){ boxSelect(gesture.x0,gesture.y0,p.x,p.y); hideBox(); }
   if(P.size===0) gesture=null;
@@ -6425,7 +6428,7 @@ function startWall(kind){
   const g = groundAtNDC(0,-.1) || {x:G.camS.x, z:G.camS.z};
   G.place = {kind, line:true, ax:g.x, az:g.z, bx:g.x+4, bz:g.z, gate:false, ghosts:[], cells:[], ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll};
   $('#pTxt').textContent='Mit dem Finger eine Linie ziehen';
-  $('#pGate').classList.toggle('hidden', kind!=='wall'); $('#pGate').classList.remove('on'); $('#pMulti').classList.add('hidden');
+  $('#pGate').classList.toggle('hidden', kind!=='wall'); $('#pGate').classList.remove('on'); $('#pMulti').classList.add('hidden'); { const f=!!EE.S.roadFree; $('#pFree').classList.toggle('hidden', kind!=='road'); $('#pFree').textContent=f?'Freihand':'Gerade'; $('#pFree').classList.toggle('on',f); }
   $('#placebar').classList.remove('hidden');
   drawPanel(); updateWallGhost();
 }
@@ -7053,7 +7056,7 @@ function startPlace(kind){
   const pad = new T.Mesh(new T.PlaneGeometry(BUILD[kind].size,BUILD[kind].size), new T.MeshBasicMaterial({color:0x44ff66, transparent:true, opacity:.4, depthWrite:false}));
   pad.rotation.x=-Math.PI/2; G.scene.add(ghost); G.scene.add(pad);
   const g = groundAtNDC(0,-.1) || {x:G.camS.x, z:G.camS.z};
-  G.place = {kind, ghost, pad, x:g.x, z:g.z, ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll, sel0:G.sel.filter(u=>u.owner===0), nB:0}; $('#pUndo').classList.add('hidden'); $('#pMulti').classList.toggle('hidden', kind==='tc'); G.multiB=false; $('#pMulti').classList.remove('on'); $('#pMulti').textContent = kind==='house' ? 'Mehrere Hütten bauen' : 'Mehrere bauen';   /* V3.16: „Mehrere“ ist bei jedem neuen Bauen wieder aus */
+  G.place = {kind, ghost, pad, x:g.x, z:g.z, ok:false, workers:G.sel.filter(u=>u.owner===0), all:G.selAll, sel0:G.sel.filter(u=>u.owner===0), nB:0}; $('#pUndo').classList.add('hidden'); $('#pFree').classList.add('hidden'); $('#pMulti').classList.toggle('hidden', kind==='tc'); G.multiB=false; $('#pMulti').classList.remove('on'); $('#pMulti').textContent = kind==='house' ? 'Mehrere Hütten bauen' : 'Mehrere bauen';   /* V3.16: „Mehrere“ ist bei jedem neuen Bauen wieder aus */
   $('#placebar').classList.remove('hidden');
   drawPanel();
 }
