@@ -5379,12 +5379,13 @@ function updatePiles(){ if(!G.piles || !G.piles.length) return;
 const tutHas = k => G.builds.some(b=>b.owner===0&&b.kind===k&&!b.dead);
 const tutDone = k => G.builds.some(b=>b.owner===0&&b.kind===k&&!b.dead&&b.built>=1);
 const BH='<img class="icl" src="ui/ic_bauer.png" alt=""> Bauern → <img class="icl" src="ui/ic_bauen.png" alt=""> Bauen';   // V2.95: Bauern-Symbol oben links → Bauen
+// V3.69: erst das Wichtigste – Holz und Nahrung –, danach Hütten
 const TUT = [
   {say:'Willkommen, Häuptling! Ohne Holz geht nichts.', t:'Baue eine Holzfällerhütte', h:BH+' → Wirtschaft → Holzfäller', ok:()=>tutHas('lumber'), hi:'lumber', gift:{wood:30}},
   {say:'Gut! Jetzt brauchen wir Leute, die Bäume fällen.', t:'Bilde 3 Holzfäller aus', h:'Holzfällerhütte antippen → +1 / +5', ok:()=>jobsN('holz')>=3, wait:()=>tutDone('lumber'), gift:{food:40}},
-  {say:'Mehr Hütten bedeuten mehr Kinder – und mehr Hände.', t:'Baue eine weitere Hütte', h:BH+' → Wohnen → Hütte', ok:()=>G.builds.filter(b=>b.owner===0&&b.kind==='house'&&!b.dead).length>(G.tutH0|0), hi:'house', gift:{wood:25}},
   {say:'Hungrige Leute arbeiten schlecht.', t:'Baue eine Jägerhütte', h:BH+' → Wirtschaft → Jägerhütte', ok:()=>tutHas('hunter'), hi:'hunter', gift:{wood:30}},
   {say:'Jäger bringen Fleisch und Beeren.', t:'Bilde 2 Jäger aus', h:'Jägerhütte antippen → +1', ok:()=>jobsN('jagd')>=2, wait:()=>tutDone('hunter'), gift:{food:60}},
+  {say:'Mehr Hütten bedeuten mehr Kinder – und mehr Hände.', t:'Baue eine weitere Hütte', h:BH+' → Wohnen → Hütte', ok:()=>G.builds.filter(b=>b.owner===0&&b.kind==='house'&&!b.dead).length>(G.tutH0|0), hi:'house', gift:{wood:25}},
   {say:'Für starke Hütten brauchen wir Stein.', t:'Baue einen Steinmetz', h:BH+' → Wirtschaft → Steinmetz', ok:()=>tutHas('mason'), hi:'mason', gift:{wood:30}},
   {say:'Die Steinhauer holen Stein von den Felsen.', t:'Bilde 2 Steinhauer aus', h:'Steinmetz antippen → +1', ok:()=>jobsN('stein')>=2, wait:()=>tutDone('mason'), gift:{stone:30}},
   {say:'Wissen macht uns stark. Baue mir eine Hütte!', t:'Baue die Ältestenhütte', h:BH+' → Wirtschaft → Ältestenhütte', ok:()=>tutHas('elder'), hi:'elder', gift:{wood:40}},
