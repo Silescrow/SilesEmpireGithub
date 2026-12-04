@@ -5650,7 +5650,7 @@ let fpsN=0, fpsT=0, fpsLow=0, fpsHigh=0;
 // Feste Auflösung je Grafikstufe (bezogen auf die Bildhöhe): Niedrig 480p, Mittel 720p, Hoch 1080p, Ultra 1440p (auf Handys bis zur vollen Bildschirmschärfe, darüber leicht hochgerechnet)
 const RES_H = [480, 720, 1080, 1440];
 function gfxPR(g){ const dpr=window.devicePixelRatio||1, h=Math.max(240, Math.min(G.H||innerHeight, G.W||innerWidth));
-  return Math.max(.5, Math.min(g>=3 ? Math.max(dpr,1)*1.25 : Math.max(dpr,1), RES_H[g]/h)); }
+  return Math.max(.5, Math.min(Math.max(dpr,1), RES_H[g]/h)); }   // V3.77: nie über die echte Bildschirmauflösung (sonst Speicher voll → schwarzes Bild)
 function applyRes(){ if(!G || !G.renderer) return; G.renderer.setPixelRatio(gfxPR(G.gfx)); G.renderer.setSize(G.W, G.H, false); }
 // Automatische Auflösung: fällt die Bildrate unter ~24, rechnet das Spiel mit weniger Bildpunkten (bis 45 %), steigt sie wieder, wird es schärfer
 function dynRes(fps){ return; }   // Auflösung bleibt fest je Stufe (kein automatisches Unscharf-Rechnen mehr)
