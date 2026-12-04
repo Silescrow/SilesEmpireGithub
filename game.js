@@ -1410,11 +1410,11 @@ function action(a){
     items.forEach((it,i)=>{ 
       if(it.job){ const j=it.job, o=it.o; if(!o) return; G.jo[j]=0; G.jw=G.jw||{}; const before=jobNow(j); G.jw[j]=jobWant(j)+o; fillJobWants(); const now=jobNow(j), went=now.have+now.tr-before.have-before.tr;
         if(went){ tot+=went; parts.push(went+' '+(went===1?J1(j):JOBS[j].pl)); } if(o-went>0) pw.push((o-went)+' '+JOBS[j].pl); return; }
-      const n=P.n[i]; for(let j=0;j<n;j++){ pay(p,it.cost); b.queue.push(it.k); } if(n){ tot+=n; parts.push(n+' '+qName(it.k,n)); } const rest=it.o-n; G.qo[b.id+':'+it.k]=0; if(rest>0){ b.pend=b.pend||{}; b.pend[it.k]=(b.pend[it.k]||0)+rest; pw.push(rest+' '+qName(it.k,rest)); } });
+      const n=P.n[i]; for(let j=0;j<n;j++){ pay(p,it.cost); qPush(b,it.k); } if(n){ tot+=n; parts.push(n+' '+qName(it.k,n)); } const rest=it.o-n; G.qo[b.id+':'+it.k]=0; if(rest>0){ b.pend=b.pend||{}; b.pend[it.k]=(b.pend[it.k]||0)+rest; pw.push(rest+' '+qName(it.k,rest)); } });
     EE.toast((rel.length?'✓ '+rel.join(', ')+(tot||pw.length?' · ':''):'')+(tot ? '✓ In der Warteschlange: '+parts.join(', ') : '')+(pw.length?(tot?' · ':'')+'⏳ vorgemerkt: '+pw.join(', ')+' – startet von selbst, sobald es geht (fehlt: '+P.why.join(' · ')+')':'')); EE.sfx(tot||rel.length?'confirm':'error',.5); EE.vib(15); updateHUD(); drawPanel(); return;
   } else if(a.startsWith('qok-')){ const b=G.selB, k=a.slice(4); if(!b) return; const o=qOrd(b,k); if(!o) return;
     if(k==='boat' && !boatDock(b)){ EE.toast('Kein Wasser in der Nähe'); return; }
-    const n=Math.min(o, qAfford(k)); for(let i=0;i<n;i++){ pay(p,qCost(k)); b.queue.push(k); } G.qo[b.id+':'+k]=0;
+    const n=Math.min(o, qAfford(k)); const QT=new Set(); for(let i=0;i<n;i++){ pay(p,qCost(k)); QT.add(qPush(b,k)); } G.qo[b.id+':'+k]=0; if(QT.size>1) setTimeout(()=>EE.toast('⚒ Verteilt auf '+QT.size+' '+BUILD[b.kind].name+'n – sie bilden gleichzeitig aus'),1600);
     const room=k==='boat'?99:qRoom(k)+n, wait=Math.max(0,n-room);
     EE.toast(n ? '✓ '+n+' '+qName(k,n)+' in der Warteschlange'+(o>n?' · '+(o-n)+' nicht möglich: zu wenig Rohstoffe':'')+(wait?' · '+wait+(isSolK(k)?' warten auf Platz in der Kriegerhütte':' warten auf Platz in Hütten'):'') : 'Nicht genug Rohstoffe'); EE.sfx(n?'confirm':'error',.5); EE.vib(15); updateHUD(); drawPanel(); return;
   } else if(a==='boat'){ const b=G.selB; if(!b || b.kind!=='fisher') return; if(!boatDock(b)){ EE.toast('Kein Wasser in der Nähe'); return; }
@@ -1431,7 +1431,7 @@ function action(a){
   } else if(a.startsWith('t-')){ const k=a.slice(2), b=G.selB, c=unitCost(0,k);
     if(b.queue.length>=999){ EE.toast('Warteschlange voll'); return; }
     if(!canPay(p,c)){ EE.toast('Nicht genug Rohstoffe'); EE.sfx('error'); return; }
-    pay(p,c); b.queue.push(k); EE.vib(15);
+    pay(p,c); qPush(b,k); EE.vib(15);
   } else if(a==='bmenu'){ G.buildMenu=true; G.bTab=tutTab()||G.bTab||'wohnen';
   } else if(a.startsWith('btab-')){ G.bTab=a.slice(5);
   } else if(a==='bback'){ G.buildMenu=false;
@@ -4459,7 +4459,7 @@ function qCards(b, items0, okAction){ const items=items0.map(it=>it.o<0?{...it,o
 // V2.76: Vorgemerktes startet von selbst, sobald Rohstoffe und Platz da sind (du hast es ja bestellt)
 function qPendTick(){ const p=G.players[0], done=[];
   for(const b of G.builds){ if(b.owner!==0||b.dead||!b.pend) continue;
-    for(const k in b.pend){ let n=0; while(b.pend[k]>0 && canPay(p,qCost(k)) && (k==='boat'?!!boatDock(b):qRoom(k)>0)){ pay(p,qCost(k)); b.queue.push(k); b.pend[k]--; n++; }
+    for(const k in b.pend){ let n=0; while(b.pend[k]>0 && canPay(p,qCost(k)) && (k==='boat'?!!boatDock(b):qRoom(k)>0)){ pay(p,qCost(k)); qPush(b,k); b.pend[k]--; n++; }
       if(n) done.push(n+' '+qName(k,n)); if(!b.pend[k]) delete b.pend[k]; } }
   if(G.jw){ const before=Object.keys(JOBS).map(j=>jobNow(j).tr); fillJobWants(); Object.keys(JOBS).forEach((j,i)=>{ const d=jobNow(j).tr-before[i]; if(d>0) done.push(d+' '+(d===1?JOBS[j].name:JOBS[j].pl)); }); }
   if(done.length){ EE.toast('⏳→✓ Vorgemerkt, jetzt gestartet: '+done.join(', ')); updateHUD(); if(G.selB) drawPanelSoon(); } }
@@ -7139,6 +7139,10 @@ function confirmPlace(){
   endPlace(); updateHUD(); if(auto){ G.buildMenu=false; drawPanel(); } else select(pl.workers,null);
 }
 // V2.94: die nächsten freien Bauern (ohne Beruf, nicht beschäftigt) gehen bauen
+// V3.78: gleiche Gebäude arbeiten zusammen – neue Ausbildung geht an das gleichartige fertige Gebäude mit der kürzesten Warteschlange
+function qPush(b,k){ if(k==='boat'){ b.queue.push(k); return b; }
+  let t=b; for(const o of G.builds){ if(o===b || o.owner!==b.owner || o.kind!==b.kind || o.dead || o.built<1 || !o.queue) continue; if(o.queue.length<t.queue.length) t=o; }
+  t.queue.push(k); return t; }
 function nearFree(x,z,n){ return freeFarmers(0).filter(u=>u.state==='idle'||u.state==='gather'||u.state==='explore').sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,n); }
 function nearIn(ws,x,z,n){ return ws.slice().sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,n); }
 function autoBuildMsg(b,n){ if(n) EE.toast('🔨 '+n+' '+(n===1?'Bauer geht':'Bauern gehen')+' bauen: '+BUILD[b.kind].name); else { b.needB=true; EE.toast('⏳ '+BUILD[b.kind].name+': Wartet auf freie Bauern'); } }
