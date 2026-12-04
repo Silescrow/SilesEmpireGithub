@@ -369,7 +369,7 @@ function buildUI(){
     G.camS.x=e.x; G.camS.z=e.z+3; G.sel=[]; G.buildMenu=false; select([],e); drawPanel(); };
   $('#bDip').onclick = () => { EE.click(); openDip(G.dipUI && G.dipUI.tab || 'rel'); };
   $('#r-pop').onclick = () => { EE.click(); openVolk(); };   // V2.66: Zufriedenheit & Steuern
-  $('#bPause').onclick = () => { EE.click(); G.paused = true; const k=$('#pKap'); k.classList.toggle('hidden', !!G.over); /* V3.11: Kapitulieren geht jederzeit (mit Sicherheitsfrage) */ k.textContent='Kapitulieren'; k.dataset.arm=''; $('#pause').classList.remove('hidden'); };
+  $('#bPause').onclick = () => { EE.click(); G.paused = true; const k=$('#pKap'); k.classList.add('hidden'); /* V3.11: Kapitulieren geht jederzeit (mit Sicherheitsfrage) */ k.textContent='Kapitulieren'; k.dataset.arm=''; $('#pause').classList.remove('hidden'); };
   $('#pKap').onclick = () => { EE.click(); const k=$('#pKap'); if(!k.dataset.arm){ k.dataset.arm='1'; k.textContent='Wirklich kapitulieren?'; return; } G.paused=false; $('#pause').classList.add('hidden'); surrender(0); };
   $('#pWeiter').onclick = $('#pX').onclick = () => { EE.click(); G.paused = false; $('#pause').classList.add('hidden'); };
   // Hauptmenü: Spiel bleibt im Hintergrund erhalten – dort „Weiterspielen“ oder ein neues Spiel
@@ -1792,6 +1792,7 @@ function renderDip(){
       h += `<div class="dlab">Angriffsziel</div><div class="dline">${foes.length?foes.map(p=>`<button class="dciv${U.foe===p.id?' on':''}" data-fo="${p.id}"><i style="background:${col(p.id)}"></i>${NM(p)}</button>`).join(''):'<small>Du bist mit niemandem im Krieg.</small>'}</div>`;
       h += `<div class="deal">${NM(a)}: ${aS} Krieger · ${moodTxt(G.dip[a.id].mood)}${a.helpT>G.t?' · hilft dir gerade':''}${a.joint?' · greift gerade an':''}
         ${U.payHelp&&U.payHelp.i===a.id?`<button class="btn small" id="dPayHelp">🎁 ${U.payHelp.a} Gold für Hilfe</button>`:''}<button class="btn small" id="dHelp">Hilfe anfordern</button><button class="btn main small" id="dPlan"${U.foe==null?' disabled':''}>Angriff planen</button></div>`; }
+    if(!G.over) h += `<div class="dline dkap"><button class="btn small" id="dKap">${U.kap?'Wirklich aufgeben? Nochmal tippen':'🏳️ Kapitulieren'}</button></div>`;   // V3.75: Kapitulieren gehört zum Krieg, nicht ins Menü
   } else {
     const p=G.players[U.who];
     h += `<div class="dlab">Land</div><div class="dline">${civBtns(false)}</div>
@@ -1816,6 +1817,7 @@ function renderDip(){
   el.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{ EE.click(); U.ally=+b.dataset.al; renderDip(); });
   el.querySelectorAll('[data-fo]').forEach(b=>b.onclick=()=>{ EE.click(); U.foe=+b.dataset.fo; renderDip(); });
   const dh=$('#dHelp'); if(dh) dh.onclick=()=>askAllyHelp(U.ally);
+  const dk=$('#dKap'); if(dk) dk.onclick=()=>{ EE.click(); if(!U.kap){ U.kap=1; renderDip(); setTimeout(()=>{ if(U.kap){ U.kap=0; renderDip(); } },4000); return; } U.kap=0; closeDip(); surrender(0); };
   const dph=$('#dPayHelp'); if(dph) dph.onclick=()=>{ const P=U.payHelp, me=G.players[0], d=G.dip[P.i]; if(me.res.gold<P.a){ dipMsg('Dir fehlen '+Math.ceil(P.a-me.res.gold)+' Gold'); EE.sfx('error'); return; }
     me.res.gold-=P.a; G.players[P.i].res.gold+=P.a; d.mood=Math.max(d.mood,20); U.payHelp=null; updateHUD(); dipMsg(NM(G.players[P.i])+': „Für '+P.a+' Gold helfen wir euch.“'); askAllyHelp(P.i); };
   const ay=$('#dAskYes'); if(ay) ay.onclick=()=>{ const A=U.ask; if(!A) return; A.ok=true; (U.askN||(U.askN={}))[A.i]=A.n; if(A.kind==='help') askAllyHelp(A.i); else planJointAttack(A.i, A.vs); };
