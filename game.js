@@ -338,7 +338,7 @@ function buildUI(){
     <button class="hb" id="bDip" aria-label="Diplomatie"><img class="ic" src="ui/ic_diplomatie.png" alt=""></button>
     <button class="hb" id="bPause" aria-label="Einstellungen"><img class="ic" src="ui/ic_einstellungen.png" alt=""></button>
   </div>
-  <canvas id="mini" width="150" height="150"></canvas>
+  <canvas id="mini" width="150" height="150"></canvas><button id="alarmJump" class="hidden" aria-label="Zum Angriff springen">⚠️</button>
   <div id="kinds"></div>
   <button class="hb" id="bHome" aria-label="Zur Basis"><img class="ic" src="ui/ic_heim.png" alt=""></button>
   <div id="tpHud"><b id="tpName"></b><div class="tpbar"><i id="tpHp"></i></div><div class="tpbar c"><i id="tpCarry"></i></div><small id="tpCarryT"></small></div>
@@ -499,7 +499,7 @@ function drawPanel(){
   else if(G.selB){ G.volk=false;
     const b = G.selB, d = BUILD[b.kind];
     // V2.95: Kopfzeile über die ganze Breite – Name links, Leben und Bewohner daneben (kompakt, nichts leer)
-    let h = `<button class="pclose sx" aria-label="Schließen">✕</button><div class="info bhd"><b>${b.wallT?'Mauerturm':d.name}</b><small>${b.owner===0?(b.built<1?'Wird gebaut … '+Math.floor(b.built*100)+' %':'Leben '+Math.ceil(b.hp)+'/'+d.hp):NM(G.players[b.owner])}</small>${b.owner===0 && homeCap(b)?`<small>${residentsTxt(b)}</small>`:''}${b.owner===0 && b.kind==='barracks' && b.built>=1?`<small>Krieger ${milNow(0)}/${milCap(0)} · wohnen in Kriegerhütten · aus freien Bauern</small>`:''}</div>`;
+    let h = `<button class="pclose sx" aria-label="Schließen">✕</button><div class="info bhd"><b>${b.wallT?'Mauerturm':d.name}</b><small>${b.owner===0?(b.built<1?'Wird gebaut … '+Math.floor(b.built*100)+' %':'Leben '+Math.ceil(b.hp)+'/'+d.hp):NM(G.players[b.owner])+' · Leben '+Math.ceil(b.hp)+'/'+d.hp}</small>${b.owner!==0?atkTxt(b):''}${b.owner===0 && homeCap(b)?`<small>${residentsTxt(b)}</small>`:''}${b.owner===0 && b.kind==='barracks' && b.built>=1?`<small>Krieger ${milNow(0)}/${milCap(0)} · wohnen in Kriegerhütten · aus freien Bauern</small>`:''}</div>`;
     { const I=SPECIAL_INFO[b.kind]; if(I && b.owner===0) h += `<div class="info fn"><small>${I.long}</small>${b.built>=1?`<small class="st">✦ ${I.stat(b)}</small>`:''}</div>`; }
     if((b.kind==='quarry'||b.kind==='goldmine') && b.owner===0 && b.built>=1){ const j=b.kind==='quarry'?'stein':'gold', fr=G.units.filter(u=>u.owner===0&&!u.dead&&u.job===j&&u.target!==b.mineR).length;
       h += `<button class="ab${fr?'':' off'}" data-a="mineFill"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>${JOBS[j].pl} hierher<span class="ac">${fr} frei</span></button>`;
@@ -583,6 +583,7 @@ function drawPanel(){
     for(const k in groups){ const g=groups[k], u0=ws[g.list[0]], hp=g.list.reduce((a,i)=>a+ws[i].hp/ws[i].maxHp,0)/g.n;
       h += `<button class="gpic${u0.owner!==0?' foe':''}" data-g="${k}" aria-label="${g.n} ${k.startsWith('worker.')?JOBS[k.slice(7)].pl:(UNIT_DE[k]||k)}">${unitPic(u0)}<b>${g.n}</b><i style="width:${Math.round(hp*100)}%;background:${hp>.5?'#62e06a':hp>.25?'#f2c230':'#e23b3b'}"></i></button>`; }
     if(!G.buildMenu && !G.formMenu) h += `<button class="pclose sx" aria-label="Auswahl aufheben">✕</button>`;
+    { const foeAtk = ws[0].owner!==0 ? ws.reduce((a,u)=>a+myAttackers(u),0) : 0; if(foeAtk) h += `<small class="atkl">⚔️ Wird angegriffen – von ${foeAtk} deiner Leute</small>`; }
     h += `</div>${ws.length===1?`<small>${jobName(ws[0])} · ${ws[0].ageSt==='greis'?'spielt mit den Kindern':job}${carry}${ws[0].kind==='worker'&&ws[0].age!=null?' · '+ageYears(ws[0])+' Jahre'+(ws[0].ageSt==='greis'?' (zu alt zum Arbeiten)':ws[0].ageSt==='alt'?' (alt)':''):''}</small>`:''}</div>`;
     if(ws.length===1 && !G.buildMenu && !ws[0].dead){
       h += `<button class="ab tool" data-a="follow"><span class="ai"><img class="ic" src="ui/ic_folgen.png" alt=""></span>Folgen</button>`;
@@ -926,6 +927,9 @@ function updateBar(u){
   u.bar.fg.material.color.setHex(f>.5?0x5fe36a:f>.25?0xf2c230:0xe23b3b);
 }
 const alive = t => t && t.hp>0 && !t.dead;
+// V3.97: wie viele meiner Leute greifen dieses Ziel an?
+const myAttackers = t => G.units.reduce((a,u)=>a+(u.owner===0 && !u.dead && u.target===t && u.state==='attack' ? 1 : 0),0);
+const atkTxt = t => { const n=myAttackers(t); return n ? `<small class="atkl">⚔️ Wird angegriffen – von ${n} deiner Leute</small>` : ''; };
 function cmdAttack(u,t){ if(u.kind==='ox') return; u.state='attack'; u.target=t; u.site=null; u.path=null; u.repath=0; }
 // „Gegner suchen“: nächster Feind in der Nähe, sonst der nächste Feind auf der ganzen Karte
 function seekFoe(u){ return nearestFoe(u,80) || nearestFoe(u,1e9); }
@@ -965,6 +969,7 @@ function damage(t, dmg, src){
   if(src && G.reg && friendlyLand(src.owner, src.x, src.z)) dmg *= 1.15; // Heimvorteil wie in EE2
   t.hp -= dmg;
   if(t.owner===0) G.alarmAt={x:t.x,z:t.z,t:G.t};
+  if(G.reg && t.x!=null){ const rid=regionAt(t.x,t.z); if(rid>=0){ if(t.owner===0) (G.alarmR||(G.alarmR={}))[rid]=G.t; else if(src && src.owner===0) (G.atkR||(G.atkR={}))[rid]=G.t; } }   // V3.97: Gebiete mit Kämpfen merken (für Karte)
   if(t.size){ if(t.owner===0 && !G.alarmT){ G.alarmT=8; EE.toast('⚠️ '+BUILD[t.kind].name+' wird angegriffen!'); EE.sfx('error',.6); } if(t.hp<=0) destroyBuilding(t); return; }
   if(t.owner===0 && !G.alarmT){ G.alarmT=8; EE.toast('Deine Leute werden angegriffen!'); EE.vib(40); }
   if(t.hp<=0){ killUnit(t); return; }
@@ -5905,6 +5910,14 @@ function drawWar(x, px, pz, sc, big, view){ const blink=.5+.5*Math.sin(G.t*8), F
   for(const g of gs){ if(!g.fight) continue; const X=px(g.x), Z=pz(g.z)-(big?(Math.min(15,5+Math.sqrt(g.n)*2.2)+9)*F:0), r=big?(8+blink*3)*F:3+blink*2.5;
     const KI=medalImg('kampf'); if(big && KI.complete && KI.naturalWidth){ const sz=r*2.6; x.drawImage(KI,X-sz/2,Z-sz/2,sz,sz); continue; }
     x.fillStyle='rgba(180,20,10,'+(.55+.4*blink)+')'; x.beginPath(); x.arc(X,Z,r,0,7); x.fill(); swordsIcon(x,X,Z,r*.75,'#ffe9b0'); } }
+// V3.97: wie in Empire Earth 2 – wird dein Gebiet angegriffen, blinkt es rot auf der Karte; wo du selbst angreifst, leuchtet das Gebiet orange
+function drawAlarm(x, px, pz, F){ if(!G.reg) return; const now=G.t, bl=.5+.5*Math.sin(now*7);
+  const draw=(M,fill,stroke,dur)=>{ if(!M) return; for(const id in M){ if(now-M[id]>dur){ delete M[id]; continue; } const k=1-(now-M[id])/dur;
+      x.beginPath(); for(const P of regLoops(+id)){ P.forEach((p,i)=>i?x.lineTo(px(p[0]),pz(p[1])):x.moveTo(px(p[0]),pz(p[1]))); x.closePath(); }
+      x.globalAlpha=(.18+.3*bl)*k; x.fillStyle=fill; x.fill('evenodd'); x.globalAlpha=Math.min(1,.5+.5*bl)*Math.max(.4,k); x.strokeStyle=stroke; x.lineWidth=2.2*F; x.stroke(); x.globalAlpha=1; } };
+  draw(G.atkR,'#ff9a2a','#ffc24a',12);
+  draw(G.alarmR,'#ff1a1a','#ff3a2a',15);
+  const A=G.alarmAt; if(A && now-A.t<15){ const X=px(A.x), Z=pz(A.z), r=(6+bl*6)*F; x.strokeStyle='#fff'; x.lineWidth=2*F; x.beginPath(); x.arc(X,Z,r+3*F,0,7); x.stroke(); x.strokeStyle='#ff2a2a'; x.lineWidth=2.5*F; x.beginPath(); x.arc(X,Z,r,0,7); x.stroke(); } }
 function bmDraw(){
   const ov=$('#bigmap'); if(!ov || ov.classList.contains('hidden')) return; bmClamp();
   const c=ov.querySelector('canvas'), W=c.width, H=c.height, x=c.getContext('2d'), V=bmV(), ww=G.NX/V.z, hh=G.NZ/V.z, L=V.cx-ww/2, Tp=V.cz-hh/2;
@@ -5928,6 +5941,7 @@ function bmDraw(){
     x.strokeStyle=col; x.lineWidth=2; x.beginPath(); x.arc(X0,Z0,R0+4,0,7); x.stroke();
     x.font='bold '+Math.round(R0*1.15)+'px system-ui'; x.textBaseline='middle'; x.fillStyle='#fff'; x.fillText(o.kind==='attack'?'⚔':'🛡',X0,Z0+1); x.textBaseline='alphabetic'; }
   drawAtlas(x, px, pz, W, W/(c.clientWidth||W), V.z);
+  drawAlarm(x, px, pz, W/(c.clientWidth||W));
   if(V.z<10) drawWar(x, px, pz, s, true, {L, T:Tp, w:ww, h:hh, f:W/(c.clientWidth||W), f0:1}); else drawWar(x, px, pz, s, false, null);
   drawTrips(x, px, pz, W/300);
   { const has=G.players.some((p,i)=>i>0 && G.dip[i] && G.dip[i].state==='ally'); ov.querySelector('.bm-tip').textContent = has ? 'Tippe auf einen Ort oder ein feindliches Gebäude: hinspringen oder Verbündete schicken · zwei Finger zoomen' : 'Tippe auf die Karte, um dorthin zu springen · zwei Finger zoomen'; }
@@ -6006,8 +6020,10 @@ function drawMinimap(){
     x.fillStyle = sel.has(u) ? '#ffffff' : '#'+COLORS[u.owner].toString(16).padStart(6,'0'); x.fillRect(X-d/2,Z-d/2,d,d); }
   if((performance.now()/350|0)%2){ x.strokeStyle='#ff2a2a'; x.lineWidth=2;   // V3.36: letzte Krieger eines Volkes ohne Stadtzentrum blinken rot
     for(const u of G.units){ if(u.dead || u.owner===0 || !G.players[u.owner] || !G.players[u.owner].lastStand || !isSoldier(u)) continue; x.beginPath(); x.arc(px(u.x),pz(u.z),5,0,6.29); x.stroke(); } }
+  drawAlarm(x, px, pz, W/150);
   drawWar(x, px, pz, s, false, null);
-  drawTrips(x, px, pz, 1);   // V2.66: Lieferungen und Handel sichtbar
+  drawTrips(x, px, pz, 1);
+  { const ab=$('#alarmJump'); if(ab){ const on=!!(G.alarmAt && G.t-G.alarmAt.t<15); ab.classList.toggle('hidden',!on); } }   // V2.66: Lieferungen und Handel sichtbar
   const pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>groundAtNDC(a,b)).filter(Boolean);
   if(pts.length===4){ x.strokeStyle='#fff'; x.lineWidth=1.5; x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(px(p.x),pz(p.z)):x.moveTo(px(p.x),pz(p.z))); x.closePath(); x.stroke(); }
 }
@@ -6079,6 +6095,7 @@ function initInput(){
   let md=null;
   mini.addEventListener('pointerdown', e=>{ e.preventDefault(); mini.setPointerCapture(e.pointerId); md={x:e.clientX,y:e.clientY,drag:false}; mini.onpointermove=ev=>{ if(Math.hypot(ev.clientX-md.x,ev.clientY-md.y)>8) md.drag=true; if(md.drag) miniGo(ev); }; });
   mini.addEventListener('pointerup', e=>{ mini.onpointermove=null; if(md && !md.drag) openBigMap(); md=null; });
+  const aj=$('#alarmJump'); if(aj) aj.onclick=()=>{ const A=G.alarmAt; if(!A) return; EE.click(); G.camS.x=A.x; G.camS.z=A.z; G.camS.dist=Math.min(G.camS.dist,60); };   // V3.97: Space-Taste wie EE2 – zum Angriff springen
 }
 /* ============================================================
    PC-STEUERUNG wie in Empire Earth 2 (Maus + Tastatur); am Handy bleibt alles Touch
@@ -7210,7 +7227,7 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{place:k=>startPlace(k), job:(k,pop)=>{ const t=G.players[0].tc; const b=addBuilding(k,0,t.x-9,t.z+7,true); b.built=1; G.selB=b; G.sel=[]; if(pop){ const j=JOB_OF_B[k]; G.jpop=j; G.jpopB=b; G.jh=G.jh||{}; } drawPanel(); }, dip:t=>{ openDip(t); }, selBar:()=>{ const t=G.players[0].tc; const b=addBuilding('barracks',0,t.x+9,t.z+6,true); b.built=1; b.queue.push('bow'); b.qT=4; G.selB=b; G.sel=[]; drawPanel(); }, offer:()=>{ showOffer(1,'peace'); document.querySelector('#oMore').click(); }, selTc:()=>{ const t=G.players[0].tc; t.queue.push('worker','worker'); t.qT=7; G.selB=t; G.sel=[]; drawPanel(); }, mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{place:k=>startPlace(k), atk:()=>{ const e=G.players[1].tc; for(const u of G.units) if(u.owner===0 && !u.dead) cmdAttack(u,e); G.selB=e; G.sel=[]; G.camS.x=e.x; G.camS.z=e.z; drawPanel(); }, hit:()=>{ const t=G.players[0].tc, e=G.players[1]; damage(t,1,{owner:1,x:t.x+3,z:t.z}); const et=e.tc; if(et) damage(et,1,{owner:0,x:et.x,z:et.z}); }, big:()=>openBigMap(), job:(k,pop)=>{ const t=G.players[0].tc; const b=addBuilding(k,0,t.x-9,t.z+7,true); b.built=1; G.selB=b; G.sel=[]; if(pop){ const j=JOB_OF_B[k]; G.jpop=j; G.jpopB=b; G.jh=G.jh||{}; } drawPanel(); }, dip:t=>{ openDip(t); }, selBar:()=>{ const t=G.players[0].tc; const b=addBuilding('barracks',0,t.x+9,t.z+6,true); b.built=1; b.queue.push('bow'); b.qT=4; G.selB=b; G.sel=[]; drawPanel(); }, offer:()=>{ showOffer(1,'peace'); document.querySelector('#oMore').click(); }, selTc:()=>{ const t=G.players[0].tc; t.queue.push('worker','worker'); t.qT=7; G.selB=t; G.sel=[]; drawPanel(); }, mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
 // V3.67: Ländergrenzen (Natural Earth, vereinfacht, 1/20 Grad) – nur für die Gebiete, nie als Namen auf der Karte
 const CTRY_ID=["AFG","AGO","ALB","ARE","ARG","ARM","ATF","AUS","AUT","AZE","BDI","BEL","BEN","BFA","BGD","BGR","BHS","BIH","BLR","BLZ","BMU","BOL","BRA","BRN","BTN","BWA","CAF","CAN","CHE","CHL","CHN","CIV","CMR","COD","COG","COL","CRI","CUB","NOR","CYP","CZE","DEU","DJI","DNK","DOM","DZA","ECU","EGY","ERI","ESP","EST","ETH","FIN","FJI","FLK","FRA","GAB","GBR","GEO","GHA","GIN","GMB","GNB","GNQ","GRC","GRL","GTM","GUF","GUY","HND","HRV","HTI","HUN","IDN","IND","IRL","IRN","IRQ","ISL","ISR","ITA","JAM","JOR","JPN","KAZ","KEN","KGZ","KHM","KOR","CS-KM","KWT","LAO","LBN","LBR","LBY","LKA","LSO","LTU","LUX","LVA","MAR","MDA","MDG","MEX","MKD","MLI","MLT","MMR","MNE","MNG","MOZ","MRT","MWI","MYS","NAM","NCL","NER","NGA","NIC","NLD","NOR","NPL","NZL","OMN","PAK","PAN","PER","PHL","PNG","POL","PRI","PRK","PRT","PRY","QAT","ROU","RUS","RWA","ESH","SAU","SDN","SSD","SEN","SLB","SLE","SLV","SOM","SOM","SRB","SUR","SVK","SVN","SWE","SWZ","SYR","TCD","TGO","THA","TJK","TKM","TLS","TTO","TUN","TUR","TWN","TZA","UGA","UKR","URY","USA","UZB","VEN","VNM","VUT","PSE","YEM","ZAF","ZMB","ZWE"];
