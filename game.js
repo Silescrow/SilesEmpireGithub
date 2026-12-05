@@ -129,7 +129,7 @@ function aiResearch(p,dt){
   const open=Object.keys(TECH).filter(k=>!(p.tech&&p.tech[k])), prio=['pick','trap','axe','fire','council','tame','cave'].filter(k=>open.includes(k)); if(prio.length) finishTech(p.id, prio[0]); else if(open.length) finishTech(p.id, open[(G.rand()*open.length)|0]);   // Gold zuerst – Krieger kosten Gold
 }
 const WORKER_COST = {food:60};
-const WORKER_TIME = 18;
+const WORKER_TIME = 10;   // V3.92: alles 10 Sekunden
 const CARRY = 10;
 // V2.48: Startrohstoffe wählbar (Spielen-Fenster): Wenig / Normal / Viel – die KI bekommt dasselbe
 const START_SETS = [ {food:100, wood:150, stone:50, gold:0}, {food:200, wood:250, stone:100, gold:50}, {food:500, wood:500, stone:300, gold:200} ];
@@ -877,7 +877,7 @@ const UNIT = {
 };
 UNIT_DE.club='Axtkrieger'; UNIT_DE.spear='Speerträger'; UNIT_DE.bow='Bogenschützen';
 const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox';
-UNIT.ox = {name:'Ochse', hp:140, atk:0, range:.9, cd:2, speed:2.3, bld:0, cost:{food:120}, time:25}; UNIT_DE.ox='Ochsen';
+UNIT.ox = {name:'Ochse', hp:140, atk:0, range:.9, cd:2, speed:2.3, bld:0, cost:{food:120}, time:10}; UNIT_DE.ox='Ochsen';
 const OX_CAP = 150;   // V2.95: Ochse trägt viel mehr (15 Ladungen eines Menschen), Leute laufen seltener zum Lager
 UNIT.kid = {name:'Kind', hp:25, atk:0, range:.6, cd:2, speed:2.3, bld:0}; UNIT_DE.kid='Kinder';
 // V2.86: alle Menschen und Ochsen 30 % langsamer (wirkte zu hektisch); Schrittfolge passt sich an
@@ -2061,30 +2061,36 @@ function offerGift(p){   // Geschenk, das ein Volk beim Freundschaftsangebot mit
 function showOffer(i, st){
   const p=G.players[i], d=G.dip[i]; let gift=offerGift(p), dem=null; G.offer={i,st};
   const el=$('#offer'), col='#'+COLORS[i].toString(16).padStart(6,'0');
-  const draw=()=>{ const g=dem||gift;
-    el.innerHTML=`<span><i style="background:${col}"></i><span class="ot">${CN(p)} ${cv(p,'bietet','bieten')} ${st==='ally'?'ein Bündnis':'Frieden'} an<b class="og">+ ${ICON[g.r]} ${g.a} ${RES_DE[g.r]} für dich</b></span></span>`
-      + (el.classList.contains('ask') ? `<span class="oask">${['food','wood','stone','gold'].map(r=>`<button class="pr${U2.r===r?' on':''}" data-r="${r}">${ICON[r]}</button>`).join('')}<b class="pamt">${U2.a}</b><i class="obr"></i>${[100,500,1000].map(a=>`<button class="pa plus" data-d="${a}">+${a}</button>`).join('')}${[-100,-500,-1000].map(a=>`<button class="pa minus" data-d="${a}">−${-a}</button>`).join('')}<button class="pb ok" id="oDem">Fordern</button></span>`
-      : `<button class="pb no" id="oNo">✕</button><button class="pb more" id="oMore">Mehr verlangen</button><button class="pb ok" id="oYes">✓</button>`);
-    el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ EE.click(); U2.r=b.dataset.r; draw(); });
-    el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ EE.click(); U2.a=+b.dataset.a; draw(); });
-    el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ EE.click(); U2.a=Math.max(100, Math.min(99900, U2.a+(+b.dataset.d))); draw(); });   // V3.89: in 100er/500er/1000er-Schritten
+  const RR=['food','wood','stone','gold'], U2={s:100, food:0, wood:0, stone:0, gold:0}, MKI={food:'nahrung',wood:'holz',stone:'stein',gold:'gold'};
+  const gl=()=>dem||[gift], gtxt=()=>gl().map(g=>`${ICON[g.r]} ${g.a} ${RES_DE[g.r]}`).join(' + ');
+  const draw=()=>{
+    el.innerHTML=`<span><i style="background:${col}"></i><span class="ot">${CN(p)} ${cv(p,'bietet','bieten')} ${st==='ally'?'ein Bündnis':'Frieden'} an<b class="og">+ ${gtxt()} für dich</b></span></span>`
+      + (el.classList.contains('ask')
+        ? `<span class="oask"><span class="ostep">Schritt ${[100,500,1000].map(a=>`<button class="pa${U2.s===a?' on':''}" data-s="${a}">${a}</button>`).join('')}</span><i class="obr"></i>`
+          + '<span class="ogrid">' + RR.map(r=>`<span class="ores"><button class="pa plus" data-p="${r}">+</button><span class="oamt"><img src="${mkI(MKI[r])}" alt=""><span><small>${RES_DE[r]}</small><b>${U2[r]}</b></span></span><button class="pa minus" data-m="${r}">−</button></span>`).join('') + '</span>'
+          + `<i class="obr"></i><button class="pb no" id="oBack">Zurück</button><button class="pb ok" id="oDem">Fordern</button></span>`
+        : `<button class="pb no" id="oNo">✕</button><button class="pb more" id="oMore">Mehr verlangen</button><button class="pb ok" id="oYes">✓</button>`);
+    // V3.92: Variante C – große Karten, bei jedem Rohstoff Plus links und Minus rechts, Schrittweite 100/500/1000
+    el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ EE.click(); U2.s=+b.dataset.s; draw(); });
+    el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ EE.click(); const r=b.dataset.p; U2[r]=Math.min(99900,U2[r]+U2.s); draw(); });
+    el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ EE.click(); const r=b.dataset.m; U2[r]=Math.max(0,U2[r]-U2.s); draw(); });
     const y=$('#oYes'); if(y) y.onclick=()=>done(true); const n=$('#oNo'); if(n) n.onclick=()=>done(false);
+    const bk=$('#oBack'); if(bk) bk.onclick=()=>{ EE.click(); el.classList.remove('ask'); draw(); };
     const m=$('#oMore'); if(m) m.onclick=()=>{ EE.click(); el.classList.add('ask'); resetT(40000); draw(); };
     const dm=$('#oDem'); if(dm) dm.onclick=()=>demand(); };
-  const U2={r:'gold', a:500};
   const done=(yes)=>{ el.classList.add('hidden'); el.classList.remove('ask'); G.offer=null; clearTimeout(G.offerT);
-    if(yes){ const g=dem||gift, got=Math.min(g.a, Math.floor(p.res[g.r]));
-      setDip(i,st); d.mood=Math.min(100,d.mood+10);
-      const S = got>0 ? sendGoods({from:i, to:0, give:{r:g.r,a:Math.min(got, carriersFor(i,999,marketOf(i)||p.tc||{x:0,z:0}).length*tport().cap)}, kind:'offer', msg:'Geschenk zum Bündnis'}) : {err:1};
-      EE.toast('🤝 '+(st==='ally'?'Bündnis':'Frieden')+' mit '+cnD(p)+(S.err?'':' – '+S.n+' '+tport().who+' bringen dir '+S.T.give.a+' '+RES_DE[g.r])); EE.sfx('confirm'); }
+    if(yes){ setDip(i,st); d.mood=Math.min(100,d.mood+10); let cap=carriersFor(i,999,marketOf(i)||p.tc||{x:0,z:0}).length*tport().cap; const got=[];
+      for(const g of gl()){ const a=Math.min(g.a, Math.floor(p.res[g.r]), cap); if(a<=0) continue; const S=sendGoods({from:i, to:0, give:{r:g.r,a}, kind:'offer', msg:'Geschenk zum Bündnis'}); if(!S.err){ got.push(S.T.give.a+' '+RES_DE[g.r]); cap-=S.T.give.a; } }
+      EE.toast('🤝 '+(st==='ally'?'Bündnis':'Frieden')+' mit '+cnD(p)+(got.length?' – sie bringen dir '+got.join(' + '):'')); EE.sfx('confirm'); }
     else { d.mood-=8; EE.click(); } };
   // „Mehr verlangen“: wie viel sie geben, hängt von Vorrat, Stimmung und Charakter ab
-  const demand=()=>{ const r=U2.r, a=U2.a, has=Math.floor(p.res[r]||0);
-    const lim = has*clamp(.25+.004*(d.mood+20)+.25/(d.greed||1),.15,.9) + gift.a*RES_VAL[gift.r]/RES_VAL[r];
-    el.classList.remove('ask');
-    if(a<=lim && a<=has){ dem={r,a}; EE.toast(NM(p)+': „Einverstanden – '+a+' '+RES_DE[r]+'!“'); EE.sfx('confirm',.6); draw(); resetT(25000); }
-    else if(a<=lim*2.2){ EE.toast(NM(p)+': „Zu viel! Höchstens '+Math.max(10,Math.floor(Math.min(lim,has)/10)*10)+' '+RES_DE[r]+'.“'); EE.sfx('error',.5); d.mood-=2; draw(); }
-    else { d.mood-=10; EE.toast(NM(p)+' '+cv(p,'ist','sind')+' beleidigt und '+cv(p,'zieht','ziehen')+' das Angebot zurück'); EE.sfx('error'); el.classList.add('hidden'); G.offer=null; clearTimeout(G.offerT); } };
+  const demand=()=>{ const want=RR.filter(r=>U2[r]>0).map(r=>({r,a:U2[r]})); if(!want.length){ EE.toast('Wähle mit + aus, wie viel du willst'); return; }
+    const k=clamp(.25+.004*(d.mood+20)+.25/(d.greed||1),.15,.9), giftV=gift.a*RES_VAL[gift.r];
+    const V=want.reduce((s,w)=>s+w.a*RES_VAL[w.r],0), limV=want.reduce((s,w)=>s+Math.floor(p.res[w.r]||0)*k*RES_VAL[w.r],0)+giftV;
+    const lack=want.find(w=>w.a>Math.floor(p.res[w.r]||0));
+    if(!lack && V<=limV){ el.classList.remove('ask'); dem=want; EE.toast(NM(p)+': „Einverstanden – '+want.map(w=>w.a+' '+RES_DE[w.r]).join(' und ')+'!“'); EE.sfx('confirm',.6); draw(); resetT(25000); }
+    else if(V<=limV*2.2){ EE.toast(NM(p)+': „Zu viel!'+(lack?' So viel '+RES_DE[lack.r]+' haben wir gar nicht.':' Höchstens etwa '+Math.max(10,Math.round(limV/V*100))+' % davon.')+'“'); EE.sfx('error',.5); d.mood-=2; draw(); }
+    else { d.mood-=10; EE.toast(NM(p)+' '+cv(p,'ist','sind')+' beleidigt und '+cv(p,'zieht','ziehen')+' das Angebot zurück'); EE.sfx('error'); el.classList.add('hidden'); el.classList.remove('ask'); G.offer=null; clearTimeout(G.offerT); } };
   const resetT=ms=>{ clearTimeout(G.offerT); G.offerT=setTimeout(()=>{ if(G && G.offer) done(false); }, ms); };
   el.classList.remove('hidden','ask'); EE.sfx('fanfare',.5); draw(); resetT(25000);
 }
@@ -4464,7 +4470,7 @@ function jobRelease(j,k){ const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.in
 function qCards(b, items0, okAction){ const items=items0.map(it=>it.o<0?{...it,o:0,neg:-it.o}:it), P=qPlan(b, items), any=items.some(it=>it.o>0||it.neg); let h='';
   items.forEach((it,i)=>{ const red=it.o>P.n[i];
     h += `<div class="qc${it.o?' set':''}"><span class="qpi">${it.pic}</span><b class="qnm">${it.name}</b><span class="qco">${it.neg?'<span class="qnb">werden Bauern</span>':costText(it.cost)}</span>${it.inQ?`<i class="q">▶${it.inQ}</i>`:''}${it.w?`<i class="qw">⏳${it.w}</i>`:''}
-      ${b && b.queue && b.queue[0]===it.k ? `<i class="qsec">${qLeft(b)}s</i><i class="qprog"><b style="width:${Math.min(100,(b.qT/(it.k==='boat'?BOAT.time:(it.k==='worker'||it.k.startsWith('j-'))?WORKER_TIME:UNIT[it.k]?UNIT[it.k].time:WORKER_TIME)*100))|0}%"></b></i>` : ''}<span class="qrow"><button class="qb" data-a="${it.m}" aria-label="einen weniger">−</button><b class="qn${red?' red':''}${it.neg?' neg':''}">${it.neg?'−'+it.neg:it.o}</b><button class="qb" data-a="${it.p}" aria-label="einen mehr">+</button></span><span class="qrow q10r"><button class="qb q10" data-a="${it.m}" data-n="10" aria-label="zehn weniger">−10</button><button class="qb q10" data-a="${it.p}" data-n="10" aria-label="zehn mehr">+10</button></span></div>`; });
+      ${b && b.queue && b.queue[0]===it.k ? `<i class="qsec">⏳ ${qLeft(b)} s</i><i class="qprog"><b style="width:${Math.min(100,(b.qT/(it.k==='boat'?BOAT.time:(it.k==='worker'||it.k.startsWith('j-'))?WORKER_TIME:UNIT[it.k]?UNIT[it.k].time:WORKER_TIME)*100))|0}%"></b></i>` : ''}<span class="qrow"><button class="qb" data-a="${it.m}" aria-label="einen weniger">−</button><b class="qn${red?' red':''}${it.neg?' neg':''}">${it.neg?'−'+it.neg:it.o}</b><button class="qb" data-a="${it.p}" aria-label="einen mehr">+</button></span><span class="qrow q10r"><button class="qb q10" data-a="${it.m}" data-n="10" aria-label="zehn weniger">−10</button><button class="qb q10" data-a="${it.p}" data-n="10" aria-label="zehn mehr">+10</button></span></div>`; });
   const tot={}; items.forEach((it,i)=>{ for(const r in it.cost) if(it.cost[r]*P.n[i]>0) tot[r]=(tot[r]||0)+it.cost[r]*P.n[i]; });
   const W=items.filter(it=>it.w>0), WP=W.length?qPlan(b, items.map(it=>({...it,o:it.w}))):null;
   const why = any ? (P.why.length?'Fehlt: '+P.why.join(' · '):'\u00a0') : W.length ? '⏳ '+W.reduce((a,it)=>a+it.w,0)+' vorgemerkt'+(WP.why.length?' · fehlt: '+WP.why.join(' · '):' · startet gleich') : '\u00a0';
@@ -5052,7 +5058,7 @@ function updateBBar(b){
   b.bar.visible=true; b.bar.position.set(b.x, b.mesh.position.y + (b.kind==='tc'?5.2:small?2.3:b.wallT?3.9:b.size*.9+1), b.z);
   b.bar.quaternion.copy(G.cam.quaternion);
   b.bar.fg.scale.x=Math.max(.001,W*clamp(f,0,1)); b.bar.fg.material.color.setHex(col);
-  if(G.selB===b){ const el=document.querySelector('#panel .qprog b')||document.querySelector('#panel .bar div'); if(el) el.style.width=(clamp(f,0,1)*100).toFixed(1)+'%'; const sc=document.querySelector('#panel .qsec'); if(sc && b.queue && b.queue.length) sc.textContent=qLeft(b)+'s'; }
+  if(G.selB===b){ const el=document.querySelector('#panel .qprog b')||document.querySelector('#panel .bar div'); if(el) el.style.width=(clamp(f,0,1)*100).toFixed(1)+'%'; const sc=document.querySelector('#panel .qsec'); if(sc && b.queue && b.queue.length) sc.textContent='⏳ '+qLeft(b)+' s'; }
 }
 // Lager füllen sich sichtbar: Haufen aus Holzstämmen, Steinen, Goldbrocken und Beeren-/Fleischvorrat
 // wachsen und schrumpfen mit dem Vorrat des Volkes
@@ -5262,7 +5268,7 @@ function updateAIWar(p, mine, tc){
    ============================================================ */
 /* ---------- V2.54: Floß (Steinzeit) – zusammengebundene Baumstämme, nur zum Fischen (später Ruderboot, Fischerboot …).
    Wird an der Fischerhütte gebaut, fährt übers Wasser zu Fischschwärmen, fischt und bringt den Fang zur Hütte (+25 %). ---------- */
-const BOAT = { cost:{wood:40}, time:15, cap:40, speed:2.6, range:70, name:'Floß' };
+const BOAT = { cost:{wood:40}, time:10, cap:40, speed:2.6, range:70, name:'Floß' };
 const isWater = (x,z,dep=.22) => getH(x,z) < WATER_Y-dep;
 function boatDock(b){ if(b.dock!==undefined) return b.dock; let best=null, bd=1e9;
   for(let r=4;r<=26;r+=1.5) for(let a=0;a<6.28;a+=.26){ const x=b.x+Math.cos(a)*r, z=b.z+Math.sin(a)*r; if(isWater(x,z,.35) && r<bd){ bd=r; best={x,z}; } } return b.dock=best; }
@@ -7182,7 +7188,7 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{place:k=>startPlace(k), mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{place:k=>startPlace(k), offer:()=>{ showOffer(1,'peace'); document.querySelector('#oMore').click(); }, selTc:()=>{ const t=G.players[0].tc; t.queue.push('worker','worker'); t.qT=7; G.selB=t; G.sel=[]; drawPanel(); }, mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
 // V3.67: Ländergrenzen (Natural Earth, vereinfacht, 1/20 Grad) – nur für die Gebiete, nie als Namen auf der Karte
 const CTRY_ID=["AFG","AGO","ALB","ARE","ARG","ARM","ATF","AUS","AUT","AZE","BDI","BEL","BEN","BFA","BGD","BGR","BHS","BIH","BLR","BLZ","BMU","BOL","BRA","BRN","BTN","BWA","CAF","CAN","CHE","CHL","CHN","CIV","CMR","COD","COG","COL","CRI","CUB","NOR","CYP","CZE","DEU","DJI","DNK","DOM","DZA","ECU","EGY","ERI","ESP","EST","ETH","FIN","FJI","FLK","FRA","GAB","GBR","GEO","GHA","GIN","GMB","GNB","GNQ","GRC","GRL","GTM","GUF","GUY","HND","HRV","HTI","HUN","IDN","IND","IRL","IRN","IRQ","ISL","ISR","ITA","JAM","JOR","JPN","KAZ","KEN","KGZ","KHM","KOR","CS-KM","KWT","LAO","LBN","LBR","LBY","LKA","LSO","LTU","LUX","LVA","MAR","MDA","MDG","MEX","MKD","MLI","MLT","MMR","MNE","MNG","MOZ","MRT","MWI","MYS","NAM","NCL","NER","NGA","NIC","NLD","NOR","NPL","NZL","OMN","PAK","PAN","PER","PHL","PNG","POL","PRI","PRK","PRT","PRY","QAT","ROU","RUS","RWA","ESH","SAU","SDN","SSD","SEN","SLB","SLE","SLV","SOM","SOM","SRB","SUR","SVK","SVN","SWE","SWZ","SYR","TCD","TGO","THA","TJK","TKM","TLS","TTO","TUN","TUR","TWN","TZA","UGA","UKR","URY","USA","UZB","VEN","VNM","VUT","PSE","YEM","ZAF","ZMB","ZWE"];
