@@ -481,7 +481,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 #offer{max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}#offer .oask{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center}#offer .oask .pb.ok{width:auto;padding:0 12px;font:800 15px "Barlow Semi Condensed",sans-serif}
 #offer .pr,#offer .pa{height:38px;min-width:38px;padding:0 6px;border-radius:8px;border:1.5px solid #ffffff40;background:#0b1130;color:#fff7e2;font:800 14px sans-serif;cursor:pointer}
 #offer .pr svg{width:22px;height:22px}#offer .pr.on,#offer .pa.on{border-color:var(--gold);background:#3a2a08;box-shadow:0 0 0 1.5px var(--gold) inset}
-#offer .pamt{min-width:54px;text-align:center;color:var(--gold);font:900 16px sans-serif}#offer .oask .pa{min-width:44px;font-size:12px}
+#offer .obr{flex-basis:100%;height:0}#offer .pa.plus{border-color:#6fcf6a;color:#c8ffc0}#offer .pa.minus{border-color:#e07a5a;color:#ffc9b8}#offer .pamt{min-width:54px;text-align:center;color:var(--gold);font:900 16px sans-serif}#offer .oask .pa{min-width:44px;font-size:12px}
 #placebar.hidden{display:none}
 #fps{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 58px);bottom:auto;max-width:46vw;text-align:right;white-space:normal;padding:1px 6px;border-radius:6px;background:#000a;color:#7dff9a;font:700 11px monospace;z-index:3;pointer-events:none}
 #fps.hidden{display:none}
@@ -731,7 +731,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 3.90</div>
+    <div class="ver2">Version 3.91</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -752,7 +752,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V3.90</div>
+  <div class="ver">Siles Empire · V3.91</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <div class="wz"><span class="wztabs" id="wzTabs" hidden></span><button class="mebtn" id="meBtn"><img class="mic" src="ui/m_krone.png" alt=""><span id="meName"></span> <i>✎</i></button><b id="wzT" hidden></b><span id="wzH">Tippe das Volk an, mit dem du spielen willst</span><button class="wzdice" id="wzDice" aria-label="Zufällig"><img class="mic" src="ui/m_zufall.png" alt=""><small>Zufall</small></button></div>
@@ -790,9 +790,9 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=3.90"></script>
-<script src="i18n.js?v=3.90"></script>
-<script src="audio.js?v=3.90"></script>
+<script src="i18n_texte.js?v=3.91"></script>
+<script src="i18n.js?v=3.91"></script>
+<script src="audio.js?v=3.91"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1156,7 +1156,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.90',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.91',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -1183,10 +1183,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=3.90"></script>
-<script src="game.js?v=3.90"></script>
-<script src="silescrow.js?v=3.90"></script>
-<script src="online.js?v=3.90"></script>
+<script src="three.min.js?v=3.91"></script>
+<script src="game.js?v=3.91"></script>
+<script src="silescrow.js?v=3.91"></script>
+<script src="online.js?v=3.91"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,

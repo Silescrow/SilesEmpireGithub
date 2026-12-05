@@ -2063,7 +2063,7 @@ function showOffer(i, st){
   const el=$('#offer'), col='#'+COLORS[i].toString(16).padStart(6,'0');
   const draw=()=>{ const g=dem||gift;
     el.innerHTML=`<span><i style="background:${col}"></i><span class="ot">${CN(p)} ${cv(p,'bietet','bieten')} ${st==='ally'?'ein Bündnis':'Frieden'} an<b class="og">+ ${ICON[g.r]} ${g.a} ${RES_DE[g.r]} für dich</b></span></span>`
-      + (el.classList.contains('ask') ? `<span class="oask">${['food','wood','stone','gold'].map(r=>`<button class="pr${U2.r===r?' on':''}" data-r="${r}">${ICON[r]}</button>`).join('')}${[-1000,-500,-100].map(a=>`<button class="pa" data-d="${a}">${a}</button>`).join('')}<b class="pamt">${U2.a}</b>${[100,500,1000].map(a=>`<button class="pa" data-d="${a}">+${a}</button>`).join('')}<button class="pb ok" id="oDem">Fordern</button></span>`
+      + (el.classList.contains('ask') ? `<span class="oask">${['food','wood','stone','gold'].map(r=>`<button class="pr${U2.r===r?' on':''}" data-r="${r}">${ICON[r]}</button>`).join('')}<b class="pamt">${U2.a}</b><i class="obr"></i>${[100,500,1000].map(a=>`<button class="pa plus" data-d="${a}">+${a}</button>`).join('')}${[-100,-500,-1000].map(a=>`<button class="pa minus" data-d="${a}">−${-a}</button>`).join('')}<button class="pb ok" id="oDem">Fordern</button></span>`
       : `<button class="pb no" id="oNo">✕</button><button class="pb more" id="oMore">Mehr verlangen</button><button class="pb ok" id="oYes">✓</button>`);
     el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ EE.click(); U2.r=b.dataset.r; draw(); });
     el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ EE.click(); U2.a=+b.dataset.a; draw(); });
