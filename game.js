@@ -240,7 +240,7 @@ function saveGame(){
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{}), tax:p.tax, happy:p.happy!=null?Math.round(p.happy):undefined})),
       dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0), gr:d.grudge>G.t?Math.round(d.grudge-G.t):undefined, bt:d.betray||undefined}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
-        q:(b.queue||[]).length?b.queue.slice():undefined, rk:b.rk||undefined, rp:b.rk?r1(b.rp||0):undefined, w:b.wallId||undefined, seg:b.seg||undefined, bt:boatsOf(b)||undefined, ml:b.mineR&&b.mineR.alive?Math.round(b.mineR.amt):undefined})),
+        q:(b.queue||[]).length?b.queue.slice():undefined, qt:(b.queue||[]).length?r1(b.qT||0):undefined, pd:b.pend&&Object.keys(b.pend).length?{...b.pend}:undefined, rk:b.rk||undefined, rp:b.rk?r1(b.rp||0):undefined, w:b.wallId||undefined, seg:b.seg||undefined, bt:boatsOf(b)||undefined, ml:b.mineR&&b.mineR.alive?Math.round(b.mineR.amt):undefined})),
       sp:(G.spawned||[]).filter(s=>G.res.some(r=>r.alive && r.x===s.x && r.z===s.z)), rs:G.respawn&&G.respawn.length?G.respawn.map(e=>({type:e.type,x:r1(e.x),z:r1(e.z),t:Math.round(e.t)})):undefined,
       units:G.units.filter(u=>!u.dead).map(u=>({j:u.job||(u.train&&u.train.job)||undefined, i:u.inside&&!u.inside.dead?liveB.indexOf(u.inside):undefined, sl:u.inside?u.slot:undefined, k:u.kind, o:u.owner, x:r1(u.x), z:r1(u.z), hp:Math.round(u.hp), c:u.carry&&u.carry.amt?[u.carry.type,u.carry.amt]:undefined, sx:u.sex, au:u.auto?1:undefined, sk:u.seek?1:undefined, ht:u.inHut?Math.round(u.hutT):undefined, ag:u.age!=null?Math.round(u.age):undefined, dz:u.dieAt!=null?Math.round(u.dieAt):undefined, pn:u.pin?1:undefined, hd:u.hold?1:undefined, ps:u.post?[r1(u.post.x),r1(u.post.z)]:undefined, lt:u.lastType||undefined, g:u.kind==='kid'?[u.stage,Math.round(u.grow)]:undefined})),
       cam:{x:r1(G.camS.x), z:r1(G.camS.z), d:r1(G.camS.dist), y:r1(G.camS.yaw)} };
@@ -264,7 +264,7 @@ function applySave(sv){
     if(s.seg && s.k==='tower'){ b = addWallTower(s.o, s.seg, s.w, s.b>=1); maxW=Math.max(maxW,s.w|0); if(s.b<1) b.built=s.b; }
     else if(s.seg){ b = addWall(s.o, s.seg, s.seg.ang, s.w, s.k==='road'); maxW=Math.max(maxW,s.w|0); if(s.b>=1) finishBuilding(b); else b.built=s.b; }
     else { b = addBuilding(s.k, s.o, s.x, s.z, s.b>=1); if(s.b<1){ b.built=s.b; b.mesh.scale.y=.25+.75*s.b; } if(b.kind==='tc' && b.built>=1){ claimRegion(b); const p=G.players[b.owner]; if(!p.tc) p.tc=b; } }
-    made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; } if(s.ml!=null) b.mineLeft=s.ml; for(let i=0;i<(s.bt|0);i++) spawnBoat(b);
+    made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.qt) b.qT=s.qt; if(s.pd) b.pend={...s.pd};   /* V4.04: Ausbildung läuft nach dem Laden weiter (Fortschritt + Vorgemerktes) */ if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; } if(s.ml!=null) b.mineLeft=s.ml; for(let i=0;i<(s.bt|0);i++) spawnBoat(b);
   }
   WALL_ID = Math.max(WALL_ID, maxW+1);
   G.tt5=!!sv.tt5; if(!G.tt5){ thinRoadTorches(); G.tt5=true; }   // V3.08: alte Spielstände – Fackeln am Weg auf alle 5 Kacheln ausdünnen (einmalig)
@@ -425,10 +425,12 @@ const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='
 // V2.65: Forschungsfenster darf nie über Minikarte, Haus- und Kompass-Knopf reichen – bei wenig Platz Karten 2 × 2
 // V2.66: Fenster nie über Leiste, Minikarte oder Knöpfe: erst neben Home/Kompass; reicht die Höhe nicht, wird das Fenster breiter
 // und Minikarte/Home/Kompass werden so lange ausgeblendet (statt überdeckt). Reicht es dann noch nicht: kompakte Knöpfe.
-function fitPanel(el){ fitPanel0(el); panelGuard(el); if(window.EE_TOAST_FLUSH) EE_TOAST_FLUSH(); }
+function qRowWrap(el){ if(!el||el.id!=='panel') return; const q=el.querySelector(':scope > .qset:has(> .rows), :scope > .qset.rows'); if(!q) return;   // V4.04: Zeilen + Knöpfe in einer festen Reihe – nichts rutscht mehr darunter
+  const r=document.createElement('div'); r.className='qrow'; el.insertBefore(r,q); r.appendChild(q); for(const b of [...el.querySelectorAll(':scope > .ab')]) r.appendChild(b); }
+function fitPanel(el){ qRowWrap(el); fitPanel0(el); panelGuard(el); if(window.EE_TOAST_FLUSH) EE_TOAST_FLUSH(); }
 // V4.03: Spielfenster dürfen die Karte nicht zudecken – sind sie zu hoch, werden sie gleichmäßig verkleinert (nie scrollen)
-function panelGuard(el){ if(!el) return; el.style.zoom=''; if(el.classList.contains('hidden') || !el.firstChild) return;
-  const h=el.getBoundingClientRect().height, lim=Math.max(170, innerHeight*.58); if(h>lim) el.style.zoom=Math.max(.72, lim/h).toFixed(3); }
+function panelGuard(el){ if(!el) return; el.style.zoom=''; el.style.transform=''; if(el.classList.contains('hidden') || !el.firstChild) return;
+  const r=el.getBoundingClientRect(), lim=Math.max(170, innerHeight*.6), mx=el.id==='panel'?Math.max(0,...['#mini','#bHome','#bNorth'].map(q=>{ const e=document.querySelector(q); return e&&e.offsetParent&&getComputedStyle(e).visibility!=='hidden'?e.getBoundingClientRect().right+8:0; })):0, wl=innerWidth*.98-mx; const z=Math.min(1, lim/r.height, wl/r.width); if(z<1){ el.style.transformOrigin='100% 100%'; el.style.transform='scale('+Math.max(.5, z).toFixed(3)+')'; } }
 function fitPanel0(el){ const g=$('#game'); if(!g) return; if(window.EE_I18N && EE_I18N.lang!=='de') EE_I18N.now(el); g.classList.remove('pfull','pfull2'); el.classList.remove('pcomp'); el.style.maxWidth=''; el.style.width='';
   if(el.className==='tiphint'){ const bb=$('#bNorth'), r=bb&&bb.offsetParent?bb.getBoundingClientRect():null; if(r && el.getBoundingClientRect().left < r.right+8) el.style.visibility='hidden'; else el.style.visibility=''; return; }   // V2.94: kleiner Tipp nie über dem Bauen-Knopf
   el.style.visibility='';
@@ -6045,7 +6047,8 @@ function openBigMap(){
 }
 function drawMinimap(){
   const cv=$('#mini'); if(!cv) return; const x=cv.getContext('2d'), W=cv.width, H=cv.height, s=W/G.NX;
-  x.drawImage(G.miniBase,0,0,W,H);
+  if(!G.miniFlat || G.miniFlat.width!==W){ const c=G.miniFlat=document.createElement('canvas'); c.width=W; c.height=H; const y=c.getContext('2d'); y.drawImage(G.miniBase,0,0,W,H); flat2D(y,W,H); }   // V4.04: Minikarte flach (2D) wie die Weltkarte
+  x.drawImage(G.miniFlat,0,0,W,H);
   const px=v=>(v+G.NX/2)*s, pz=v=>(v+G.NZ/2)*s;
   // Rohstoff-Punkte (Gold, Metall, Öl) nur alle paar Sekunden neu in eine eigene Ebene zeichnen
   G.miniResT=(G.miniResT||0)-1;
