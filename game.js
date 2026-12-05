@@ -553,10 +553,14 @@ function drawPanel(){
         h += `<button class="ab rcard${done?' done':run?' run':b.rk?' wait':''}" data-a="r-${k}"><img class="rimg" src="ui/tech_${k}.png" alt=""><b>${T0.n}</b><small>${T0.d.replace(' · ','<br>')}</small>${foot}</button>`; }
       h += `</div></div>`; }
     if(b.owner===0 && b.built>=1 && b.kind==='market'){ const M=mkt();
-      h += `<div class="info"><small>Marktplatz: schnell, aber teuer (je 100). Viel verkaufen drückt den Preis. Bei Verbündeten bekommst du meist mehr.</small></div>`;
-      for(const r of ['food','wood','stone']){ const sp=mktSell(r), bp=mktBuy(r);
-        h += `<button class="ab" data-a="sell-${r}"><span class="ai">${ICON[r]||''}</span>100 ${RES_DE[r]} verkaufen<span class="ac">+${sp} Gold</span></button>`;
-        h += `<button class="ab" data-a="buy-${r}"><span class="ai">${ICON[r]||''}</span>100 ${RES_DE[r]} kaufen<span class="ac">${bp} Gold</span></button>`; } }
+      // V3.89: schönes Marktfenster – links kaufen, rechts verkaufen, Menge 100/500/1000, Preis-Trend
+      const N=G.mktN||100, P0=G.players[0], IMG={food:'nahrung',wood:'holz',stone:'stein'};
+      h += `<div class="mkt"><div class="mkh"><img src="${mkI('markt')}" alt=""><b>Markt</b><div class="mkn">${[100,500,1000].map(n=>`<button class="${n===N?'on':''}" data-a="mkn-${n}">${n}</button>`).join('')}</div><span class="mkg"><img src="${mkI('gold')}" alt="">${Math.floor(P0.res.gold)}</span></div>`;
+      for(const r of ['food','wood','stone']){ const q=mktQuote(r,N), tr=M[r]>1.03?'<i class="up">▲ teurer</i>':M[r]<.97?'<i class="dn">▼ billiger</i>':'<i>● normal</i>';
+        h += `<div class="mkc"><div class="mkt1"><img src="${mkI(IMG[r])}" alt=""><span><b>${RES_DE[r]}</b>${tr}</span><em>${Math.floor(P0.res[r])}</em></div>
+          <div class="mkt2"><button class="mkb buy${P0.res.gold<q.buy?' off':''}" data-a="buy-${r}"><img src="${mkI('kaufen')}" alt=""><span>Kaufen<small>−${q.buy}</small></span></button>
+          <button class="mkb sell${P0.res[r]<N?' off':''}" data-a="sell-${r}"><img src="${mkI('verkaufen')}" alt=""><span>Verkaufen<small>+${q.sell}</small></span></button></div></div>`; }
+      h += `</div>`; }
     // Einzelne Bauteile abreißen (Palisadenstück, Turm, Tor, Gebäude) – zweimal tippen zur Sicherheit
     if(b.owner===0){ const armed=b.delArm && G.t-b.delArm<3;
       { const net=isWallPart(b)?wallNet(b).flat().filter(o=>!o.dead):[b], un=net.filter(o=>o.built<1).length; if(un) h += `<button class="ab" data-a="finishNet"><span class="ai"><img class="ic" src="ui/ic_fertigbauen.png" alt=""></span>Fertig bauen<span class="ac">${un>1?un+' Stücke':'Bauern schicken'}</span></button>`; }
@@ -772,6 +776,9 @@ function updateKid(u,dt){
 }
 // Tempo im Stadtzentrum: Hütten im selben Gebiet (+5 % je Hütte, höchstens 6) und Helfer drinnen (+10 % je Helfer, höchstens 3)
 const HELP_MAX = 3;
+// V3.89: Restsekunden der laufenden Ausbildung (Spielzeit)
+const qTime = k => k==='boat' ? BOAT.time : (k==='worker'||k.startsWith('j-')) ? WORKER_TIME : UNIT[k] ? UNIT[k].time : WORKER_TIME;
+const qLeft = b => { const k=b.queue&&b.queue[0]; if(!k) return 0; return Math.max(0, Math.ceil((qTime(k)-(b.qT||0)) / (k==='boat'?1:trainMul(b)))); };
 function trainMul(b){
   if(b.kind!=='tc') return 1;
   const id=regionAt(b.x,b.z); let h=0; for(const o of G.builds) if(o.kind==='house' && o.owner===b.owner && o.built>=1 && regionAt(o.x,o.z)===id) h++;
@@ -1291,7 +1298,7 @@ const storeSVG = () => '<svg viewBox="0 0 24 24"><rect x="3" y="15" width="18" h
 function refundOf(b){ const c = b.wallT ? WT_COST : (BUILD[b.kind].cost||{}), out={}; for(const r in c) out[r]=Math.floor(c[r]*.4); return out; }
 /* V3.15: −/+ gedrückt halten → in 10er-Schritten (alle Mengen-Knöpfe: Bauern, Krieger, Ochsen, Berufe, zu Bauern machen …) */
 function bindPanelBtns(el){
-  el.querySelectorAll('.ab,.qb,.btab,.pclose[data-a]').forEach(b=>{
+  el.querySelectorAll('.ab,.qb,.btab,.pclose[data-a],.mkb,.mkn button').forEach(b=>{
     b.onclick=()=>{ if(performance.now()-(G.lpEnd||0)<350) return; const n=(b.dataset.n|0)||1; for(let i=0;i<n;i++) action(b.dataset.a);
       if(b.classList.contains('qb') && !b.dataset.n){ try{ if(!localStorage.getItem('ee_tip10')){ localStorage.setItem('ee_tip10','1'); EE.toast('Tipp: − / + gedrückt halten = 10er-Schritte'); } }catch(e){} } };
     if(b.classList.contains('qb') && !b.dataset.n) b.onpointerdown=()=>{ const a=b.dataset.a; clearTimeout(G.lpT); clearInterval(G.lpI); G.lpOn=false;
@@ -1326,9 +1333,10 @@ function action(a){
   if(a.startsWith('seljob-')){ selectKind('worker.'+a.slice(7)); return; }
   if(a==='wtower1'){ buildWallTowers(G.selB, true); return; }
   if(a==='follow'){ startFollow(G.sel[0]); return; }
-  if(a.startsWith('sell-') || a.startsWith('buy-')){ const [op,r]=a.split('-'), pl=G.players[0], M=mkt();
-    if(op==='sell'){ if(pl.res[r]<100){ EE.toast('Nicht genug '+RES_DE[r]); EE.sfx('error'); return; } const g=mktSell(r); pl.res[r]-=100; pl.res.gold+=g; M[r]=Math.max(.3,M[r]*.94); EE.toast('100 '+RES_DE[r]+' verkauft: +'+g+' Gold'); }
-    else { const c=mktBuy(r); if(pl.res.gold<c){ EE.toast('Nicht genug Gold ('+c+' nötig)'); EE.sfx('error'); return; } pl.res.gold-=c; pl.res[r]+=100; M[r]=Math.min(3,M[r]*1.06); EE.toast('100 '+RES_DE[r]+' gekauft: −'+c+' Gold'); }
+  if(a.startsWith('mkn-')){ G.mktN=+a.slice(4); EE.click(); drawPanel(); return; }
+  if(a.startsWith('sell-') || a.startsWith('buy-')){ const [op,r]=a.split('-'), pl=G.players[0], M=mkt(), N=G.mktN||100, q=mktQuote(r,N);
+    if(op==='sell'){ if(pl.res[r]<N){ EE.toast('Nicht genug '+RES_DE[r]+' ('+N+' nötig)'); EE.sfx('error'); return; } pl.res[r]-=N; pl.res.gold+=q.sell; M[r]=q.mSell; EE.toast('🪙 '+N+' '+RES_DE[r]+' verkauft: +'+q.sell+' Gold'); }
+    else { if(pl.res.gold<q.buy){ EE.toast('Nicht genug Gold ('+q.buy+' nötig)'); EE.sfx('error'); return; } pl.res.gold-=q.buy; pl.res[r]+=N; M[r]=q.mBuy; EE.toast('🛒 '+N+' '+RES_DE[r]+' gekauft: −'+q.buy+' Gold'); }
     EE.sfx('click'); updateHUD(); drawPanel(); return; }
   if(a==='pin'){ const ws=G.sel.filter(u=>u.owner===0 && !u.dead), on=!ws.every(u=>u.pin);
     for(const u of ws){ if(on){ u.auto=u.seek=false; u.state='idle'; u.path=null; u.target=null; u.site=null; } else { u.hold=false; u.post=null; } setPin(u,on); }
@@ -2055,10 +2063,11 @@ function showOffer(i, st){
   const el=$('#offer'), col='#'+COLORS[i].toString(16).padStart(6,'0');
   const draw=()=>{ const g=dem||gift;
     el.innerHTML=`<span><i style="background:${col}"></i><span class="ot">${CN(p)} ${cv(p,'bietet','bieten')} ${st==='ally'?'ein Bündnis':'Frieden'} an<b class="og">+ ${ICON[g.r]} ${g.a} ${RES_DE[g.r]} für dich</b></span></span>`
-      + (el.classList.contains('ask') ? `<span class="oask">${['food','wood','stone','gold'].map(r=>`<button class="pr${U2.r===r?' on':''}" data-r="${r}">${ICON[r]}</button>`).join('')}${[100,500,1000,5000].map(a=>`<button class="pa${U2.a===a?' on':''}" data-a="${a}">${a}</button>`).join('')}<button class="pb ok" id="oDem">Fordern</button></span>`
+      + (el.classList.contains('ask') ? `<span class="oask">${['food','wood','stone','gold'].map(r=>`<button class="pr${U2.r===r?' on':''}" data-r="${r}">${ICON[r]}</button>`).join('')}${[-1000,-500,-100].map(a=>`<button class="pa" data-d="${a}">${a}</button>`).join('')}<b class="pamt">${U2.a}</b>${[100,500,1000].map(a=>`<button class="pa" data-d="${a}">+${a}</button>`).join('')}<button class="pb ok" id="oDem">Fordern</button></span>`
       : `<button class="pb no" id="oNo">✕</button><button class="pb more" id="oMore">Mehr verlangen</button><button class="pb ok" id="oYes">✓</button>`);
     el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ EE.click(); U2.r=b.dataset.r; draw(); });
     el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ EE.click(); U2.a=+b.dataset.a; draw(); });
+    el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ EE.click(); U2.a=Math.max(100, Math.min(99900, U2.a+(+b.dataset.d))); draw(); });   // V3.89: in 100er/500er/1000er-Schritten
     const y=$('#oYes'); if(y) y.onclick=()=>done(true); const n=$('#oNo'); if(n) n.onclick=()=>done(false);
     const m=$('#oMore'); if(m) m.onclick=()=>{ EE.click(); el.classList.add('ask'); resetT(40000); draw(); };
     const dm=$('#oDem'); if(dm) dm.onclick=()=>demand(); };
@@ -3367,6 +3376,13 @@ function mkt(){ return G.mkt || (G.mkt={food:1, wood:1, stone:1}); }
 // V2.38: der Markt ist eine Notlösung – teuer kaufen (100 Nahrung = 80 Gold), billig verkaufen (35 Gold); Handel mit Völkern lohnt sich mehr
 const mktSell = r => Math.max(5, Math.round(MKT_BASE[r]*mkt()[r]*.6));   // V2.66: Verkaufen bringt wenig …
 const mktBuy  = r => Math.round(MKT_BASE[r]*mkt()[r]*1.4);              // … Kaufen ist teuer – bei Verbündeten fairer
+// V3.89: Markt-Icons je Epoche (st = Steinzeit, ma = Mittelalter …) – später kommen weitere Sätze dazu
+const MK_SET=['st','st','ma','ma','ma'];
+const mkI = n => `ui/mk_${MK_SET[G.epoch|0]||'st'}_${n}.png`;
+// Preis für N (in 100er-Paketen): jedes Paket verschiebt den Preis wie bisher – große Mengen werden also teurer bzw. bringen weniger
+function mktQuote(r,N){ const k=Math.max(1,Math.round(N/100)); let mb=mkt()[r], ms=mb, buy=0, sell=0;
+  for(let i=0;i<k;i++){ buy+=Math.round(MKT_BASE[r]*mb*1.4); mb=Math.min(3,mb*1.06); sell+=Math.max(5,Math.round(MKT_BASE[r]*ms*.6)); ms=Math.max(.3,ms*.94); }
+  return {buy, sell, mBuy:mb, mSell:ms}; }
 const OX_SVG = '<svg viewBox="0 0 24 24"><path d="M4 11c0-3 3-4 8-4s8 1 8 4v3h-2v4h-2v-4H8v4H6v-4H4z" fill="#8a5a2b"/><path d="M3 8c1-2 3-2 4-1M21 8c-1-2-3-2-4-1" stroke="#e8dcc0" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.4" fill="#e8b64a"/></svg>';
 /* ---------- OCHSE als Hilfstier: steht als Sammelstelle bei den Bauern, sie laden bei ihm ab statt weit zum Lager zu laufen;
    ist er voll (60), bringt er alles zum Lager und kommt zurück ---------- */
@@ -4448,7 +4464,7 @@ function jobRelease(j,k){ const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.in
 function qCards(b, items0, okAction){ const items=items0.map(it=>it.o<0?{...it,o:0,neg:-it.o}:it), P=qPlan(b, items), any=items.some(it=>it.o>0||it.neg); let h='';
   items.forEach((it,i)=>{ const red=it.o>P.n[i];
     h += `<div class="qc${it.o?' set':''}"><span class="qpi">${it.pic}</span><b class="qnm">${it.name}</b><span class="qco">${it.neg?'<span class="qnb">werden Bauern</span>':costText(it.cost)}</span>${it.inQ?`<i class="q">▶${it.inQ}</i>`:''}${it.w?`<i class="qw">⏳${it.w}</i>`:''}
-      ${b && b.queue && b.queue[0]===it.k ? `<i class="qprog"><b style="width:${Math.min(100,(b.qT/(it.k==='boat'?BOAT.time:(it.k==='worker'||it.k.startsWith('j-'))?WORKER_TIME:UNIT[it.k]?UNIT[it.k].time:WORKER_TIME)*100))|0}%"></b></i>` : ''}<span class="qrow"><button class="qb" data-a="${it.m}" aria-label="einen weniger">−</button><b class="qn${red?' red':''}${it.neg?' neg':''}">${it.neg?'−'+it.neg:it.o}</b><button class="qb" data-a="${it.p}" aria-label="einen mehr">+</button></span><span class="qrow q10r"><button class="qb q10" data-a="${it.m}" data-n="10" aria-label="zehn weniger">−10</button><button class="qb q10" data-a="${it.p}" data-n="10" aria-label="zehn mehr">+10</button></span></div>`; });
+      ${b && b.queue && b.queue[0]===it.k ? `<i class="qsec">${qLeft(b)}s</i><i class="qprog"><b style="width:${Math.min(100,(b.qT/(it.k==='boat'?BOAT.time:(it.k==='worker'||it.k.startsWith('j-'))?WORKER_TIME:UNIT[it.k]?UNIT[it.k].time:WORKER_TIME)*100))|0}%"></b></i>` : ''}<span class="qrow"><button class="qb" data-a="${it.m}" aria-label="einen weniger">−</button><b class="qn${red?' red':''}${it.neg?' neg':''}">${it.neg?'−'+it.neg:it.o}</b><button class="qb" data-a="${it.p}" aria-label="einen mehr">+</button></span><span class="qrow q10r"><button class="qb q10" data-a="${it.m}" data-n="10" aria-label="zehn weniger">−10</button><button class="qb q10" data-a="${it.p}" data-n="10" aria-label="zehn mehr">+10</button></span></div>`; });
   const tot={}; items.forEach((it,i)=>{ for(const r in it.cost) if(it.cost[r]*P.n[i]>0) tot[r]=(tot[r]||0)+it.cost[r]*P.n[i]; });
   const W=items.filter(it=>it.w>0), WP=W.length?qPlan(b, items.map(it=>({...it,o:it.w}))):null;
   const why = any ? (P.why.length?'Fehlt: '+P.why.join(' · '):'\u00a0') : W.length ? '⏳ '+W.reduce((a,it)=>a+it.w,0)+' vorgemerkt'+(WP.why.length?' · fehlt: '+WP.why.join(' · '):' · startet gleich') : '\u00a0';
@@ -5036,7 +5052,7 @@ function updateBBar(b){
   b.bar.visible=true; b.bar.position.set(b.x, b.mesh.position.y + (b.kind==='tc'?5.2:small?2.3:b.wallT?3.9:b.size*.9+1), b.z);
   b.bar.quaternion.copy(G.cam.quaternion);
   b.bar.fg.scale.x=Math.max(.001,W*clamp(f,0,1)); b.bar.fg.material.color.setHex(col);
-  if(G.selB===b){ const el=document.querySelector('#panel .qprog b')||document.querySelector('#panel .bar div'); if(el) el.style.width=(clamp(f,0,1)*100).toFixed(1)+'%'; }
+  if(G.selB===b){ const el=document.querySelector('#panel .qprog b')||document.querySelector('#panel .bar div'); if(el) el.style.width=(clamp(f,0,1)*100).toFixed(1)+'%'; const sc=document.querySelector('#panel .qsec'); if(sc && b.queue && b.queue.length) sc.textContent=qLeft(b)+'s'; }
 }
 // Lager füllen sich sichtbar: Haufen aus Holzstämmen, Steinen, Goldbrocken und Beeren-/Fleischvorrat
 // wachsen und schrumpfen mit dem Vorrat des Volkes
@@ -7166,7 +7182,7 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{place:k=>startPlace(k), row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{place:k=>startPlace(k), mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
 // V3.67: Ländergrenzen (Natural Earth, vereinfacht, 1/20 Grad) – nur für die Gebiete, nie als Namen auf der Karte
 const CTRY_ID=["AFG","AGO","ALB","ARE","ARG","ARM","ATF","AUS","AUT","AZE","BDI","BEL","BEN","BFA","BGD","BGR","BHS","BIH","BLR","BLZ","BMU","BOL","BRA","BRN","BTN","BWA","CAF","CAN","CHE","CHL","CHN","CIV","CMR","COD","COG","COL","CRI","CUB","NOR","CYP","CZE","DEU","DJI","DNK","DOM","DZA","ECU","EGY","ERI","ESP","EST","ETH","FIN","FJI","FLK","FRA","GAB","GBR","GEO","GHA","GIN","GMB","GNB","GNQ","GRC","GRL","GTM","GUF","GUY","HND","HRV","HTI","HUN","IDN","IND","IRL","IRN","IRQ","ISL","ISR","ITA","JAM","JOR","JPN","KAZ","KEN","KGZ","KHM","KOR","CS-KM","KWT","LAO","LBN","LBR","LBY","LKA","LSO","LTU","LUX","LVA","MAR","MDA","MDG","MEX","MKD","MLI","MLT","MMR","MNE","MNG","MOZ","MRT","MWI","MYS","NAM","NCL","NER","NGA","NIC","NLD","NOR","NPL","NZL","OMN","PAK","PAN","PER","PHL","PNG","POL","PRI","PRK","PRT","PRY","QAT","ROU","RUS","RWA","ESH","SAU","SDN","SSD","SEN","SLB","SLE","SLV","SOM","SOM","SRB","SUR","SVK","SVN","SWE","SWZ","SYR","TCD","TGO","THA","TJK","TKM","TLS","TTO","TUN","TUR","TWN","TZA","UGA","UKR","URY","USA","UZB","VEN","VNM","VUT","PSE","YEM","ZAF","ZMB","ZWE"];
