@@ -2341,7 +2341,7 @@ function updateCam(){
   const shadows = G.gfx>=1 && s.dist<60 && !(G.dn && G.dn.night>.5);   // nachts keine harten Mondschatten
   if(G.sun.castShadow!==shadows){ G.sun.castShadow=shadows; }
   G.farView = s.dist>55;
-  if(!G.border3D) buildBorders3D(); if(G.border3D){ G.border3D.visible = s.dist>28; G.border3D.material.opacity = clamp((s.dist-28)/60,0,1)*.6; }
+  if(!G.border3D) buildBorders3D(); if(G.border3D){ G.border3D.visible = s.dist>260; G.border3D.material.opacity = clamp((s.dist-260)/120,0,1)*.6;   /* V4.01: Grenzlinien erst weit draußen */ }
 }
 function centerCamOn(x,z){ G.camS.x=x; G.camS.z=z+4; }
 
