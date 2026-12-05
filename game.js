@@ -556,8 +556,8 @@ function drawPanel(){
       // V3.89: schönes Marktfenster – links kaufen, rechts verkaufen, Menge 100/500/1000, Preis-Trend
       const N=G.mktN||100, P0=G.players[0], IMG={food:'nahrung',wood:'holz',stone:'stein'};
       h += `<div class="mkt"><div class="mkh"><img src="${mkI('markt')}" alt=""><b>Markt</b><div class="mkn">${[100,500,1000].map(n=>`<button class="${n===N?'on':''}" data-a="mkn-${n}">${n}</button>`).join('')}</div><span class="mkg"><img src="${mkI('gold')}" alt="">${Math.floor(P0.res.gold)}</span></div>`;
-      for(const r of ['food','wood','stone']){ const q=mktQuote(r,N), tr=M[r]>1.03?'<i class="up">▲ teurer</i>':M[r]<.97?'<i class="dn">▼ billiger</i>':'<i>● normal</i>';
-        h += `<div class="mkc"><div class="mkt1"><img src="${mkI(IMG[r])}" alt=""><span><b>${RES_DE[r]} <em>${Math.floor(P0.res[r])}</em></b>${tr}</span></div>
+      for(const r of ['food','wood','stone']){ const q=mktQuote(r,N), tr=M[r]>1.03?'<i class="mtr up" title="teurer">▲</i>':M[r]<.97?'<i class="mtr dn" title="billiger">▼</i>':'<i class="mtr" title="normal">●</i>';
+        h += `<div class="mkc"><div class="mkt1"><img src="${mkI(IMG[r])}" alt=""><span><b>${RES_DE[r]}</b><u class="mkv">Vorrat <em>${Math.floor(P0.res[r])}</em></u></span>${tr}</div>
           <div class="mkt2"><button class="mkb buy${P0.res.gold<q.buy?' off':''}" data-a="buy-${r}"><img src="${mkI('kaufen')}" alt=""><span>Kaufen<small>−${q.buy}</small></span></button>
           <button class="mkb sell${P0.res[r]<N?' off':''}" data-a="sell-${r}"><img src="${mkI('verkaufen')}" alt=""><span>Verkaufen<small>+${q.sell}</small></span></button></div></div>`; }
       h += `</div>`; }
@@ -4480,7 +4480,10 @@ function jobRelease(j,k){ const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.in
 function qCards(b, items0, okAction){ const items=items0.map(it=>it.o<0?{...it,o:0,neg:-it.o}:it), P=qPlan(b, items), any=items.some(it=>it.o>0||it.neg); let h='';
   items.forEach((it,i)=>{ const red=it.o>P.n[i];
     // V3.93: ein System überall – Minus links (−10 −1), Mitte Bild/Name/Menge, Plus rechts (+1 +10)
-    const prog = b && b.queue && b.queue[0]===it.k ? `<i class="qsec">⏳ ${qLeft(b)} s</i><i class="qprog"><b style="width:${Math.min(100,(b.qT/qTime(it.k))*100)|0}%"></b></i>` : '';
+    let prog = b && b.queue && b.queue[0]===it.k ? `<i class="qsec">⏳ ${qLeft(b)} s</i><i class="qprog"><b style="width:${Math.min(100,(b.qT/qTime(it.k))*100)|0}%"></b></i>` : '';
+    if(!prog && it.w>0){ const P0=G.players[0], c=it.cost||{}; let f=1; for(const r in c) if(c[r]>0) f=Math.min(f,(P0.res[r]||0)/c[r]); f=clamp(f,0,1);   // V3.96: auch Vorgemerktes zeigt einen Balken
+      const space = it.pop!==false && !it.job && qRoom(it.k)<=0;
+      prog = `<i class="qsec">⏳ ${space?'wartet auf Platz':f>=1?'startet gleich':'Rohstoffe '+Math.round(f*100)+' %'}</i><i class="qprog wait"><b style="width:${space?100:Math.round(f*100)}%"></b></i>`; }
     const QS=G.qStep||1;
     h += `<div class="qc qrw${it.o?' set':''}"><button class="qb sm one" data-a="${it.m}"${QS>1?` data-n="${QS}"`:''} aria-label="weniger">−</button>
       <span class="qmid"><span class="qpi">${it.pic}</span><span class="qtx"><b class="qnm">${it.name}</b><span class="qco">${it.neg?'<span class="qnb">werden Bauern</span>':costText(it.cost)}</span></span><b class="qn${red?' red':''}${it.neg?' neg':''}">${it.neg?'−'+it.neg:it.o}</b>${it.inQ?`<i class="q">▶${it.inQ}</i>`:''}${it.w?`<i class="qw">⏳${it.w}</i>`:''}${prog}</span>
