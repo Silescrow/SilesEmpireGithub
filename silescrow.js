@@ -284,7 +284,7 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
   function vLogin(){
     titel('🔑 ANMELDEN');
     const LG=loginGet()||{m:'',p:''};
-    box.innerHTML = `<form id="scF" onsubmit="return false"><label>Name oder E-Mail</label><input id="scMail" name="email" type="text" autocomplete="username" autocapitalize="none" value="${esc(entwurf.mail||LG.m||'')}">
+    box.innerHTML = `<form id="scF" onsubmit="return false"><label>Benutzername oder E-Mail</label><input id="scMail" name="email" type="text" autocomplete="username" autocapitalize="none" value="${esc(entwurf.mail||LG.m||'')}">
       <label>PIN (6 Ziffern)</label><input id="scP" name="password" inputmode="numeric" type="password" maxlength="6" autocomplete="current-password" value="${esc(LG.p||'')}">
       <label class="klein" style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="scMerk" ${(!LG.m||LG.p)?'checked':''} style="width:auto"> Auf diesem Gerät angemeldet bleiben</label></form>
       <div class="sc-k"><button class="sc-b" id="scZ">◀ ZURÜCK</button><button class="sc-b gold" id="scOk">🔑 ANMELDEN</button></div>
