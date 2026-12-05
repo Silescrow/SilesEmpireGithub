@@ -1333,6 +1333,7 @@ function action(a){
   if(a.startsWith('seljob-')){ selectKind('worker.'+a.slice(7)); return; }
   if(a==='wtower1'){ buildWallTowers(G.selB, true); return; }
   if(a==='follow'){ startFollow(G.sel[0]); return; }
+  if(a.startsWith('qstep-')){ G.qStep=+a.slice(6); EE.click(); drawPanel(); return; }
   if(a.startsWith('mkn-')){ G.mktN=+a.slice(4); EE.click(); drawPanel(); return; }
   if(a.startsWith('sell-') || a.startsWith('buy-')){ const [op,r]=a.split('-'), pl=G.players[0], M=mkt(), N=G.mktN||100, q=mktQuote(r,N);
     if(op==='sell'){ if(pl.res[r]<N){ EE.toast('Nicht genug '+RES_DE[r]+' ('+N+' nötig)'); EE.sfx('error'); return; } pl.res[r]-=N; pl.res.gold+=q.sell; M[r]=q.mSell; EE.toast('🪙 '+N+' '+RES_DE[r]+' verkauft: +'+q.sell+' Gold'); }
@@ -2066,13 +2067,13 @@ function showOffer(i, st){
   const draw=()=>{
     el.innerHTML=`<span><i style="background:${col}"></i><span class="ot">${CN(p)} ${cv(p,'bietet','bieten')} ${st==='ally'?'ein Bündnis':'Frieden'} an<b class="og">+ ${gtxt()} für dich</b></span></span>`
       + (el.classList.contains('ask')
-        ? `<span class="oask">`
-          + '<span class="ogrid">' + RR.map(r=>`<span class="ores">${[1000,100,10].map(n=>`<button class="pa minus" data-r="${r}" data-v="${-n}">−${n}</button>`).join('')}<span class="oamt"><img src="${mkI(MKI[r])}" alt=""><span><small>${RES_DE[r]}</small><b>${U2[r]}</b></span></span>${[10,100,1000].map(n=>`<button class="pa plus" data-r="${r}" data-v="${n}">+${n}</button>`).join('')}</span>`).join('') + '</span>'
+        ? `<span class="oask"><span class="ostep">Schritt ${[10,100,1000].map(a=>`<button class="pa${U2.s===a?' on':''}" data-s="${a}">${a}</button>`).join('')}</span><i class="obr"></i>`
+          + '<span class="ogrid">' + RR.map(r=>`<span class="ores"><button class="pa minus" data-r="${r}" data-v="-1">−</button><span class="oamt"><img src="${mkI(MKI[r])}" alt=""><span><small>${RES_DE[r]}</small><b>${U2[r]}</b></span></span><button class="pa plus" data-r="${r}" data-v="1">+</button></span>`).join('') + '</span>'
           + `<i class="obr"></i><button class="pb no" id="oBack">Zurück</button><button class="pb ok" id="oDem">Fordern</button></span>`
         : `<button class="pb no" id="oNo">✕</button><button class="pb more" id="oMore">Mehr verlangen</button><button class="pb ok" id="oYes">✓</button>`);
     // V3.92: Variante C – große Karten, bei jedem Rohstoff Plus links und Minus rechts, Schrittweite 100/500/1000
     el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ EE.click(); U2.s=+b.dataset.s; draw(); });
-    el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ EE.click(); const r=b.dataset.r; U2[r]=clamp(U2[r]+(+b.dataset.v),0,99990); draw(); });   // V3.93: −1000 −100 −10 · Rohstoff · +10 +100 +1000
+    el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ EE.click(); const r=b.dataset.r; U2[r]=clamp(U2[r]+(+b.dataset.v)*U2.s,0,99990); draw(); });   // V3.94: Variante A   // V3.93: −1000 −100 −10 · Rohstoff · +10 +100 +1000
     const y=$('#oYes'); if(y) y.onclick=()=>done(true); const n=$('#oNo'); if(n) n.onclick=()=>done(false);
     const bk=$('#oBack'); if(bk) bk.onclick=()=>{ EE.click(); el.classList.remove('ask'); draw(); };
     const m=$('#oMore'); if(m) m.onclick=()=>{ EE.click(); el.classList.add('ask'); resetT(40000); draw(); };
@@ -4470,10 +4471,11 @@ function qCards(b, items0, okAction){ const items=items0.map(it=>it.o<0?{...it,o
   items.forEach((it,i)=>{ const red=it.o>P.n[i];
     // V3.93: ein System überall – Minus links (−10 −1), Mitte Bild/Name/Menge, Plus rechts (+1 +10)
     const prog = b && b.queue && b.queue[0]===it.k ? `<i class="qsec">⏳ ${qLeft(b)} s</i><i class="qprog"><b style="width:${Math.min(100,(b.qT/qTime(it.k))*100)|0}%"></b></i>` : '';
-    h += `<div class="qc qrw${it.o?' set':''}"><button class="qb sm" data-a="${it.m}" data-n="10">−10</button><button class="qb sm one" data-a="${it.m}" aria-label="einen weniger">−</button>
+    const QS=G.qStep||1;
+    h += `<div class="qc qrw${it.o?' set':''}"><button class="qb sm one" data-a="${it.m}"${QS>1?` data-n="${QS}"`:''} aria-label="weniger">−</button>
       <span class="qmid"><span class="qpi">${it.pic}</span><span class="qtx"><b class="qnm">${it.name}</b><span class="qco">${it.neg?'<span class="qnb">werden Bauern</span>':costText(it.cost)}</span></span><b class="qn${red?' red':''}${it.neg?' neg':''}">${it.neg?'−'+it.neg:it.o}</b>${it.inQ?`<i class="q">▶${it.inQ}</i>`:''}${it.w?`<i class="qw">⏳${it.w}</i>`:''}${prog}</span>
-      <button class="qb sp one" data-a="${it.p}" aria-label="einen mehr">+</button><button class="qb sp" data-a="${it.p}" data-n="10">+10</button></div>`; });
-  h='<div class="qset rows">'+h+'</div>';
+      <button class="qb sp one" data-a="${it.p}"${QS>1?` data-n="${QS}"`:''} aria-label="mehr">+</button></div>`; });
+  h='<div class="qset rows"><div class="qstep">Schritt '+[1,10].map(n=>`<button class="qb${(G.qStep||1)===n?' on':''}" data-a="qstep-${n}" data-n="1">${n}</button>`).join('')+'</div>'+h+'</div>';   // V3.94: Variante A – Schrittweite oben, nur ein − und ein +
   const tot={}; items.forEach((it,i)=>{ for(const r in it.cost) if(it.cost[r]*P.n[i]>0) tot[r]=(tot[r]||0)+it.cost[r]*P.n[i]; });
   const W=items.filter(it=>it.w>0), WP=W.length?qPlan(b, items.map(it=>({...it,o:it.w}))):null;
   const why = any ? (P.why.length?'Fehlt: '+P.why.join(' · '):'\u00a0') : W.length ? '⏳ '+W.reduce((a,it)=>a+it.w,0)+' vorgemerkt'+(WP.why.length?' · fehlt: '+WP.why.join(' · '):' · startet gleich') : '\u00a0';

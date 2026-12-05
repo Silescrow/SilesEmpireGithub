@@ -749,6 +749,30 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 #offer .ores{width:auto}#offer .ogrid{grid-template-columns:1fr}
 #offer .oask .ores .pa{width:auto;min-width:38px;height:34px;font:800 12px sans-serif;padding:0 4px}#offer .oask .ores{gap:3px}#offer .oamt img{width:30px;height:30px}
 #offer .oamt{min-width:104px}
+
+/* V3.94: Schrittweite oben */
+#panel .qstep{display:flex;align-items:center;justify-content:center;gap:5px;font:700 12px sans-serif;color:#e8d6a8}
+#panel .qstep .qb{height:28px;min-width:40px;border-radius:8px;border:1.5px solid #ffffff40;background:#0b1130;color:#fff;font:800 13px sans-serif}
+#panel .qstep .qb.on{background:#e8b64a;border-color:#e8b64a;color:#2a1a04}
+#panel .qc.qrw .qb.one{min-width:46px;height:38px;font-size:22px}
+#panel .qc.qrw .qmid{min-width:210px}
+#offer .oask .ores .pa{min-width:46px;height:38px;font:900 22px sans-serif}
+#offer .ogrid{grid-template-columns:repeat(2,max-content);justify-content:center}#offer .oamt{min-width:96px}
+
+/* V3.94: Angebots-Fenster und Meldungen im Epochen-Look (Steinzeit: Holzrahmen, Stein/Leder innen) */
+#game.ep1 #offer{border:20px solid transparent;border-image:var(--ep-frame) 64 fill / 20px stretch;background:none;border-radius:0;padding:0 4px;box-shadow:0 14px 34px #000c}
+#game.ep1 #offer .ot{color:#f3e2c2;text-shadow:0 1px 2px #000}
+#game.ep1 #offer .pa,#game.ep1 #offer .pr{background:linear-gradient(rgba(28,22,16,.35),rgba(10,8,6,.7)),var(--ep-in) center/cover;border:1.5px solid #9c8462;color:#f0d9a8}
+#game.ep1 #offer .pa.on{background:#d9b98a;color:#2a1a04;border-color:#f3e2c2}
+#game.ep1 #offer .pa.plus{background:linear-gradient(rgba(20,60,18,.55),rgba(8,30,6,.8)),var(--ep-in) center/cover;border-color:#7fc06a;color:#d8ffc8}
+#game.ep1 #offer .pa.minus{background:linear-gradient(rgba(80,24,10,.55),rgba(40,10,4,.8)),var(--ep-in) center/cover;border-color:#d07a52;color:#ffd2bf}
+#game.ep1 #offer .ores{background:linear-gradient(90deg,rgba(18,14,10,.55),rgba(10,8,6,.78)),var(--ep-in) center/cover;border-color:#6e5a40}
+#game.ep1 .toast,#game.ep1:not(.hidden) ~ .toast{background:linear-gradient(rgba(28,22,16,.55),rgba(10,8,6,.85)),var(--ep-in) center/cover;border-color:#9c8462;color:#f3e2c2}
+#game.ep1 #panel .qstep .qb{background:linear-gradient(rgba(28,22,16,.35),rgba(10,8,6,.7)),var(--ep-in) center/cover;border-color:#9c8462;color:#f0d9a8}
+#game.ep1 #panel .qstep .qb.on{background:#d9b98a;color:#2a1a04;border-color:#f3e2c2}
+#game.ep1 #panel .qc.qrw .qb.sp{background:linear-gradient(rgba(20,60,18,.55),rgba(8,30,6,.8)),var(--ep-in) center/cover;border-color:#7fc06a;color:#d8ffc8}
+#game.ep1 #panel .qc.qrw .qb.sm{background:linear-gradient(rgba(80,24,10,.55),rgba(40,10,4,.8)),var(--ep-in) center/cover;border-color:#d07a52;color:#ffd2bf}
+#game.ep1 #panel .mkn button{background:linear-gradient(rgba(28,22,16,.35),rgba(10,8,6,.7)),var(--ep-in) center/cover;border-color:#9c8462;color:#f0d9a8}#game.ep1 #panel .mkn button.on{background:#d9b98a;color:#2a1a04}
 </style>
 </head>
 <body>
@@ -758,7 +782,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 3.93</div>
+    <div class="ver2">Version 3.94</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -779,7 +803,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V3.93</div>
+  <div class="ver">Siles Empire · V3.94</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <div class="wz"><span class="wztabs" id="wzTabs" hidden></span><button class="mebtn" id="meBtn"><img class="mic" src="ui/m_krone.png" alt=""><span id="meName"></span> <i>✎</i></button><b id="wzT" hidden></b><span id="wzH">Tippe das Volk an, mit dem du spielen willst</span><button class="wzdice" id="wzDice" aria-label="Zufällig"><img class="mic" src="ui/m_zufall.png" alt=""><small>Zufall</small></button></div>
@@ -817,9 +841,9 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=3.93"></script>
-<script src="i18n.js?v=3.93"></script>
-<script src="audio.js?v=3.93"></script>
+<script src="i18n_texte.js?v=3.94"></script>
+<script src="i18n.js?v=3.94"></script>
+<script src="audio.js?v=3.94"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1183,7 +1207,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.93',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.94',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -1210,10 +1234,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=3.93"></script>
-<script src="game.js?v=3.93"></script>
-<script src="silescrow.js?v=3.93"></script>
-<script src="online.js?v=3.93"></script>
+<script src="three.min.js?v=3.94"></script>
+<script src="game.js?v=3.94"></script>
+<script src="silescrow.js?v=3.94"></script>
+<script src="online.js?v=3.94"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
