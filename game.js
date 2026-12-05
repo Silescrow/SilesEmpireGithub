@@ -864,9 +864,9 @@ function updatePopulation(dt){
    ============================================================ */
 const UNIT = {
   worker:{name:'Bauer', hp:40, atk:2, range:.9, cd:1.3, speed:3.1, bld:.2},
-  club:  {name:'Axtkrieger', hp:95, atk:9, range:1.1, cd:1.15, speed:3.0, bld:.6, cost:{food:50,wood:20,gold:10}, time:12, weapon:'w_axe', wlen:.5},
-  spear: {name:'Speerträger', hp:85, atk:7, range:1.7, cd:1.0, speed:3.2, bld:.4, cost:{food:45,wood:30,gold:15}, time:12, weapon:'w_spear', wlen:1.35},
-  bow:   {name:'Bogenschütze', hp:55, atk:6, range:9, cd:1.7, speed:3.0, bld:.25, cost:{food:40,wood:45,gold:20}, time:14, weapon:'w_bow', wlen:1.0, ranged:true},
+  club:  {name:'Axtkrieger', hp:95, atk:9, range:1.1, cd:1.15, speed:3.0, bld:.6, cost:{food:50,wood:20,gold:10}, time:10, weapon:'w_axe', wlen:.5},
+  spear: {name:'Speerträger', hp:85, atk:7, range:1.7, cd:1.0, speed:3.2, bld:.4, cost:{food:45,wood:30,gold:15}, time:10, weapon:'w_spear', wlen:1.35},
+  bow:   {name:'Bogenschütze', hp:55, atk:6, range:9, cd:1.7, speed:3.0, bld:.25, cost:{food:40,wood:45,gold:20}, time:10, weapon:'w_bow', wlen:1.0, ranged:true},
 };
 UNIT_DE.club='Axtkrieger'; UNIT_DE.spear='Speerträger'; UNIT_DE.bow='Bogenschützen';
 const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox';
