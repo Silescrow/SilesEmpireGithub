@@ -1243,20 +1243,20 @@ function destroyBuilding(b){
 function canSurrender(i){ return !G.over && !G.builds.some(b=>b.owner===i && b.kind==='tc' && !b.dead) && !G.units.some(u=>u.owner===i && u.kind==='worker' && !u.dead); }
 function surrender(i,why){ const p=G.players[i]; if(!p) return;
   if(i===0) G.over=true; else p.out=true;
-  // Wie in Empire Earth 2: Das Land des Verlierers (auch erobertes) gehört dem, der ihn besiegt hat
+  // V4.05: Das Land des Verlierers wird frei; der Sieger beansprucht es erst mit einem Stadtzentrum
   const w=p.lastFoe, win=(w!=null && w!==i && G.players[w] && !G.players[w].out && !(w===0&&G.over)) ? w : null, ids=new Set();
   for(const [id,o] of G.reg.owner) if(o===i) ids.add(id);
   for(const b of G.builds) if(b.owner===i && !b.dead && !isWallPart(b) && b.kind!=='road'){ const id=regionAt(b.x,b.z); if(id>=0 && regOwner(id)<0) ids.add(id); }
   for(const b of G.builds.slice()) if(b.owner===i && !b.dead){ b.quietRemove=true; destroyBuilding(b); }
   for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true);
-  for(const id of ids){ if(win!=null) G.reg.owner.set(id,win); else G.reg.owner.delete(id); }
-  if(win===0 && ids.size) setTimeout(()=>EE.toast('🚩 '+ids.size+' '+(ids.size===1?'Gebiet gehört':'Gebiete gehören')+' jetzt dir'),1800);
+  for(const id of ids) G.reg.owner.delete(id);   // V4.05: Land wird nach dem Krieg frei – beansprucht wird es erst mit einem Stadtzentrum
+  if(win===0 && ids.size) setTimeout(()=>EE.toast('🚩 '+ids.size+' '+(ids.size===1?'Gebiet ist':'Gebiete sind')+' jetzt frei – baue dort ein Stadtzentrum, um es zu beanspruchen'),1800);
   /* V3.28: Beute – der Eroberer bekommt alle gesammelten Rohstoffe des Besiegten */
   if(win!=null && p.res){ const W=G.players[win], loot={}; let any=0;
     for(const k of ['food','wood','stone','gold']){ const v=Math.max(0,Math.floor(p.res[k]||0)); if(v){ W.res[k]=(W.res[k]||0)+v; loot[k]=v; any+=v; } p.res[k]=0; }
     if(win===0 && any){ updateHUD(); setTimeout(()=>EE.toast('💰 Beute: '+['food','wood','stone','gold'].filter(k=>loot[k]).map(k=>loot[k]+' '+({food:'Nahrung',wood:'Holz',stone:'Stein',gold:'Gold'})[k]).join(', ')),3400); } }
   if(i===0){ try{localStorage.removeItem(SAVE_KEY)}catch(e){} select([],null); drawPanel(); EE.toast(why==='conq'?'💀 Niederlage – kein Stadtzentrum, keine Kriegerhütte und keine Krieger mehr':'🏳 Du hast kapituliert – dein Volk verlässt das Land'); EE.sfx('error'); }
-  else { EE.toast(why==='conq'?(win===0?'⚔ Du hast '+cn(p,2)+' komplett erobert – die Zivilisation wurde ausgelöscht. Ihr Land und ihre Rohstoffe gehören jetzt dir':'⚔ '+CN(p)+' wurde ausgelöscht – ihr Land gehört jetzt '+(win!=null?cn(G.players[win],1):'niemandem')):'🏳 '+CN(p)+' '+cv(p,'kapituliert','kapitulieren')+' – alle Bauten verschwinden'+(win===0?'. Ihr Land und ihre Rohstoffe gehören jetzt dir':'')); EE.sfx('fanfare',.6); checkEnd(); } }
+  else { EE.toast(why==='conq'?(win===0?'⚔ Du hast '+cn(p,2)+' komplett erobert – die Zivilisation wurde ausgelöscht. Ihre Rohstoffe gehören jetzt dir':'⚔ '+CN(p)+' wurde ausgelöscht – ihr Land ist jetzt frei'):'🏳 '+CN(p)+' '+cv(p,'kapituliert','kapitulieren')+' – alle Bauten verschwinden'+(win===0?'. Ihre Rohstoffe gehören jetzt dir':'')); EE.sfx('fanfare',.6); checkEnd(); } }
 function surrenderTick(){ if(G.over) return;
   // V3.11: Eroberung wie in Empire Earth 2 – ein Volk ist besiegt, wenn es keine Krieger und kein Gebäude mehr hat, das Leute hervorbringt
   // (Stadtzentrum, Kriegerhütte). Dann werden alle seine Bauten zerstört und das Land geht an den Eroberer. Gilt für dich und die KI.
