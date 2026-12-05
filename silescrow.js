@@ -33,6 +33,17 @@
   const K_KONTO = 'scKonto';                                      // gemeinsam mit dem Silescrow Cup (gleiche Seite silescrow.github.io)
   const kSync = () => 'scSync_'+SP.id;
   function konto(){ return jget(K_KONTO, null); }
+  // Anmeldedaten auf diesem Gerät merken → nur noch ANMELDEN drücken bzw. automatisch wieder anmelden
+  const K_LOGIN='scLogin';
+  const loginGet=()=>{ const d=jget(K_LOGIN,null); if(!d) return null; let p=''; try{ p=d.p?atob(d.p).split('').reverse().join(''):''; }catch(e){} return {m:d.m||'', p}; };
+  const loginSet=(m,p)=>lsSet(K_LOGIN, JSON.stringify({m, p:p?btoa(p.split('').reverse().join('')):''}));
+  async function anmeldenMit(m,p){ const f2=await fb(); await f2.bereit(); const uid=await f2.an(m,p);
+    const g=await f2.get('spieler/'+uid), d=await f2.get(pfad('spieler/'+uid)); const name=(g&&g.name)||(d&&d.name)||m.split('@')[0];
+    if(!d) await f2.set(pfad('spieler/'+uid), {name, erstellt:Date.now(), zuletzt:Date.now(), stand:'', standTs:0});
+    kontoSetzen({uid, name, email:m, seit:(g&&g.erstellt)||Date.now()}); return name; }
+  let autoP=null;
+  function autoAn(){ if(autoP) return autoP; const L=loginGet(); if(!L||!L.m||!L.p||!SC.netz) return Promise.resolve(false);
+    return autoP=anmeldenMit(L.m,L.p).then(()=>true,()=>false).finally(()=>{ setTimeout(()=>autoP=null,3000); }); }
   function kontoSetzen(k){ if(k) lsSet(K_KONTO, JSON.stringify(k)); else lsDel(K_KONTO); ecke(); try{ window.dispatchEvent(new Event('sc-konto')); }catch(e){} }
   function toast(t){ try{ (SP&&SP.toast||alert)(t); }catch(e){} }
   async function packen(s){
@@ -263,14 +274,16 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
         await f2.set(pfad('spieler/'+uid), {name:e.name, erstellt:t, zuletzt:t, stand:'', standTs:0});
       }catch(x){ busy(b,false); return msg(fehlerText(x),true); }
       try{ await f2.bestaetigen(); }catch(x){}
-      kontoSetzen({uid, name:e.name, email:e.mail, seit:t}); entwurf={};
+      kontoSetzen({uid, name:e.name, email:e.mail, seit:t}); loginSet(e.mail,p); entwurf={};
       nachAnmelden(true); zeige('konto'); msg('🎉 Willkommen, '+e.name+'! Deine Silescrow ID ist fertig.');
     };
   }
   function vLogin(){
     titel('🔑 ANMELDEN');
-    box.innerHTML = `<label>E-Mail</label><input id="scMail" type="email" autocomplete="email" value="${esc(entwurf.mail||'')}">
-      <label>PIN (6 Ziffern)</label><input id="scP" inputmode="numeric" type="password" maxlength="6" autocomplete="current-password">
+    const LG=loginGet()||{m:'',p:''};
+    box.innerHTML = `<form id="scF" onsubmit="return false"><label>E-Mail</label><input id="scMail" name="email" type="email" autocomplete="username" value="${esc(entwurf.mail||LG.m||'')}">
+      <label>PIN (6 Ziffern)</label><input id="scP" name="password" inputmode="numeric" type="password" maxlength="6" autocomplete="current-password" value="${esc(LG.p||'')}">
+      <label class="klein" style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="scMerk" ${(!LG.m||LG.p)?'checked':''} style="width:auto"> Auf diesem Gerät angemeldet bleiben</label></form>
       <div class="sc-k"><button class="sc-b" id="scZ">◀ ZURÜCK</button><button class="sc-b gold" id="scOk">🔑 ANMELDEN</button></div>
       <div class="sc-k"><button class="sc-b mini" id="scV">PIN vergessen?</button></div><div class="sc-msg" id="scM"></div>`;
     q('scP').oninput=function(){ this.value=this.value.replace(/\D/g,'').slice(0,6); };
@@ -281,11 +294,7 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
       const s=pinSperre(m); if(s) return msg('Zu viele falsche PINs. Wieder möglich ab '+uhr(s)+'.',true);
       const b=this; busy(b,true); msg('Anmelden …');
       try{
-        const f2=await fb(); await f2.bereit(); const uid=await f2.an(m,p); pinOk(m);
-        const g=await f2.get('spieler/'+uid), d=await f2.get(pfad('spieler/'+uid));
-        const name=(g&&g.name)||(d&&d.name)||m.split('@')[0];
-        if(!d) await f2.set(pfad('spieler/'+uid), {name, erstellt:Date.now(), zuletzt:Date.now(), stand:'', standTs:0});
-        kontoSetzen({uid, name, email:m, seit:(g&&g.erstellt)||Date.now()});
+        const name=await anmeldenMit(m,p); pinOk(m); loginSet(m, q('scMerk')&&q('scMerk').checked ? p : '');
         nachAnmelden(true); zeige('konto'); msg('Willkommen zurück, '+name+'!');
       }catch(x){ busy(b,false);
         if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test((x&&x.code)||'')){ const r=pinFalsch(m); return msg(r>0?'E-Mail oder PIN ist falsch. Noch '+r+' Versuche.':'Zu viele falsche PINs – kurz gesperrt.',true); }
@@ -333,7 +342,7 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
     q('scSi').onclick=async function(){ busy(this,true); const r=await hochladen(true); busy(this,false); msg(r==='ok'||r==='gleich'?'Gesichert ✔':r==='leer'?'Noch kein Spielstand zum Sichern.':r==='gross'?'Spielstand zu groß für die Cloud.':'Gerade nicht möglich – später automatisch.', r!=='ok'&&r!=='gleich'); vKontoWolke(); };
     if(q('scAd')) q('scAd').onclick=()=>zeige('admin');
     q('scAb').onclick=async()=>{ if(!confirm('Wirklich abmelden? Dein Spielstand bleibt auf diesem Gerät.')) return; await hochladen(false); try{ const f2=await fb(); await f2.ab(); }catch(e){}
-      lsDel(kSync()); hoerenAus(); SC.admin=false; kontoSetzen(null); zeige('start'); };
+      lsDel(kSync()); hoerenAus(); SC.admin=false; { const L=loginGet(); if(L) loginSet(L.m,''); } kontoSetzen(null); zeige('start'); };
     if(NEWS.length) q('scNews').innerHTML='<p class="klein" style="margin-top:12px">📰 Neuigkeiten</p>'+NEWS.slice(0,3).map(n=>`<div class="sc-row"><div class="n">${esc(n.text)}<small>${uhr(n.t)}</small></div></div>`).join('');
   }
   function vKontoWolke(){ if(ansicht==='konto') setTimeout(()=>{ if(ansicht==='konto') vKonto(); }, 900); }
@@ -389,7 +398,7 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
       praesenz(); hoeren(); ecke(); abgleich();
       f2.liste(pfad('news'), 5).then(l=>{ NEWS=l; const n=l[0], g=lsGet('scNews_'+SP.id); if(n && n.id!==g && Date.now()-(n.t||0)<14*864e5){ lsSet('scNews_'+SP.id, n.id); pop('📰 <b>Neuigkeit</b><br>'+esc(n.text)); } }).catch(()=>{});
     }catch(e){ if(/nicht-angemeldet/.test((e&&e.code)||'') && SC.netz){ // Firebase-Sitzung weg (z. B. Browserdaten gelöscht): neu anmelden
-        kontoSetzen(null); if(SP.pflicht!==false) zeige('start'); } }
+        kontoSetzen(null); if(await autoAn()) return nachAnmelden(); if(SP.pflicht!==false) zeige(loginGet()?'login':'start'); } }
   }
   function praesenz(){ const k=konto(); if(!k || document.hidden || !SC.netz) return; fbIch().then(f2=>f2.set('praesenz/'+k.uid, {name:k.name, t:Date.now(), spiel:SP.id})).catch(()=>{}); }
   setInterval(praesenz, 2*60e3);
@@ -606,7 +615,7 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
     SP = cfg; bauen(); SC.bereit = true; netzSetzen(navigator.onLine!==false);
     // Prüfen, ob wirklich Internet da ist (navigator.onLine lügt manchmal)
     if(SC.netz) fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(r=>{ if(!r.ok) throw 0; }).catch(()=>{ if(location.protocol!=='file:') netzSetzen(false); });
-    if(konto()) nachAnmelden();
-    const iv=setInterval(()=>{ if(SP.imMenue && !SP.imMenue()) return; clearInterval(iv); if(!konto() && pflicht()) zeige('start'); ecke(); }, 400);   // erst wenn das Hauptmenü da ist
+    if(konto()) nachAnmelden(); else autoAn().then(ok=>{ if(ok) nachAnmelden(); });
+    const iv=setInterval(async()=>{ if(SP.imMenue && !SP.imMenue()) return; clearInterval(iv); if(!konto() && await autoAn()) nachAnmelden(); if(!konto() && pflicht()) zeige(loginGet()?'login':'start'); ecke(); }, 400);   // erst wenn das Hauptmenü da ist
   };
 })();
