@@ -37,10 +37,13 @@
   const K_LOGIN='scLogin';
   const loginGet=()=>{ const d=jget(K_LOGIN,null); if(!d) return null; let p=''; try{ p=d.p?atob(d.p).split('').reverse().join(''):''; }catch(e){} return {m:d.m||'', p}; };
   const loginSet=(m,p)=>lsSet(K_LOGIN, JSON.stringify({m, p:p?btoa(p.split('').reverse().join('')):''}));
+  // Name → E-Mail nur auf diesem Gerät merken (keine öffentliche Liste): so kann man hier auch mit dem Namen anmelden
+  const nameMerk=(n,m)=>{ if(!n||!m) return; const o=jget('scNamen',{}); o[String(n).toLowerCase()]=m; lsSet('scNamen', JSON.stringify(o)); };
+  const nameMail=n=>(jget('scNamen',{})||{})[String(n).toLowerCase()]||'';
   async function anmeldenMit(m,p){ const f2=await fb(); await f2.bereit(); const uid=await f2.an(m,p);
     const g=await f2.get('spieler/'+uid), d=await f2.get(pfad('spieler/'+uid)); const name=(g&&g.name)||(d&&d.name)||m.split('@')[0];
     if(!d) await f2.set(pfad('spieler/'+uid), {name, erstellt:Date.now(), zuletzt:Date.now(), stand:'', standTs:0});
-    kontoSetzen({uid, name, email:m, seit:(g&&g.erstellt)||Date.now()}); return name; }
+    kontoSetzen({uid, name, email:m, seit:(g&&g.erstellt)||Date.now()}); nameMerk(name,m); return name; }
   let autoP=null;
   function autoAn(){ if(autoP) return autoP; const L=loginGet(); if(!L||!L.m||!L.p||!SC.netz) return Promise.resolve(false);
     return autoP=anmeldenMit(L.m,L.p).then(()=>true,()=>false).finally(()=>{ setTimeout(()=>autoP=null,3000); }); }
@@ -274,14 +277,14 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
         await f2.set(pfad('spieler/'+uid), {name:e.name, erstellt:t, zuletzt:t, stand:'', standTs:0});
       }catch(x){ busy(b,false); return msg(fehlerText(x),true); }
       try{ await f2.bestaetigen(); }catch(x){}
-      kontoSetzen({uid, name:e.name, email:e.mail, seit:t}); loginSet(e.mail,p); entwurf={};
+      kontoSetzen({uid, name:e.name, email:e.mail, seit:t}); loginSet(e.mail,p); nameMerk(e.name,e.mail); entwurf={};
       nachAnmelden(true); zeige('konto'); msg('🎉 Willkommen, '+e.name+'! Deine Silescrow ID ist fertig.');
     };
   }
   function vLogin(){
     titel('🔑 ANMELDEN');
     const LG=loginGet()||{m:'',p:''};
-    box.innerHTML = `<form id="scF" onsubmit="return false"><label>E-Mail</label><input id="scMail" name="email" type="email" autocomplete="username" value="${esc(entwurf.mail||LG.m||'')}">
+    box.innerHTML = `<form id="scF" onsubmit="return false"><label>Name oder E-Mail</label><input id="scMail" name="email" type="text" autocomplete="username" autocapitalize="none" value="${esc(entwurf.mail||LG.m||'')}">
       <label>PIN (6 Ziffern)</label><input id="scP" name="password" inputmode="numeric" type="password" maxlength="6" autocomplete="current-password" value="${esc(LG.p||'')}">
       <label class="klein" style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="scMerk" ${(!LG.m||LG.p)?'checked':''} style="width:auto"> Auf diesem Gerät angemeldet bleiben</label></form>
       <div class="sc-k"><button class="sc-b" id="scZ">◀ ZURÜCK</button><button class="sc-b gold" id="scOk">🔑 ANMELDEN</button></div>
@@ -289,7 +292,8 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
     q('scP').oninput=function(){ this.value=this.value.replace(/\D/g,'').slice(0,6); };
     q('scZ').onclick=()=>zeige('start'); q('scV').onclick=()=>{ entwurf.mail=q('scMail').value.trim().toLowerCase(); zeige('vergessen'); };
     q('scOk').onclick=async function(){
-      const m=q('scMail').value.trim().toLowerCase(), p=q('scP').value; let f;
+      let m=q('scMail').value.trim().toLowerCase(), p=q('scP').value; let f;
+      if(m && !m.includes('@')){ const mm=nameMail(m); if(!mm) return msg('Den Namen „'+m+'“ kennt dieses Gerät noch nicht – bitte einmal mit deiner E-Mail anmelden, danach geht hier auch der Name.',true); m=mm; }
       if((f=mailPruefen(m)) || (f=pinPruefen(p))) return msg(f,true);
       const s=pinSperre(m); if(s) return msg('Zu viele falsche PINs. Wieder möglich ab '+uhr(s)+'.',true);
       const b=this; busy(b,true); msg('Anmelden …');
@@ -615,6 +619,7 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
     SP = cfg; bauen(); SC.bereit = true; netzSetzen(navigator.onLine!==false);
     // Prüfen, ob wirklich Internet da ist (navigator.onLine lügt manchmal)
     if(SC.netz) fetch('version.txt?t='+Date.now(), {cache:'no-store'}).then(r=>{ if(!r.ok) throw 0; }).catch(()=>{ if(location.protocol!=='file:') netzSetzen(false); });
+    { const k=konto(); if(k) nameMerk(k.name,k.email); }
     if(konto()) nachAnmelden(); else autoAn().then(ok=>{ if(ok) nachAnmelden(); });
     const iv=setInterval(async()=>{ if(SP.imMenue && !SP.imMenue()) return; clearInterval(iv); if(!konto() && await autoAn()) nachAnmelden(); if(!konto() && pflicht()) zeige(loginGet()?'login':'start'); ecke(); }, 400);   // erst wenn das Hauptmenü da ist
   };
