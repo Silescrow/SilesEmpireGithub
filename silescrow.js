@@ -39,6 +39,7 @@
   const loginSet=(m,p)=>lsSet(K_LOGIN, JSON.stringify({m, p:p?btoa(p.split('').reverse().join('')):''}));
   // Name → E-Mail nur auf diesem Gerät merken (keine öffentliche Liste): so kann man hier auch mit dem Namen anmelden
   const nameMerk=(n,m)=>{ if(!n||!m) return; const o=jget('scNamen',{}); o[String(n).toLowerCase()]=m; lsSet('scNamen', JSON.stringify(o)); };
+  const mailName=m=>{ if(!m) return ''; const o=jget('scNamen',{})||{}; for(const n in o) if(o[n]===m) return n; return ''; };
   const nameMail=n=>(jget('scNamen',{})||{})[String(n).toLowerCase()]||'';
   async function anmeldenMit(m,p){ const f2=await fb(); await f2.bereit(); const uid=await f2.an(m,p);
     const g=await f2.get('spieler/'+uid), d=await f2.get(pfad('spieler/'+uid)); const name=(g&&g.name)||(d&&d.name)||m.split('@')[0];
@@ -284,7 +285,7 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
   function vLogin(){
     titel('🔑 ANMELDEN');
     const LG=loginGet()||{m:'',p:''};
-    box.innerHTML = `<form id="scF" onsubmit="return false"><label>Benutzername oder E-Mail</label><input id="scMail" name="email" type="text" autocomplete="username" autocapitalize="none" value="${esc(entwurf.mail||LG.m||'')}">
+    box.innerHTML = `<form id="scF" onsubmit="return false"><label>Benutzername oder E-Mail</label><input id="scMail" name="email" type="text" autocomplete="username" autocapitalize="none" value="${esc(entwurf.mail||mailName(LG.m)||LG.m||'')}">
       <label>PIN (6 Ziffern)</label><input id="scP" name="password" inputmode="numeric" type="password" maxlength="6" autocomplete="current-password" value="${esc(LG.p||'')}">
       <label class="klein" style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="scMerk" ${(!LG.m||LG.p)?'checked':''} style="width:auto"> Auf diesem Gerät angemeldet bleiben</label></form>
       <div class="sc-k"><button class="sc-b" id="scZ">◀ ZURÜCK</button><button class="sc-b gold" id="scOk">🔑 ANMELDEN</button></div>
