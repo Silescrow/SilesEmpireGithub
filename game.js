@@ -4331,6 +4331,7 @@ function moveTo(u,x,z){
 }
 function cmdMove(u,x,z,used){ [x,z]=freeSpot(x,z,used); u.state='move'; u.target=null; u.site=null; u.goal={x,z,tries:0}; moveTo(u,x,z); }
 function cmdGather(u,r){
+  if(isSoldier(u) || (u.kind!=='worker' && u.kind!=='ox')){ if(r) cmdMove(u, r.x+(Math.random()-.5)*2, r.z+(Math.random()-.5)*2); return false; }   // V3.87: Soldaten sammeln nichts – sie gehen nur hin
   if(r && r.mine){ if(r.mine.owner!==u.owner) return false; if(mineFull(r,u)){ if(u.owner===0 && !(G.denyT && G.t-G.denyT<2)){ G.denyT=G.t; EE.toast((r.mine.kind==='quarry'?'Steinbruch':'Goldmine')+' ist voll – höchstens '+MINE_CAP+' Arbeiter. Bau eine zweite!'); } return false; } }
   if(u.kind==='worker' && !canGather(u,r)){ denyGather(u,r); return false; }
   if(u.kind==='ox'){ cmdMove(u, r.x+1.6, r.z+1.2); return; }   // Ochse stellt sich als Sammelstelle neben den Rohstoff
