@@ -136,7 +136,7 @@
   function pinOk(m){ const a=jget('scPinFehl',{}); delete a[m]; lsSet('scPinFehl', JSON.stringify(a)); }
 
   // ---------- Internet da? ----------
-  function netzSetzen(an){ SC.netz=an; if(ansicht==='start') setTimeout(()=>{ if(ansicht==='start') vStart(); },0); document.documentElement.classList.toggle('sc-offline', !an); try{ SP && SP.netz && SP.netz(an); }catch(e){} ecke(); if(an) nachAnmelden(); }
+  function netzSetzen(an){ SC.netz=an; if(ansicht==='start') setTimeout(()=>{ if(ansicht!=='start') return; if(!pflicht()) zu(); else vStart(); },0); document.documentElement.classList.toggle('sc-offline', !an); try{ SP && SP.netz && SP.netz(an); }catch(e){} ecke(); if(an) nachAnmelden(); }
   addEventListener('online', ()=>netzSetzen(true)); addEventListener('offline', ()=>netzSetzen(false));
   SC.online = () => SC.netz && !!konto() && !SC.gesperrt;
 
@@ -196,7 +196,7 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
   function titel(t){ q('scT').textContent=t; }
   function msg(t,f){ const m=q('scM'); if(m){ m.textContent=t||''; m.className='sc-msg'+(f?' f':''); } }
   function busy(b,an){ if(!b) return; b.disabled=an; if(an){ b.dataset.t=b.textContent; b.textContent='⏳ …'; } else if(b.dataset.t) b.textContent=b.dataset.t; }
-  function pflicht(){ return !konto() && SP && SP.pflicht!==false && location.protocol!=='file:'; }   // ohne ID kein Spiel – auch offline (erst nach der Registrierung geht offline)
+  function pflicht(){ return !konto() && SP && SP.pflicht!==false && /^https?:$/.test(location.protocol) && SC.netz; }   // V3.84: Spiel als Datei (file:/content:) und ohne Internet geht immer – nur online ist die ID Pflicht   // ohne ID kein Spiel – auch offline (erst nach der Registrierung geht offline)
   function zu(){ if(pflicht() && !['agb','support'].includes(ansicht)) return zeige('start'); if(['agb','support'].includes(ansicht) && !konto()) return zeige('start'); o.hidden=true; ansicht=null; }
   function zeige(s){
     bauen(); if(!s) s = konto() ? 'konto' : 'start';
