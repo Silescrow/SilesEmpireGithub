@@ -827,6 +827,21 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 #game.ep1:not(.hidden) ~ .dlg .card h2{color:#f3e2c2}
 #game.ep1:not(.hidden) ~ .dlg .card .seg button,#game.ep1:not(.hidden) ~ .dlg .card button:not(.winx):not(.on){background:linear-gradient(rgba(28,22,16,.45),rgba(10,8,6,.8)),url(ui/steinzeit_innen.jpg) center/cover;border-color:#9c8462;color:#f3e2c2}
 #game.ep1:not(.hidden) ~ .dlg .card button.on{background:#d9b98a;color:#2a1a04;border-color:#f3e2c2}
+
+/* V4.03: Spielfenster kompakter */
+#panel .qc.qrw{padding:2px 4px}
+#panel .qc.qrw .qb{height:32px!important;min-width:40px!important}
+#panel .qc.qrw .qb.one{height:32px!important;font-size:20px}
+#panel .qc.qrw .qpi{width:28px;height:28px}#panel .qc.qrw .qpi img,#panel .qc.qrw .qpi svg{max-width:28px;max-height:28px}
+#panel .qc.qrw .qn{font-size:17px}
+#panel .qstep .qb{height:24px!important;min-width:34px!important;font-size:12px!important}
+#panel .qset.rows{gap:3px!important}
+#panel .ab.qok.sbar{height:42px!important}#panel .ab.qok.sbar .sbi{width:44px;height:44px;margin:-4px 0}#panel .ab.qok.sbar .sbt b{font-size:13.5px}
+#panel .info small{font-size:12px}
+#panel .mkt1 span{overflow:hidden}#panel .mkt1 b{white-space:nowrap;display:flex;align-items:center;gap:4px}
+#panel .mkt1 .mtr{font-size:10px!important;align-self:center!important}
+#panel .mkt1 .mkv{display:block;white-space:nowrap}#panel .mkt1 .mkv em{font-size:11px!important}
+#panel .mkc{max-width:180px!important}
 </style>
 </head>
 <body>
@@ -836,7 +851,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 4.02</div>
+    <div class="ver2">Version 4.03</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -857,7 +872,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V4.02</div>
+  <div class="ver">Siles Empire · V4.03</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <div class="wz"><span class="wztabs" id="wzTabs" hidden></span><button class="mebtn" id="meBtn"><img class="mic" src="ui/m_krone.png" alt=""><span id="meName"></span> <i>✎</i></button><b id="wzT" hidden></b><span id="wzH">Tippe das Volk an, mit dem du spielen willst</span><button class="wzdice" id="wzDice" aria-label="Zufällig"><img class="mic" src="ui/m_zufall.png" alt=""><small>Zufall</small></button></div>
@@ -895,9 +910,9 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=4.02"></script>
-<script src="i18n.js?v=4.02"></script>
-<script src="audio.js?v=4.02"></script>
+<script src="i18n_texte.js?v=4.03"></script>
+<script src="i18n.js?v=4.03"></script>
+<script src="audio.js?v=4.03"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1261,7 +1276,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'4.02',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'4.03',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -1288,10 +1303,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=4.02"></script>
-<script src="game.js?v=4.02"></script>
-<script src="silescrow.js?v=4.02"></script>
-<script src="online.js?v=4.02"></script>
+<script src="three.min.js?v=4.03"></script>
+<script src="game.js?v=4.03"></script>
+<script src="silescrow.js?v=4.03"></script>
+<script src="online.js?v=4.03"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,

@@ -425,7 +425,10 @@ const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='
 // V2.65: Forschungsfenster darf nie über Minikarte, Haus- und Kompass-Knopf reichen – bei wenig Platz Karten 2 × 2
 // V2.66: Fenster nie über Leiste, Minikarte oder Knöpfe: erst neben Home/Kompass; reicht die Höhe nicht, wird das Fenster breiter
 // und Minikarte/Home/Kompass werden so lange ausgeblendet (statt überdeckt). Reicht es dann noch nicht: kompakte Knöpfe.
-function fitPanel(el){ fitPanel0(el); if(window.EE_TOAST_FLUSH) EE_TOAST_FLUSH(); }
+function fitPanel(el){ fitPanel0(el); panelGuard(el); if(window.EE_TOAST_FLUSH) EE_TOAST_FLUSH(); }
+// V4.03: Spielfenster dürfen die Karte nicht zudecken – sind sie zu hoch, werden sie gleichmäßig verkleinert (nie scrollen)
+function panelGuard(el){ if(!el) return; el.style.zoom=''; if(el.classList.contains('hidden') || !el.firstChild) return;
+  const h=el.getBoundingClientRect().height, lim=Math.max(170, innerHeight*.58); if(h>lim) el.style.zoom=Math.max(.72, lim/h).toFixed(3); }
 function fitPanel0(el){ const g=$('#game'); if(!g) return; if(window.EE_I18N && EE_I18N.lang!=='de') EE_I18N.now(el); g.classList.remove('pfull','pfull2'); el.classList.remove('pcomp'); el.style.maxWidth=''; el.style.width='';
   if(el.className==='tiphint'){ const bb=$('#bNorth'), r=bb&&bb.offsetParent?bb.getBoundingClientRect():null; if(r && el.getBoundingClientRect().left < r.right+8) el.style.visibility='hidden'; else el.style.visibility=''; return; }   // V2.94: kleiner Tipp nie über dem Bauen-Knopf
   el.style.visibility='';
@@ -515,7 +518,7 @@ function drawPanel(){
       if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(qk==='boat'?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } } }
     if(b.owner===0 && b.built>=1 && d.drop){ const R=b.recv||{}, keys=d.drop.filter(k=>k in RES_DE);
       const chip=(o)=>keys.map(k=>`<span class="c">${ICON[k]||''}${Math.floor(o[k]||0)}</span>`).join('');
-      h += `<div class="store"><div><small>Hier abgegeben</small><span class="ac">${chip(R)}</span></div><div><small>Vorrat deines Volkes</small><span class="ac">${chip(G.players[0].res)}</span></div></div>`; }
+      if(b.kind!=='tc') h += `<div class="store"><div><small>Hier abgegeben</small><span class="ac">${chip(R)}</span></div></div>`; }   // V4.03: Vorrat steht schon oben – Fenster kleiner
     if(b.owner===0 && b.built>=1 && b.kind==='tc'){
       const q = b.queue.length, hn=helpers(b).length, tm=Math.round((trainMul(b)-1)*100);
       { const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }   // V2.84: Ausbilden überall zuerst und gleich aufgebaut
@@ -557,7 +560,7 @@ function drawPanel(){
       const N=G.mktN||100, P0=G.players[0], IMG={food:'nahrung',wood:'holz',stone:'stein'};
       h += `<div class="mkt"><div class="mkh"><img src="${mkI('markt')}" alt=""><b>Markt</b><div class="mkn">${[100,500,1000].map(n=>`<button class="${n===N?'on':''}" data-a="mkn-${n}">${n}</button>`).join('')}</div><span class="mkg"><img src="${mkI('gold')}" alt="">${Math.floor(P0.res.gold)}</span></div>`;
       for(const r of ['food','wood','stone']){ const q=mktQuote(r,N), tr=M[r]>1.03?'<i class="mtr up" title="teurer">▲</i>':M[r]<.97?'<i class="mtr dn" title="billiger">▼</i>':'<i class="mtr" title="normal">●</i>';
-        h += `<div class="mkc"><div class="mkt1"><img src="${mkI(IMG[r])}" alt=""><span><b>${RES_DE[r]}</b><u class="mkv">Vorrat <em>${Math.floor(P0.res[r])}</em></u></span>${tr}</div>
+        h += `<div class="mkc"><div class="mkt1"><img src="${mkI(IMG[r])}" alt=""><span><b>${RES_DE[r]} ${tr}</b><u class="mkv">Vorrat <em>${Math.floor(P0.res[r]).toLocaleString('de-DE')}</em></u></span></div>
           <div class="mkt2"><button class="mkb buy${P0.res.gold<q.buy?' off':''}" data-a="buy-${r}"><img src="${mkI('kaufen')}" alt=""><span>Kaufen<small>−${q.buy}</small></span></button>
           <button class="mkb sell${P0.res[r]<N?' off':''}" data-a="sell-${r}"><img src="${mkI('verkaufen')}" alt=""><span>Verkaufen<small>+${q.sell}</small></span></button></div></div>`; }
       h += `</div>`; }
