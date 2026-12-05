@@ -773,6 +773,30 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 #game.ep1 #panel .qc.qrw .qb.sp{background:linear-gradient(rgba(20,60,18,.55),rgba(8,30,6,.8)),var(--ep-in) center/cover;border-color:#7fc06a;color:#d8ffc8}
 #game.ep1 #panel .qc.qrw .qb.sm{background:linear-gradient(rgba(80,24,10,.55),rgba(40,10,4,.8)),var(--ep-in) center/cover;border-color:#d07a52;color:#ffd2bf}
 #game.ep1 #panel .mkn button{background:linear-gradient(rgba(28,22,16,.35),rgba(10,8,6,.7)),var(--ep-in) center/cover;border-color:#9c8462;color:#f0d9a8}#game.ep1 #panel .mkn button.on{background:#d9b98a;color:#2a1a04}
+
+/* V3.95: Haken-Stein-Balken – überall gleich (Ausbilden, Berufe, Zu Bauern, Fordern, Handel) */
+#panel .ab.qok.sbar{width:100%!important;height:52px!important;min-height:0;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:10px!important;padding:0 10px!important;margin-top:4px;border-radius:12px;border:2px solid #c9963f!important;background:linear-gradient(90deg,rgba(60,44,26,.95),rgba(24,18,12,.95))!important;opacity:1!important;filter:none!important}
+#panel .ab.qok.sbar .sbi{width:54px;height:54px;margin:-6px 0;flex:none;filter:drop-shadow(0 3px 4px #000c);transition:transform .12s}
+#panel .ab.qok.sbar:active .sbi{transform:scale(.88) translateY(2px)}
+#panel .ab.qok.sbar .sbt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;text-align:left}
+#panel .ab.qok.sbar .sbt b{font:700 15px Cinzel,serif;color:#f3e2c2;white-space:nowrap}
+#panel .ab.qok.sbar .ac{margin:0;height:auto;justify-content:flex-start}
+#panel .ab.qok.sbar .qwhy{font-size:11px;color:#ffb27a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
+#panel .ab.qok.sbar.off .sbt b{opacity:.6}#panel .ab.qok.sbar.off .sbi{opacity:.8}
+#panel .ab .ai img.ic[src*="bt_"]{width:34px;height:34px}
+#offer .pb.sbar{display:flex;align-items:center;gap:8px;height:48px;padding:0 12px 0 4px;background:linear-gradient(90deg,rgba(60,44,26,.95),rgba(24,18,12,.95));border:2px solid #c9963f;border-radius:12px;color:#f3e2c2}
+#offer .pb.sbar .sbi,#offer .pb.no .sbi{width:44px;height:44px;margin:-4px 0}
+#offer .pb.sbar .sbt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1}#offer .pb.sbar .sbt b{font:700 15px Cinzel,serif}#offer .pb.sbar .ac{font:800 12px sans-serif;color:#ffe08a}#offer .pb.sbar .ac svg{width:16px;height:16px;vertical-align:-3px}
+#offer .pb.no{display:flex;align-items:center;gap:6px;height:48px;padding:0 12px 0 4px;background:linear-gradient(90deg,rgba(60,44,26,.95),rgba(24,18,12,.95))!important;border:2px solid #9c8462;border-radius:12px;color:#f3e2c2;font:700 15px Cinzel,serif}
+#dip #dSend{display:inline-flex;align-items:center;gap:6px}#dip #dSend .sbi{width:30px;height:30px;margin:-6px 0}
+#dip .dstep{display:inline-flex;align-items:center;gap:4px;margin-right:8px;font:700 12px sans-serif;color:#e8d6a8}
+#dip .dstp{display:inline-flex;align-items:center;gap:6px;margin-right:8px}
+#dip .damt.minus{background:#3a160c;border-color:#d07a52;color:#ffd2bf;font:900 20px sans-serif;min-width:42px}
+#dip .damt.plus{background:#123316;border-color:#7fc06a;color:#d8ffc8;font:900 20px sans-serif;min-width:42px}
+#dip .damv{display:inline-flex;align-items:center;gap:4px;min-width:72px;justify-content:center;font:900 17px sans-serif;color:#f3cd6a}#dip .damv svg{width:22px;height:22px}#dip .damv i{font-style:normal}
+#game.ep1 #dip .damt:not(.minus):not(.plus),#game.ep1 #dip .dres,#game.ep1 #dip .dciv,#game.ep1 #dip .btn:not(.main){background:linear-gradient(rgba(28,22,16,.35),rgba(10,8,6,.7)),var(--ep-in) center/cover;border-color:#9c8462;color:#f0d9a8}
+#game.ep1 #dip .damt.on,#game.ep1 #dip .dres.on,#game.ep1 #dip .dciv.on{background:#d9b98a;color:#2a1a04;border-color:#f3e2c2}
+#game.ep1 #dip .damt.minus{background:linear-gradient(rgba(80,24,10,.55),rgba(40,10,4,.8)),var(--ep-in) center/cover}#game.ep1 #dip .damt.plus{background:linear-gradient(rgba(20,60,18,.55),rgba(8,30,6,.8)),var(--ep-in) center/cover}
 </style>
 </head>
 <body>
@@ -782,7 +806,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 3.94</div>
+    <div class="ver2">Version 3.95</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -803,7 +827,7 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V3.94</div>
+  <div class="ver">Siles Empire · V3.95</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <div class="wz"><span class="wztabs" id="wzTabs" hidden></span><button class="mebtn" id="meBtn"><img class="mic" src="ui/m_krone.png" alt=""><span id="meName"></span> <i>✎</i></button><b id="wzT" hidden></b><span id="wzH">Tippe das Volk an, mit dem du spielen willst</span><button class="wzdice" id="wzDice" aria-label="Zufällig"><img class="mic" src="ui/m_zufall.png" alt=""><small>Zufall</small></button></div>
@@ -841,9 +865,9 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=3.94"></script>
-<script src="i18n.js?v=3.94"></script>
-<script src="audio.js?v=3.94"></script>
+<script src="i18n_texte.js?v=3.95"></script>
+<script src="i18n.js?v=3.95"></script>
+<script src="audio.js?v=3.95"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1207,7 +1231,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.94',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'3.95',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -1234,10 +1258,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=3.94"></script>
-<script src="game.js?v=3.94"></script>
-<script src="silescrow.js?v=3.94"></script>
-<script src="online.js?v=3.94"></script>
+<script src="three.min.js?v=3.95"></script>
+<script src="game.js?v=3.95"></script>
+<script src="silescrow.js?v=3.95"></script>
+<script src="online.js?v=3.95"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
