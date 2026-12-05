@@ -279,7 +279,7 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
       }catch(x){ busy(b,false); return msg(fehlerText(x),true); }
       try{ await f2.bestaetigen(); }catch(x){}
       kontoSetzen({uid, name:e.name, email:e.mail, seit:t}); loginSet(e.mail,p); nameMerk(e.name,e.mail); entwurf={};
-      nachAnmelden(true); zeige('konto'); msg('🎉 Willkommen, '+e.name+'! Deine Silescrow ID ist fertig.');
+      nachAnmelden(true); zu(); toast('🎉 Willkommen, '+e.name+'! Deine Silescrow ID ist fertig.');
     };
   }
   function vLogin(){
@@ -300,7 +300,7 @@ html.sc-offline .sc-online{opacity:.4;filter:grayscale(1);pointer-events:none}`;
       const b=this; busy(b,true); msg('Anmelden …');
       try{
         const name=await anmeldenMit(m,p); pinOk(m); loginSet(m, q('scMerk')&&q('scMerk').checked ? p : '');
-        nachAnmelden(true); zeige('konto'); msg('Willkommen zurück, '+name+'!');
+        nachAnmelden(true); zu(); toast('Willkommen zurück, '+name+'!');   // V3.85: nach dem Anmelden direkt ins Hauptmenü
       }catch(x){ busy(b,false);
         if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test((x&&x.code)||'')){ const r=pinFalsch(m); return msg(r>0?'E-Mail oder PIN ist falsch. Noch '+r+' Versuche.':'Zu viele falsche PINs – kurz gesperrt.',true); }
         msg(fehlerText(x),true); }
