@@ -2341,6 +2341,7 @@ function updateCam(){
   const shadows = G.gfx>=1 && s.dist<60 && !(G.dn && G.dn.night>.5);   // nachts keine harten Mondschatten
   if(G.sun.castShadow!==shadows){ G.sun.castShadow=shadows; }
   G.farView = s.dist>55;
+  if(!G.border3D) buildBorders3D(); if(G.border3D){ G.border3D.visible = s.dist>28; G.border3D.material.opacity = clamp((s.dist-28)/60,0,1)*.6; }
 }
 function centerCamOn(x,z){ G.camS.x=x; G.camS.z=z+4; }
 
@@ -5762,11 +5763,26 @@ function buildMinimapBase(){
 const bmV = () => G.bmView || (G.bmView={z:1, cx:0, cz:0});
 function bmClamp(){ const V=bmV(); V.z=clamp(V.z,1,32); const ww=G.NX/V.z, hh=G.NZ/V.z; V.cx=clamp(V.cx,-G.NX/2+ww/2,G.NX/2-ww/2); V.cz=clamp(V.cz,-G.NZ/2+hh/2,G.NZ/2-hh/2); }
 function bmZoom(f, wx, wz){ const V=bmV(), z0=V.z; V.z=clamp(V.z*f,1,32); if(wx!=null){ const k=1-z0/V.z; V.cx+=(wx-V.cx)*k; V.cz+=(wz-V.cz)*k; } bmClamp(); }
-function bmBase(){ const W=Math.min(2400, G.miniBase.width*3.5), H=Math.round(W*G.NZ/G.NX), sig=G.reg?[...G.reg.owner].join(';'):'';
+// Atlas-Stile: A = Pergament-Atlas, B = Schulatlas (jedes Land eigene Pastellfarbe), C = Naturfarben flach
+const CT_PASTEL=['#e8c9a0','#cfe0b0','#f0d9a8','#d8c8e8','#bfe0d8','#f2c9b8','#d9e6a8','#e6d0b0','#c8d8f0','#f0e0b0'];
+function flat2D(x, W, H){ const st=G.mapStyle||'C', im=x.getImageData(0,0,W,H), d=im.data, NX=G.NX, NZ=G.NZ;
+  let cid=null; if(st==='B' && G.reg && G.reg.cr){ cid=G.reg; }
+  for(let j=0;j<H;j++){ const wz=(j+.5)/H*NZ-NZ/2; for(let i=0;i<W;i++){ const o=(j*W+i)*4, wx=(i+.5)/W*NX-NX/2, land=rawLand(wx,wz)>.5, r=d[o],g=d[o+1],b=d[o+2], lum=(r+g+b)/3;
+      let R,Gc,B;
+      if(!land){ R=106;Gc=158;B=212; if(st==='C'){ R=70;Gc=120;B=190; } }
+      else if(lum>215){ R=245;Gc=247;B=250; }   // Eis bleibt weiß
+      else if(st==='A'){ const t=.18; R=233*(1-t)+r*t; Gc=220*(1-t)+g*t; B=181*(1-t)+b*t; }
+      else if(st==='B'){ let col='#e8dcc0'; if(cid){ const ci=Math.floor((wx+NX/2)/cid.cs), cj=Math.floor((wz+NZ/2)/cid.cs), rid=cid.id[cj*cid.cw+ci]; if(rid>=0){ const c=cid.ctry[rid]; col=CT_PASTEL[(c*7)%CT_PASTEL.length]; } }
+        R=parseInt(col.slice(1,3),16); Gc=parseInt(col.slice(3,5),16); B=parseInt(col.slice(5,7),16); }
+      else { const t=.55; R=(r*t+150*(1-t)); Gc=(g*t+170*(1-t)); B=(b*t+110*(1-t)); }
+      d[o]=R; d[o+1]=Gc; d[o+2]=B; } }
+  x.putImageData(im,0,0); }
+function bmBase(){ const W=Math.min(2400, G.miniBase.width*3.5), H=Math.round(W*G.NZ/G.NX), sig=(G.mapStyle||'C')+(G.reg?[...G.reg.owner].join(';'):'');
   if(G.bmBaseC && G.bmBaseC.width===W && G.bmBaseSig===sig) return G.bmBaseC;
   const c=G.bmBaseC||(G.bmBaseC=document.createElement('canvas')); c.width=W; c.height=H; const x=c.getContext('2d'), s2=W/G.NX;
   x.imageSmoothingEnabled=true; x.drawImage(G.miniBase,0,0,W,H);
-  if(G.reg){ const keep=[G.regMC,G.regMCsig]; G.regMC=null; drawRegionsMini(x, v=>(v+G.NX/2)*s2, v=>(v+G.NZ/2)*s2); G.regMC=keep[0]; G.regMCsig=keep[1]; }
+  flat2D(x, W, H);   // V4.00: Weltkarte flach wie ein Atlas (2D), nicht als 3D-Relief
+  if(G.reg){ const keep=[G.regMC,G.regMCsig]; G.regMC=null; G.regMCsig=null; drawRegionsMini(x, v=>(v+G.NX/2)*s2, v=>(v+G.NZ/2)*s2); G.regMC=keep[0]; G.regMCsig=keep[1]; }
   G.bmBaseSig=sig; return c; }
 function bmWorld(e){ const c=$('#bigmap canvas'), r=c.getBoundingClientRect(), V=bmV(), ww=G.NX/V.z, hh=G.NZ/V.z;
   return [V.cx-ww/2+(e.clientX-r.left)/r.width*ww, V.cz-hh/2+(e.clientY-r.top)/r.height*hh]; }
@@ -5829,7 +5845,7 @@ function bmTile(TS, ti, tj){ const P=BM_TP, P1=P+2, c=document.createElement('ca
     if(ow>=0){ const q=rgb(ow), edge=ids[k+1]!==ow||ids[k-1]!==ow||ids[k+P1]!==ow||ids[k-P1]!==ow, t=edge?.95:.45; c=[c[0]+(q[0]-c[0])*t, c[1]+(q[1]-c[1])*t, c[2]+(q[2]-c[2])*t]; }
     const o=(j*P+i)*4; img.data[o]=c[0]; img.data[o+1]=c[1]; img.data[o+2]=c[2]; img.data[o+3]=255; }
   x.putImageData(img,0,0); return c; }
-function bmDetail(x, L, Tp, ww, hh, W, s){ const V=bmV(); if(V.z<2.2) return;
+function bmDetail(x, L, Tp, ww, hh, W, s){ return; const V=bmV(); if(V.z<2.2) return;   // V4.00: Weltkarte bleibt 2D (Atlas) – kein Relief
   const sig=G.reg?[...G.reg.owner].join(';'):''; if(!G.bmT || G.bmTsig!==sig){ G.bmT=new Map(); G.bmTsig=sig; }
   const upp=ww/W, TS=Math.pow(2, Math.ceil(Math.log2(BM_TP*upp))), t0=performance.now();
   const i0=Math.floor((L+G.NX/2)/TS), i1=Math.floor((L+ww+G.NX/2)/TS), j0=Math.floor((Tp+G.NZ/2)/TS), j1=Math.floor((Tp+hh+G.NZ/2)/TS);
@@ -5918,6 +5934,22 @@ function drawAlarm(x, px, pz, F){ if(!G.reg) return; const now=G.t, bl=.5+.5*Mat
   draw(G.atkR,'#ff9a2a','#ffc24a',12);
   draw(G.alarmR,'#ff1a1a','#ff3a2a',15);
   const A=G.alarmAt; if(A && now-A.t<15){ const X=px(A.x), Z=pz(A.z), r=(6+bl*6)*F; x.strokeStyle='#fff'; x.lineWidth=2*F; x.beginPath(); x.arc(X,Z,r+3*F,0,7); x.stroke(); x.strokeStyle='#ff2a2a'; x.lineWidth=2.5*F; x.beginPath(); x.arc(X,Z,r,0,7); x.stroke(); } }
+// V4.00: heutige Ländergrenzen als feine Linien (ohne Namen) – so sieht man, wo Deutschland, die Türkei … liegen
+function ctryW(){ if(G.ctryW) return G.ctryW; const out=[]; if(typeof CTRY_P==='undefined') return (G.ctryW=out);
+  for(const c of CTRY_P) for(const r of c){ const n=r.length/2, a=new Float32Array(n*2); for(let k=0;k<n;k++){ a[2*k]=fromLon(r[2*k]/20); a[2*k+1]=fromLat(r[2*k+1]/20); } out.push(a); }
+  return (G.ctryW=out); }
+function drawBorders(x, px, pz, lw, alpha){ const v=G.bVar||({A:'C',B:'A',C:'A'})[G.mapStyle||'C']; x.save(); x.lineJoin='round';
+  x.beginPath(); for(const a of ctryW()){ for(let k=0;k<a.length;k+=2){ const X=px(a[k]), Z=pz(a[k+1]); k?x.lineTo(X,Z):x.moveTo(X,Z); } x.closePath(); }
+  if(v==='A'){ x.strokeStyle='rgba(255,246,220,'+alpha+')'; x.lineWidth=lw; x.stroke(); }
+  else if(v==='B'){ x.setLineDash([lw*4,lw*3]); x.strokeStyle='rgba(240,200,110,'+Math.min(1,alpha*1.5)+')'; x.lineWidth=lw*1.3; x.stroke(); }
+  else { x.strokeStyle='rgba(40,24,10,'+Math.min(1,alpha*1.4)+')'; x.lineWidth=lw*2.4; x.stroke(); x.strokeStyle='rgba(255,236,190,'+alpha*.8+')'; x.lineWidth=lw*.8; x.stroke(); }
+  x.restore(); }
+function buildBorders3D(){ if(G.border3D || !G.reg || !G.reg.cr) return; const P=[];
+  for(const a of ctryW()){ const n=a.length/2; for(let k=0;k<n;k++){ const k2=(k+1)%n, x1=a[2*k], z1=a[2*k+1], x2=a[2*k2], z2=a[2*k2+1], L=Math.hypot(x2-x1,z2-z1), st=Math.max(1,Math.ceil(L/6));
+      for(let t=0;t<st;t++){ const ax=x1+(x2-x1)*t/st, az=z1+(z2-z1)*t/st, bx=x1+(x2-x1)*(t+1)/st, bz=z1+(z2-z1)*(t+1)/st; P.push(ax,Math.max(getH(ax,az),WATER_Y)+.8,az, bx,Math.max(getH(bx,bz),WATER_Y)+.8,bz); } } }
+  const g=new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P,3));
+  const v=G.bVar||'A', M = v==='B' ? new T.LineDashedMaterial({color:0xf0c86e, dashSize:4, gapSize:3, transparent:true, opacity:.8, depthWrite:false}) : new T.LineBasicMaterial({color:v==='C'?0x2a1808:0xfff2d0, transparent:true, opacity:.6, depthWrite:false});
+  const L=new T.LineSegments(g, M); if(v==='B') L.computeLineDistances(); L.renderOrder=3; L.frustumCulled=false; G.scene.add(L); G.border3D=L; }
 function bmDraw(){
   const ov=$('#bigmap'); if(!ov || ov.classList.contains('hidden')) return; bmClamp();
   const c=ov.querySelector('canvas'), W=c.width, H=c.height, x=c.getContext('2d'), V=bmV(), ww=G.NX/V.z, hh=G.NZ/V.z, L=V.cx-ww/2, Tp=V.cz-hh/2;
@@ -5925,6 +5957,7 @@ function bmDraw(){
   x.drawImage(B,(L+G.NX/2)*k,(Tp+G.NZ/2)*k,ww*k,hh*k,0,0,W,H);
   const s=W/ww, px=v=>(v-L)*s, pz=v=>(v-Tp)*s, inV=(X,Z,m)=>X>-m&&Z>-m&&X<W+m&&Z<H+m;
   bmDetail(x, L, Tp, ww, hh, W, s);
+  drawBorders(x, px, pz, Math.max(1, W/(c.clientWidth||W)*1.2), .55);
   // Beim Hineinzoomen: alle Gebäude und Krieger sichtbar
   if(V.z>=3){ for(const b of G.builds){ if(b.dead || b.kind==='road') continue; const X=px(b.x), Z=pz(b.z), r=Math.max(V.z>=8?5:3,b.size*s*.5); if(!inV(X,Z,r)) continue;
       x.fillStyle='#'+COLORS[b.owner].toString(16).padStart(6,'0'); x.fillRect(X-r,Z-r,r*2,r*2); x.strokeStyle='#000'; x.lineWidth=1; x.strokeRect(X-r,Z-r,r*2,r*2); }
@@ -6011,6 +6044,7 @@ function drawMinimap(){
   if(!G.miniRes || G.miniResT<=0){ G.miniResT=15; const c=G.miniRes||(G.miniRes=document.createElement('canvas')); c.width=W; c.height=H; const y=c.getContext('2d'); y.clearRect(0,0,W,H);
     for(const r of G.res){ if(!r.alive||r.deer||r.kind==='wood'||r.kind==='food'||r.kind==='stone') continue; y.fillStyle = r.kind==='gold'?'#ffd24a':r.kind==='metal'?'#c87a4a':r.kind==='oil'?'#111':'#d0d4d8'; y.fillRect(px(r.x)-1,pz(r.z)-1,2,2); } }
   x.drawImage(G.miniRes,0,0);
+  drawBorders(x, px, pz, .7, .45);
   if(G.reg) drawRegionsMini(x, px, pz);
   for(const b of G.builds){ x.fillStyle='#'+COLORS[b.owner].toString(16).padStart(6,'0'); const z=Math.max(3,b.size*s); x.fillRect(px(b.x)-z/2,pz(b.z)-z/2,z,z); x.strokeStyle='#000'; x.lineWidth=1; x.strokeRect(px(b.x)-z/2,pz(b.z)-z/2,z,z); }
   // Einheiten wie in Empire Earth 2: bewegen sich live, eigene größer mit dunklem Rand, Ausgewählte weiß
@@ -7227,7 +7261,7 @@ function startOnline(cfg, me){
   start({online:true, map:cfg.map, seed:cfg.seed, civs:slots.map(s=>s.civ), slots, me});
   setTimeout(()=>EE.toast('Online-Spiel gestartet – du spielst die '+slots[0].civ), 1500);
 }
-window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{place:k=>startPlace(k), army:n=>{ const t=G.players[0].tc; const us=[]; for(let i=0;i<n;i++){ const u=spawnWorker(0,t.x+8+(i%10),t.z+8+(i/10|0),['club','spear','bow'][i%3]); us.push(u); } select(us,null); }, atk:()=>{ const e=G.players[1].tc; for(const u of G.units) if(u.owner===0 && !u.dead) cmdAttack(u,e); G.selB=e; G.sel=[]; G.camS.x=e.x; G.camS.z=e.z; drawPanel(); }, hit:()=>{ const t=G.players[0].tc, e=G.players[1]; damage(t,1,{owner:1,x:t.x+3,z:t.z}); const et=e.tc; if(et) damage(et,1,{owner:0,x:et.x,z:et.z}); }, big:()=>openBigMap(), job:(k,pop)=>{ const t=G.players[0].tc; const b=addBuilding(k,0,t.x-9,t.z+7,true); b.built=1; G.selB=b; G.sel=[]; if(pop){ const j=JOB_OF_B[k]; G.jpop=j; G.jpopB=b; G.jh=G.jh||{}; } drawPanel(); }, dip:t=>{ openDip(t); }, selBar:()=>{ const t=G.players[0].tc; const b=addBuilding('barracks',0,t.x+9,t.z+6,true); b.built=1; b.queue.push('bow'); b.qT=4; G.selB=b; G.sel=[]; drawPanel(); }, offer:()=>{ showOffer(1,'peace'); document.querySelector('#oMore').click(); }, selTc:()=>{ const t=G.players[0].tc; t.queue.push('worker','worker'); t.qT=7; G.selB=t; G.sel=[]; drawPanel(); }, mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{place:k=>startPlace(k), mstyle:v=>{ G.mapStyle=v; G.bVar=null; G.bmBaseC=null; }, bvar:v=>{ G.bVar=v; if(G.border3D){ G.scene.remove(G.border3D); G.border3D=null; } }, look:(lon,lat,d)=>{ G.camS.x=fromLon(lon); G.camS.z=fromLat(lat); G.camS.dist=d; }, bmLook:(lon,lat,z)=>{ G.bmView={z, cx:fromLon(lon), cz:fromLat(lat)}; openBigMap(); }, army:n=>{ const t=G.players[0].tc; const us=[]; for(let i=0;i<n;i++){ const u=spawnWorker(0,t.x+8+(i%10),t.z+8+(i/10|0),['club','spear','bow'][i%3]); us.push(u); } select(us,null); }, atk:()=>{ const e=G.players[1].tc; for(const u of G.units) if(u.owner===0 && !u.dead) cmdAttack(u,e); G.selB=e; G.sel=[]; G.camS.x=e.x; G.camS.z=e.z; drawPanel(); }, hit:()=>{ const t=G.players[0].tc, e=G.players[1]; damage(t,1,{owner:1,x:t.x+3,z:t.z}); const et=e.tc; if(et) damage(et,1,{owner:0,x:et.x,z:et.z}); }, big:()=>openBigMap(), job:(k,pop)=>{ const t=G.players[0].tc; const b=addBuilding(k,0,t.x-9,t.z+7,true); b.built=1; G.selB=b; G.sel=[]; if(pop){ const j=JOB_OF_B[k]; G.jpop=j; G.jpopB=b; G.jh=G.jh||{}; } drawPanel(); }, dip:t=>{ openDip(t); }, selBar:()=>{ const t=G.players[0].tc; const b=addBuilding('barracks',0,t.x+9,t.z+6,true); b.built=1; b.queue.push('bow'); b.qT=4; G.selB=b; G.sel=[]; drawPanel(); }, offer:()=>{ showOffer(1,'peace'); document.querySelector('#oMore').click(); }, selTc:()=>{ const t=G.players[0].tc; t.queue.push('worker','worker'); t.qT=7; G.selB=t; G.sel=[]; drawPanel(); }, mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
 // V3.67: Ländergrenzen (Natural Earth, vereinfacht, 1/20 Grad) – nur für die Gebiete, nie als Namen auf der Karte
 const CTRY_ID=["AFG","AGO","ALB","ARE","ARG","ARM","ATF","AUS","AUT","AZE","BDI","BEL","BEN","BFA","BGD","BGR","BHS","BIH","BLR","BLZ","BMU","BOL","BRA","BRN","BTN","BWA","CAF","CAN","CHE","CHL","CHN","CIV","CMR","COD","COG","COL","CRI","CUB","NOR","CYP","CZE","DEU","DJI","DNK","DOM","DZA","ECU","EGY","ERI","ESP","EST","ETH","FIN","FJI","FLK","FRA","GAB","GBR","GEO","GHA","GIN","GMB","GNB","GNQ","GRC","GRL","GTM","GUF","GUY","HND","HRV","HTI","HUN","IDN","IND","IRL","IRN","IRQ","ISL","ISR","ITA","JAM","JOR","JPN","KAZ","KEN","KGZ","KHM","KOR","CS-KM","KWT","LAO","LBN","LBR","LBY","LKA","LSO","LTU","LUX","LVA","MAR","MDA","MDG","MEX","MKD","MLI","MLT","MMR","MNE","MNG","MOZ","MRT","MWI","MYS","NAM","NCL","NER","NGA","NIC","NLD","NOR","NPL","NZL","OMN","PAK","PAN","PER","PHL","PNG","POL","PRI","PRK","PRT","PRY","QAT","ROU","RUS","RWA","ESH","SAU","SDN","SSD","SEN","SLB","SLE","SLV","SOM","SOM","SRB","SUR","SVK","SVN","SWE","SWZ","SYR","TCD","TGO","THA","TJK","TKM","TLS","TTO","TUN","TUR","TWN","TZA","UGA","UKR","URY","USA","UZB","VEN","VNM","VUT","PSE","YEM","ZAF","ZMB","ZWE"];
