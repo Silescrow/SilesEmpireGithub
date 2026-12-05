@@ -557,7 +557,7 @@ function drawPanel(){
       const N=G.mktN||100, P0=G.players[0], IMG={food:'nahrung',wood:'holz',stone:'stein'};
       h += `<div class="mkt"><div class="mkh"><img src="${mkI('markt')}" alt=""><b>Markt</b><div class="mkn">${[100,500,1000].map(n=>`<button class="${n===N?'on':''}" data-a="mkn-${n}">${n}</button>`).join('')}</div><span class="mkg"><img src="${mkI('gold')}" alt="">${Math.floor(P0.res.gold)}</span></div>`;
       for(const r of ['food','wood','stone']){ const q=mktQuote(r,N), tr=M[r]>1.03?'<i class="up">▲ teurer</i>':M[r]<.97?'<i class="dn">▼ billiger</i>':'<i>● normal</i>';
-        h += `<div class="mkc"><div class="mkt1"><img src="${mkI(IMG[r])}" alt=""><span><b>${RES_DE[r]}</b>${tr}</span><em>${Math.floor(P0.res[r])}</em></div>
+        h += `<div class="mkc"><div class="mkt1"><img src="${mkI(IMG[r])}" alt=""><span><b>${RES_DE[r]} <em>${Math.floor(P0.res[r])}</em></b>${tr}</span></div>
           <div class="mkt2"><button class="mkb buy${P0.res.gold<q.buy?' off':''}" data-a="buy-${r}"><img src="${mkI('kaufen')}" alt=""><span>Kaufen<small>−${q.buy}</small></span></button>
           <button class="mkb sell${P0.res[r]<N?' off':''}" data-a="sell-${r}"><img src="${mkI('verkaufen')}" alt=""><span>Verkaufen<small>+${q.sell}</small></span></button></div></div>`; }
       h += `</div>`; }
