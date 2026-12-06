@@ -859,6 +859,15 @@ body:has(#offer:not(.hidden)) #panel,body:has(#dip:not(.hidden)) #panel,body:has
 #panel .mkt1 img{width:34px!important;height:34px!important}
 #panel .mkt1 b{white-space:nowrap}
 #panel .ab.rep .ai img{width:26px!important;height:26px!important}
+#perfBox{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(20,14,8,.85);color:#ffe9b8;padding:6px 14px;border-radius:10px;font:600 14px system-ui;pointer-events:none}
+#dPerf .card{max-width:96vw;max-height:94vh;padding:10px 14px}
+#dPerf h2{margin:0 0 4px}
+.perft{border-collapse:collapse;font-size:12px;width:100%}
+.perft td,.perft th{padding:2px 7px;border-bottom:1px solid rgba(255,220,150,.18);text-align:right;white-space:nowrap}
+.perft td:first-child,.perft th:first-child{text-align:left}
+.perfi{font-size:11px;opacity:.85;margin-top:5px;line-height:1.35}
+#game.hidden ~ #dSet #bPerf{display:none}
+#dPerf .acts{margin-top:6px}
 </style>
 </head>
 <body>
@@ -868,7 +877,7 @@ body:has(#offer:not(.hidden)) #panel,body:has(#dip:not(.hidden)) #panel,body:has
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 4.05</div>
+    <div class="ver2">Version 4.06</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -889,7 +898,7 @@ body:has(#offer:not(.hidden)) #panel,body:has(#dip:not(.hidden)) #panel,body:has
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V4.05</div>
+  <div class="ver">Siles Empire · V4.06</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <div class="wz"><span class="wztabs" id="wzTabs" hidden></span><button class="mebtn" id="meBtn"><img class="mic" src="ui/m_krone.png" alt=""><span id="meName"></span> <i>✎</i></button><b id="wzT" hidden></b><span id="wzH">Tippe das Volk an, mit dem du spielen willst</span><button class="wzdice" id="wzDice" aria-label="Zufällig"><img class="mic" src="ui/m_zufall.png" alt=""><small>Zufall</small></button></div>
@@ -920,16 +929,16 @@ body:has(#offer:not(.hidden)) #panel,body:has(#dip:not(.hidden)) #panel,body:has
     <div class="row"><label>Vibration</label><div class="seg" data-k="vib"><button>Aus</button><button>An</button></div></div>
     <div class="row"><label>FPS-Anzeige</label><div class="seg" data-k="fps"><button>Aus</button><button>An</button></div></div>
     <div class="row"><label>Tutorial</label><div class="seg" data-k="tut"><button>Aus</button><button>An</button></div></div>
-    <div class="acts"><button class="btn main small" data-close>Fertig</button></div>
+    <div class="acts"><button class="btn small" id="bPerf">⏱ Leistungstest</button><button class="btn main small" data-close>Fertig</button></div>
   </div></div>
 
 </section>
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div>
-<script src="i18n_texte.js?v=4.05"></script>
-<script src="i18n.js?v=4.05"></script>
-<script src="audio.js?v=4.05"></script>
+<script src="i18n_texte.js?v=4.06"></script>
+<script src="i18n.js?v=4.06"></script>
+<script src="audio.js?v=4.06"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1293,7 +1302,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>0){ toast('Diese Epoche kommt bald – starte in der Steinzeit'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'4.05',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>STONE_SYM[c[0]]||'',VER:'4.06',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -1320,10 +1329,10 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=4.05"></script>
-<script src="game.js?v=4.05"></script>
-<script src="silescrow.js?v=4.05"></script>
-<script src="online.js?v=4.05"></script>
+<script src="three.min.js?v=4.06"></script>
+<script src="game.js?v=4.06"></script>
+<script src="silescrow.js?v=4.06"></script>
+<script src="online.js?v=4.06"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
