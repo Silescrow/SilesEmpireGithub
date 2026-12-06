@@ -1216,7 +1216,7 @@ function updateDebris(dt){
   }
   for(let i=DEBRIS.dust.length-1;i>=0;i--){ const p=DEBRIS.dust[i]; p.t+=dt; const s=p.s; s.position.x+=p.vx*dt; s.position.z+=p.vz*dt; s.position.y+=dt*.4; s.scale.setScalar(1.5+p.t*1.6); s.material.opacity=.55*Math.max(0,1-p.t/3.5); if(p.t>3.5){ G.scene.remove(s); s.material.dispose(); DEBRIS.dust.splice(i,1); } }
 }
-function destroyBuilding(b){
+function destroyBuilding(b){ rbDel(b);
   if(b.seg && b.kind!=='road') G.wallVer=(G.wallVer||0)+1;
   b.dead=true; b.hp=0; const i=G.builds.indexOf(b); if(i>=0) G.builds.splice(i,1);
   if(b.mineR && b.mineR.alive && b.mineR.amt>0 && !G.noVein) (G.respawn||(G.respawn=[])).push({type:b.mineR.type, x:b.x, z:b.z, t:G.t+180+G.rand()*120});   // zerstörte Mine: Vorkommen taucht woanders neu auf
@@ -2874,7 +2874,9 @@ function cullFar(){
   const R7=R*.7; for(const r of G.res) if(r.alive && r.mesh && !r.mesh.inst){ const dx=r.x-cx, dz=r.z-cz; r.mesh.visible = !G.farView && dx*dx+dz*dz < R7*R7; }
   for(const d of G.deer) if(d.alive && d.mesh) d.mesh.visible = vis(d.x,d.z,2);
   for(const u of G.units) u.mesh.visible = !G.farView && vis(u.x,u.z,2);
-  for(const b of G.builds) b.mesh.visible = vis(b.x,b.z,b.size+4);
+  const R5=R*.5; for(const b of G.builds){ if(b.dead || !b.mesh) continue; let v; if(b.kind==='torch'){ const dx=b.x-cx, dz=b.z-cz; v = !G.farView && dx*dx+dz*dz<R5*R5; } else v = b.rb==null && vis(b.x,b.z,b.size+4);   // V4.07: Fackeln nur in der Nähe
+    b.mesh.visible=v; if(v && !b.mesh.parent) G.scene.add(b.mesh); else if(!v && b.mesh.parent===G.scene) G.scene.remove(b.mesh); }   // V4.07: Unsichtbares ganz aus der Szene nehmen – sonst rechnet three.js jedes Bild trotzdem alle Teile durch
+  if(G.rbC) for(const c of G.rbC.values()) if(c.mesh) c.mesh.visible = vis(c.cx,c.cz,RB_CS*.75);
 }
 function updateTiles(force){
   const s=G.camS, R=clamp(s.dist*2.4+70, 110, 300)*(G.gfx===0?.7:1);
@@ -3889,10 +3891,10 @@ function civFlag(g, civ, color, x, y, z, h){
 }
 let GLOW_TEX=null, SMOKE_TEX=null, FLAME_TEX=null, POOL_TEX=null;
 function radialTex(inner, outer){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'); const gr=x.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,inner); gr.addColorStop(1,outer); x.fillStyle=gr; x.fillRect(0,0,64,64); return new T.CanvasTexture(c); }
-function makeCampfire(bare){
+function makeCampfire(bare, mini){
   geos();
   const g = new T.Group();
-  const nF=bare?8:16, nS=bare?3:10, nM=bare?2:5;
+  const nF=mini?4:bare?8:16, nS=mini?0:bare?3:10, nM=mini?0:bare?2:5;   // V4.07: Fackel = Mini-Feuer (5 statt 14 Teile)
   if(bare){}
   else if(MODELS.fire){ const m=modelMesh('fire', 1.7); m.material = MODELS.fire.glowMat || (MODELS.fire.glowMat=(()=>{ const x=MODELS.fire.mat.clone(); x.emissive=new T.Color(0x3a1200); return x; })()); g.add(m); }
   else for(let i=0;i<5;i++){ const s2=mesh(GEO.rock, mat(0x777777), Math.cos(i*1.26)*.42,.06,Math.sin(i*1.26)*.42); s2.scale.set(.16,.12,.16); g.add(s2); }
@@ -3978,12 +3980,13 @@ function makeTorch(){
   const g = new T.Group();
   // V2.91: Steinzeit-Fackel – Holzstab mit umwickeltem Kopf, leicht schräg in den Boden gesteckt
   if(MODELS.torchSt){ const m=modelByHeight('torchSt', TORCH_H); m.rotation.z=.06; g.add(m); } else if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
-  const fx = makeCampfire(true); fx.noPool=true; fx.scale.setScalar(.26); if(fx.glow) fx.glow.material.color.setHex(0xff9a40); /* V3.00: Schein orange statt weiß */ fx.traverse(o=>{ o.renderOrder=6; }); /* V3.05: Flamme nach dem Weg zeichnen, sonst verdeckt der Weg sie */ fx.position.y=TORCH_H-.06; if(MODELS.torchSt) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
+  const fx = makeCampfire(true, true); fx.noPool=true; fx.scale.setScalar(.26); if(fx.glow) fx.glow.material.color.setHex(0xff9a40); /* V3.00: Schein orange statt weiß */ fx.traverse(o=>{ o.renderOrder=6; }); /* V3.05: Flamme nach dem Weg zeichnen, sonst verdeckt der Weg sie */ fx.position.y=TORCH_H-.06; if(MODELS.torchSt) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
   return g;
 }
 function animateTorch(b, dt){
   const m=b.mesh, fx=m.fireFx; if(!fx) return;
-  fx.visible = b.built>=1; if(!fx.visible) return;
+  const fr=G.gfx===0?45:75, dx=b.x-G.camS.x, dz=b.z-G.camS.z;   // V4.07: weit entfernte Fackeln ohne Flamme (spart hunderte Zeichenaufrufe)
+  fx.visible = b.built>=1 && !G.farView && m.visible && dx*dx+dz*dz<fr*fr; if(!fx.visible) return;
   animateFire(fx, G.t+b.x*1.7+b.z, dt);
   const nk = G.dn ? G.dn.night : 0;
   // V2.98: Fackeln leuchten nur ihre Umgebung an (kleinerer, schwächerer Lichtkreis – vorher überstrahlten sich die Kreise gegenseitig)
@@ -5038,7 +5041,7 @@ function finishBuilding(b){
   const d = BUILD[b.kind];
   b.built=1; b.hp=d.hp; b.mesh.scale.y=1;
   if((b.kind==='quarry'||b.kind==='goldmine') && !b.mineR) mineRes(b);
-  if(b.kind==='road'){ for(const k of b.roadCells) G.road[k]=1; b.mesh.traverse(o=>{ if(o.isMesh) o.material.opacity=1; }); }
+  if(b.kind==='road'){ for(const k of b.roadCells) G.road[k]=1; b.mesh.traverse(o=>{ if(o.isMesh) o.material.opacity=1; }); rbAdd(b); }
   else b.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material.transparent && o.material.opacity<.6){ o.material.opacity=1; o.material.transparent=false; } });
   if(d.pop) G.players[b.owner].popCap += popOf(b);
   if(b.kind==='tc'){ const p=G.players[b.owner]; if(!p.tc) p.tc=b; claimRegion(b); buildBorders(); if(b.owner===0 && G.t>5){ EE.toast('Dein Gebiet ist gewachsen!'); EE.sfx('fanfare',.7); } }
@@ -5539,7 +5542,7 @@ function update(dt){
   if(G.waterU) G.waterU.value = G.t;
   G.chunkT=(G.chunkT||0)-dt; if(G.chunkT<=0){ G.chunkT=.25; updateChunks(); }
   G.tileT=(G.tileT||0)-dt; if(G.tileT<=0){ G.tileT=.12; updateTiles(); }
-  G.cullT=(G.cullT||0)-dt; if(G.cullT<=0){ G.cullT=.2; cullFar(); }
+  rbUpdate(); G.cullT=(G.cullT||0)-dt; if(G.cullT<=0){ G.cullT=.2; cullFar(); }
   TERRAIN_T.value = G.t; YEAR_U.value = yearPhase(); NZ_U.value = G.NZ; if(G.follow) FADE_U.value.set(1,2.4); else FADE_U.value.set(.3,.9);   // Bäume bleiben immer sichtbar (nur direkt vor der Linse durchsichtig)
   G.ambT=(G.ambT||0)-dt; if(G.ambT<=0){ G.ambT=.5; updateAmbient(); }
   FLAG_T.value = G.t;
@@ -6516,6 +6519,28 @@ function roadMat(){
   ROAD_MAT.onBeforeCompile = torchLitShader; ROAD_MAT.customProgramCacheKey = () => 'roadTL';
   return ROAD_MAT;
 }
+
+/* V4.07: Fertige Wege werden pro Kachel zu EINEM Mesh zusammengefasst (vorher ein Zeichenaufruf pro Wegstück → tausende Aufrufe, 7 FPS) */
+const RB_CS=48;
+function rbAdd(b){ if(!G || b.rb!=null || !b.mesh) return; const i=Math.floor(b.x/RB_CS), j=Math.floor(b.z/RB_CS), k=i+','+j; G.rbC=G.rbC||new Map();
+  let c=G.rbC.get(k); if(!c){ c={list:new Set(), mesh:null, dirty:true, cx:(i+.5)*RB_CS, cz:(j+.5)*RB_CS}; G.rbC.set(k,c); }
+  c.list.add(b); c.dirty=true; b.rb=k; b.mesh.visible=false; }
+function rbDel(b){ if(!G || b.rb==null || !G.rbC) return; const c=G.rbC.get(b.rb); b.rb=null; if(c){ c.list.delete(b); c.dirty=true; } }
+function rbUpdate(){ if(!G.rbC) return; let n=0; for(const c of G.rbC.values()){ if(!c.dirty) continue; if(n++>=4) break; c.dirty=false; try{ rbBuild(c); }catch(e){ console.error(e); } } }
+function rbBuild(c){ if(c.mesh){ G.scene.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh=null; } if(!c.list.size) return;
+  let nv=0, ni=0; const parts=[];
+  for(const b of c.list){ if(b.dead || !b.mesh) continue; b.mesh.updateMatrixWorld(true);
+    b.mesh.traverse(o=>{ if(o.isMesh && o.geometry && o.geometry.attributes.position){ const g=o.geometry; parts.push([g,o.matrixWorld.clone()]); nv+=g.attributes.position.count; ni+=g.index?g.index.count:g.attributes.position.count; } }); }
+  if(!nv) return;
+  const P=new Float32Array(nv*3), N=new Float32Array(nv*3), U=new Float32Array(nv*2), I=new Uint32Array(ni), v=new T.Vector3(), nm=new T.Matrix3(); let vo=0, io=0;
+  for(const [g,M] of parts){ const p=g.attributes.position, nn=g.attributes.normal, uv=g.attributes.uv; nm.getNormalMatrix(M);
+    for(let i=0;i<p.count;i++){ const o=vo+i; v.fromBufferAttribute(p,i).applyMatrix4(M); P[o*3]=v.x; P[o*3+1]=v.y; P[o*3+2]=v.z;
+      if(nn){ v.fromBufferAttribute(nn,i).applyMatrix3(nm).normalize(); N[o*3]=v.x; N[o*3+1]=v.y; N[o*3+2]=v.z; } else N[o*3+1]=1;
+      if(uv){ U[o*2]=uv.getX(i); U[o*2+1]=uv.getY(i); } }
+    if(g.index){ const ix=g.index.array; for(let i=0;i<ix.length;i++) I[io+i]=ix[i]+vo; io+=ix.length; } else { for(let i=0;i<p.count;i++) I[io+i]=vo+i; io+=p.count; }
+    vo+=p.count; }
+  const geo=new T.BufferGeometry(); geo.setAttribute('position',new T.BufferAttribute(P,3)); geo.setAttribute('normal',new T.BufferAttribute(N,3)); geo.setAttribute('uv',new T.BufferAttribute(U,2)); geo.setIndex(new T.BufferAttribute(I,1)); geo.computeBoundingSphere();
+  const m=new T.Mesh(geo, roadMat()); m.receiveShadow=true; m.renderOrder=1; G.scene.add(m); c.mesh=m; }
 function makeRoadPiece(cx,cz,len,ang){
   const ux=Math.cos(ang), uz=Math.sin(ang), W=1.5, nL=Math.max(2,Math.ceil(len/.5)), h0=getH(cx,cz);
   const P=[], U=[], I=[];
@@ -7314,7 +7339,7 @@ async function perfTest(){ if(!G || !G.running || G.perfRun) return; G.perfRun=t
   G.perfTxt=txt;
 }
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#bPerf')){ if(G&&G.running) perfTest(); else EE.toast('Der Leistungstest läuft nur im Spiel'); } });
-window.EEGame = { perfTest:()=>perfTest(), tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{place:k=>startPlace(k), bm:()=>{ const ws=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,3); select(ws,null); G.buildMenu=true; G.bTab='wirt'; drawPanel(); }, selW:()=>{ const ws=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,3); select(ws,null); }, mstyle:v=>{ G.mapStyle=v; G.bVar=null; G.bmBaseC=null; }, bvar:v=>{ G.bVar=v; if(G.border3D){ G.scene.remove(G.border3D); G.border3D=null; } }, look:(lon,lat,d)=>{ G.camS.x=fromLon(lon); G.camS.z=fromLat(lat); G.camS.dist=d; }, bmLook:(lon,lat,z)=>{ G.bmView={z, cx:fromLon(lon), cz:fromLat(lat)}; openBigMap(); }, army:n=>{ const t=G.players[0].tc; const us=[]; for(let i=0;i<n;i++){ const u=spawnWorker(0,t.x+8+(i%10),t.z+8+(i/10|0),['club','spear','bow'][i%3]); us.push(u); } select(us,null); }, atk:()=>{ const e=G.players[1].tc; for(const u of G.units) if(u.owner===0 && !u.dead) cmdAttack(u,e); G.selB=e; G.sel=[]; G.camS.x=e.x; G.camS.z=e.z; drawPanel(); }, hit:()=>{ const t=G.players[0].tc, e=G.players[1]; damage(t,1,{owner:1,x:t.x+3,z:t.z}); const et=e.tc; if(et) damage(et,1,{owner:0,x:et.x,z:et.z}); }, big:()=>openBigMap(), job:(k,pop)=>{ const t=G.players[0].tc; const b=addBuilding(k,0,t.x-9,t.z+7,true); b.built=1; G.selB=b; G.sel=[]; if(pop){ const j=JOB_OF_B[k]; G.jpop=j; G.jpopB=b; G.jh=G.jh||{}; } drawPanel(); }, dip:t=>{ openDip(t); }, selBar:()=>{ const t=G.players[0].tc; const b=addBuilding('barracks',0,t.x+9,t.z+6,true); b.built=1; b.queue.push('bow'); b.qT=4; G.selB=b; G.sel=[]; drawPanel(); }, offer:()=>{ showOffer(1,'peace'); document.querySelector('#oMore').click(); }, selTc:()=>{ const t=G.players[0].tc; t.queue.push('worker','worker'); t.qT=7; G.selB=t; G.sel=[]; drawPanel(); }, mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
+window.EEGame = { perfTest:()=>perfTest(), tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{roads:(n,done)=>{ const p=G.players[0].tc||G.builds[0]; let k=0; for(let i=0;i<n;i++){ const a=i*0.37, r=8+i*.04, x=p.x+Math.cos(a)*r, z=p.z+Math.sin(a)*r; const b=addWall(0,{ks:[],x,z,len:1.2,gate:false},a+1.57,900+i,true); if(done!==false) finishBuilding(b); k++; } return k; }, place:k=>startPlace(k), bm:()=>{ const ws=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,3); select(ws,null); G.buildMenu=true; G.bTab='wirt'; drawPanel(); }, selW:()=>{ const ws=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,3); select(ws,null); }, mstyle:v=>{ G.mapStyle=v; G.bVar=null; G.bmBaseC=null; }, bvar:v=>{ G.bVar=v; if(G.border3D){ G.scene.remove(G.border3D); G.border3D=null; } }, look:(lon,lat,d)=>{ G.camS.x=fromLon(lon); G.camS.z=fromLat(lat); G.camS.dist=d; }, bmLook:(lon,lat,z)=>{ G.bmView={z, cx:fromLon(lon), cz:fromLat(lat)}; openBigMap(); }, army:n=>{ const t=G.players[0].tc; const us=[]; for(let i=0;i<n;i++){ const u=spawnWorker(0,t.x+8+(i%10),t.z+8+(i/10|0),['club','spear','bow'][i%3]); us.push(u); } select(us,null); }, atk:()=>{ const e=G.players[1].tc; for(const u of G.units) if(u.owner===0 && !u.dead) cmdAttack(u,e); G.selB=e; G.sel=[]; G.camS.x=e.x; G.camS.z=e.z; drawPanel(); }, hit:()=>{ const t=G.players[0].tc, e=G.players[1]; damage(t,1,{owner:1,x:t.x+3,z:t.z}); const et=e.tc; if(et) damage(et,1,{owner:0,x:et.x,z:et.z}); }, big:()=>openBigMap(), job:(k,pop)=>{ const t=G.players[0].tc; const b=addBuilding(k,0,t.x-9,t.z+7,true); b.built=1; G.selB=b; G.sel=[]; if(pop){ const j=JOB_OF_B[k]; G.jpop=j; G.jpopB=b; G.jh=G.jh||{}; } drawPanel(); }, dip:t=>{ openDip(t); }, selBar:()=>{ const t=G.players[0].tc; const b=addBuilding('barracks',0,t.x+9,t.z+6,true); b.built=1; b.queue.push('bow'); b.qT=4; G.selB=b; G.sel=[]; drawPanel(); }, offer:()=>{ showOffer(1,'peace'); document.querySelector('#oMore').click(); }, selTc:()=>{ const t=G.players[0].tc; t.queue.push('worker','worker'); t.qT=7; G.selB=t; G.sel=[]; drawPanel(); }, mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{glb:(b)=>parseGLB(b), road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
 // V3.67: Ländergrenzen (Natural Earth, vereinfacht, 1/20 Grad) – nur für die Gebiete, nie als Namen auf der Karte
 const CTRY_ID=["AFG","AGO","ALB","ARE","ARG","ARM","ATF","AUS","AUT","AZE","BDI","BEL","BEN","BFA","BGD","BGR","BHS","BIH","BLR","BLZ","BMU","BOL","BRA","BRN","BTN","BWA","CAF","CAN","CHE","CHL","CHN","CIV","CMR","COD","COG","COL","CRI","CUB","NOR","CYP","CZE","DEU","DJI","DNK","DOM","DZA","ECU","EGY","ERI","ESP","EST","ETH","FIN","FJI","FLK","FRA","GAB","GBR","GEO","GHA","GIN","GMB","GNB","GNQ","GRC","GRL","GTM","GUF","GUY","HND","HRV","HTI","HUN","IDN","IND","IRL","IRN","IRQ","ISL","ISR","ITA","JAM","JOR","JPN","KAZ","KEN","KGZ","KHM","KOR","CS-KM","KWT","LAO","LBN","LBR","LBY","LKA","LSO","LTU","LUX","LVA","MAR","MDA","MDG","MEX","MKD","MLI","MLT","MMR","MNE","MNG","MOZ","MRT","MWI","MYS","NAM","NCL","NER","NGA","NIC","NLD","NOR","NPL","NZL","OMN","PAK","PAN","PER","PHL","PNG","POL","PRI","PRK","PRT","PRY","QAT","ROU","RUS","RWA","ESH","SAU","SDN","SSD","SEN","SLB","SLE","SLV","SOM","SOM","SRB","SUR","SVK","SVN","SWE","SWZ","SYR","TCD","TGO","THA","TJK","TKM","TLS","TTO","TUN","TUR","TWN","TZA","UGA","UKR","URY","USA","UZB","VEN","VNM","VUT","PSE","YEM","ZAF","ZMB","ZWE"];
