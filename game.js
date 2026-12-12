@@ -694,8 +694,8 @@ function tutTab(){ const S=(G.tut|0)<TUT.length && TUT[G.tut|0]; return S && S.h
 function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
   h += `<button class="pclose" data-a="bback" aria-label="Baumenü schließen">✕</button>`;
   h += `<div class="btabs">`+BTABS.map(([k,n,ic])=>`<button class="btab${k===tab?' on':''}${tt===k&&k!==tab?' tuthi':''}" data-a="btab-${k}"><img src="${ic}" alt="">${n}</button>`).join('')+(free?`<span class="bfree" title="Freie Bürger"><img src="ui/ic_bauer.png" alt="">${freeFarmers(0).length} frei</span>`:'')+`</div>`;
-  h += `<!--BG-->`;   // V4.02: Baukarten als Raster, 6 pro Reihe
   h += `<button class="ab tool back" data-a="bback"><span class="ai"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="#e8b64a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Zurück</button>`;
+  h += `<!--BG-->`;   // V4.02: Baukarten als Raster, 6 pro Reihe
   const B={
     tc:()=>`<button class="ab" data-a="b-tc"><span class="ai">${buildPic('tc',hutSVG())}</span>Stadtzentrum<span class="ac">${costText(bcost(0,'tc'))}</span></button>`,
     house:()=>`<button class="ab" data-a="b-house"><span class="ai">${buildPic('house',hutSVG())}</span>Hütte<span class="ac">${costText(bcost(0,'house'))}</span></button>`,

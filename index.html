@@ -845,8 +845,10 @@ body:has(#dip:not(.hidden)) #tut,body:has(#pause:not(.hidden)) #tut,body:has(#bi
 #game.epx #panel.unitp{border-width:12px!important;border-image-width:12px!important;opacity:.94}
 #game.epx ~ #bigmap .bm-win{border:22px solid transparent;border-image:var(--ep-frame) 64 fill / 22px stretch;background:none;border-radius:0;box-shadow:0 18px 40px #000c}
 #game.epx ~ #bigmap .bm-head{color:#f3e2c2}
-#panel .bgrid{display:grid;grid-template-columns:repeat(6,auto);gap:6px;flex-basis:100%;justify-content:center;align-items:stretch}
+#panel .bgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;flex-basis:100%;width:100%;align-items:stretch}   /* V2.2: Raster füllt das Fenster */
 #panel .bgrid .ab{margin:0}
+#panel:has(.ab.back) .bgrid .ab{width:auto!important;min-height:80px!important;font-size:12px!important;padding:4px!important}   /* V2.2: Karten füllen die Breite, überschreiben die kleine Handy-Regel */
+#panel:has(.ab.back) .bgrid .ab .ai{width:34px;height:34px}#panel:has(.ab.back) .bgrid .ab .ai svg{width:34px;height:34px}
 #panel .mkt1 .mkv{font-size:10px!important}#panel .mkt1 .mkv em{font-size:12px!important;padding:0 3px!important}
 /* V4.02: Spielmenü, Kapitulieren und Kartenknöpfe im Epochen-Look */
 #game.epx #pause .pcard{border:22px solid transparent;border-image:var(--ep-frame) 64 fill / 22px stretch;background:none;border-radius:0;box-shadow:0 18px 40px #000c}
@@ -1406,7 +1408,7 @@ img.th.hero{object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 3px #000
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 2.1</div>
+    <div class="ver2">Version 1.4</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -1465,10 +1467,10 @@ img.th.hero{object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 3px #000
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><div class="uic"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ut"><b>Neues Update</b><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div><i id="updPct"></i></div>
-<script src="i18n_texte.js?v=b123"></script>
-<script src="i18n.js?v=b123"></script>
-<script src="i18n_spr.js?v=b123"></script>
-<script src="audio.js?v=b123"></script>
+<script src="i18n_texte.js?v=b125"></script>
+<script src="i18n.js?v=b125"></script>
+<script src="i18n_spr.js?v=b125"></script>
+<script src="audio.js?v=b125"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -2022,7 +2024,7 @@ document.addEventListener('click',e=>{ if(e.target.closest('.seg[data-k="map"]')
 if(!S.ai) S.ai=3; if(S.ai>AI_MAX) S.ai=AI_MAX; if(S.map>3) S.map=3; drawAI(); drawPicks(); drawMore(); drawWz();
 
 // Update: neue Version auf GitHub? Dann unten klein mit Balken automatisch herunterladen und neu starten
-const CUR_VER='123';   // unsichtbare Update-Nummer (steht in v.txt) – angezeigt wird die Version, jedes Update +0.1 (V1.1, V1.2 …)
+const CUR_VER='125';   // unsichtbare Update-Nummer (steht in v.txt) – angezeigt wird die Version, jedes Update +0.1 (V1.1, V1.2 …)
 const triedUpd=(location.search.match(/update=([0-9.]+)/)||[])[1]||sessionStorage.getItem('ee_upd');
 if(location.search.includes('update=')){ try{ sessionStorage.setItem('ee_upd',triedUpd); }catch(e){} history.replaceState(null,'',location.pathname); }   // Link bleibt immer gleich
 let updVer=null, updState='', updating=false;
@@ -2065,7 +2067,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>=EPOCH_READY){ toast('Diese Epoche kommt bald'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>symOf(c),VER:'2.1',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>symOf(c),VER:'1.4',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 document.querySelectorAll('.ver2').forEach(e=>e.textContent='Version '+EE.VER+' · Early Access'); document.querySelectorAll('.ver').forEach(e=>e.textContent='Siles Empire · V'+EE.VER);   // V1.03: Versionsnummer überall gleich (nur EE.VER ändern)
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
@@ -2093,11 +2095,11 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=b123"></script>
-<script src="namen.js?v=b123"></script>
-<script src="game.js?v=b123"></script>
-<script src="silescrow.js?v=b123"></script>
-<script src="online.js?v=b123"></script>
+<script src="three.min.js?v=b125"></script>
+<script src="namen.js?v=b125"></script>
+<script src="game.js?v=b125"></script>
+<script src="silescrow.js?v=b125"></script>
+<script src="online.js?v=b125"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
