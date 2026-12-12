@@ -5868,8 +5868,9 @@ function removeRes(r){
         const dep = ws.length ? nearestKnown(r.type, r.x, r.z, 220) : null;
         if(ws.length) ws.forEach(u=>{ u.target=null; u.auto=false; u.hold=true; u.state='idle'; u.path=null; });
         if(dep){ setTimeout(()=>{ if(G && G.running) mineAsk(r.type, {x:r.x,z:r.z}, dep, ws, true); },300); }
-        else if(ws.length){ e.t=G.t+90+G.rand()*60; e.pros=true; ws.forEach((u,i)=>{ u.pros=e; u.hold=false; u.prA=i*2.4+G.rand()*6.28; u.prD=14; prospectStep(u); }); }
-        if(ws.length && !dep){ const g=r.type==='gold', W=DEPW[r.type]||DEPW.stone; showNote(`${W.ic} Mein Herr, ${W.leer}! Wir wissen nicht, wo ${r.type==='stone'?'der nächste Steinfelsen':'das nächste '+W.n} ist. ${g?'Die Goldsucher suchen eins und melden sich.':r.type==='metal'?'Die Steinhauer suchen eins und melden sich.':'Die Steinhauer suchen einen und melden sich.'}`, 'OK', 'Heimholen', ()=>{}, ()=>mineHome(ws)); }
+        /* V1.5: nur einmal fragen – Ja: suchen · Nein: die Leute warten */
+        const startSearch=()=>{ e.t=G.t+90+G.rand()*60; e.pros=true; ws.forEach((u,i)=>{ u.pros=e; u.hold=false; u.prA=i*2.4+G.rand()*6.28; u.prD=14; prospectStep(u); }); };
+        if(ws.length && !dep){ const g=r.type==='gold', W=DEPW[r.type]||DEPW.stone; showNote(`${W.ic} Mein Herr, ${W.leer}! Wir wissen kein nächstes Vorkommen. Sollen wir danach suchen?`, 'Ja, suchen', 'Nein', startSearch, ()=>mineHome(ws)); }
         else EE.toast(DEPW[MINE_TYPE[b.kind]].ic+' '+DEPW[MINE_TYPE[b.kind]].m+' leer und eingestürzt'); EE.sfx('error',.6); }
       b.mineR=null; destroyBuilding(b); } }
   if(r.type==='tree' && !G.noFell) treeFelled(r);
@@ -6012,7 +6013,7 @@ function prospectFound(e, at){
   const ws=G.units.filter(u=>u.owner===0&&!u.dead&&u.pros===e); if(!ws.length) return;
   ws.forEach(u=>{ u.pros=null; u.auto=false; u.hold=true; u.target=null; u.path=null; });
   for(const o of G.res) if(isDep(o) && Math.hypot(o.x-at.x,o.z-at.z)<5) o.kn0=true;
-  const dep=depositAt(at.x,at.z,e.type,4) || {x:at.x,z:at.z}; mineAsk(e.type, {x:e.x,z:e.z}, dep, ws, false); return;
+  const dep=depositAt(at.x,at.z,e.type,4) || {x:at.x,z:at.z}; EE.sfx('done',.6); EE.toast('🔎 '+(DEPW[e.type]||DEPW.stone).n+' gefunden – die Leute warten dort'); return;
   const foe=G.builds.some(b=>b.owner!==0 && !b.dead && hostile(0,b.owner) && Math.hypot(b.x-at.x,b.z-at.z)<70);
   const dir=dirName(at.x-e.x, at.z-e.z), dist=Math.round(Math.hypot(at.x-e.x,at.z-e.z)), gold=e.type==='gold';
   marker(at.x,at.z,gold?0xffd24a:0xcfcfcf); EE.sfx('done',.6);
@@ -6034,11 +6035,9 @@ function knowTick(){
     if(found.some(f=>f[0]!==r && f[0].kind===r.kind && f[0].kn0===true && f[0].__ask && Math.hypot(f[0].x-r.x,f[0].z-r.z)<9)) continue;
     r.__ask=true; discovered(r,by); }
 }
-function discovered(r,by){ const gold=r.kind==='gold', e=by.pros && by.pros.type===r.kind ? by.pros : null;   /* Goldsucher melden Gold, Steinhauer Stein */
-  if(e){ const ws=G.units.filter(u=>u.owner===0&&!u.dead&&u.pros===e); const i=(G.respawn||[]).indexOf(e); if(i>=0) G.respawn[i].pros=false; ws.forEach(u=>{ u.pros=null; u.hold=true; u.auto=false; u.path=null; u.state='idle'; }); mineAsk(r.kind,{x:e.x,z:e.z},r,ws,false); return; }
-  const lastK='disc'+r.kind; if(!hasB(0, gold?'goldhut':'mason') || (G[lastK] && G.t-G[lastK]<40)){   /* fragen nur, wenn es schon Goldsucherhütte/Steinmetz gibt – sonst kurze Meldung */ EE.toast(DEPW[r.kind].ic+' '+DEPW[r.kind].n+' entdeckt · '+mineWord(mineQ(r.x,r.z))); return; }
-  G[lastK]=G.t; const tc=G.players[0].tc||by; mineAsk(r.kind,{x:tc.x,z:tc.z},r,[],false,true);
-}
+function discovered(r,by){ const e=by.pros && by.pros.type===r.kind ? by.pros : null;   /* V1.5: nur noch kurze Meldung, keine Rückfrage */
+  if(e){ const ws=G.units.filter(u=>u.owner===0&&!u.dead&&u.pros===e); const i=(G.respawn||[]).indexOf(e); if(i>=0) G.respawn[i].pros=false; ws.forEach(u=>{ u.pros=null; u.hold=true; u.auto=false; u.path=null; u.state='idle'; }); }
+  EE.toast((DEPW[r.kind]||DEPW.stone).ic+' '+(DEPW[r.kind]||DEPW.stone).n+' entdeckt · '+mineWord(mineQ(r.x,r.z))); }
 function mineAsk(type, from, dep, ws, empty, disc){   // V1.2: Stein / Gold / Eisen
   const W=DEPW[type]||DEPW.stone, k=MINE_OF[type], q=mineQ(dep.x,dep.z), amt=mineYield(k,dep.x,dep.z);
   const dir=dirName(dep.x-from.x, dep.z-from.z), dist=Math.round(Math.hypot(dep.x-from.x,dep.z-from.z));
