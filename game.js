@@ -6456,7 +6456,7 @@ function updateAIWar(p, mine, tc){
    ============================================================ */
 /* ---------- V2.54: Floß (Steinzeit) – zusammengebundene Baumstämme, nur zum Fischen (später Ruderboot, Fischerboot …).
    Wird an der Fischerhütte gebaut, fährt übers Wasser zu Fischschwärmen, fischt und bringt den Fang zur Hütte (+25 %). ---------- */
-const BOAT = { cost:{wood:40}, time:10, cap:40, speed:1.8, range:70, name:'Floß' };   // V1.6: 20 % schneller als V1.5
+const BOAT = { cost:{wood:40}, time:10, cap:40, speed:2.0, range:70, name:'Floß' };   // V1.1 (neu): etwa 11 % schneller (vorher 1,8)
 const isWater = (x,z,dep=.22) => getH(x,z) < WATER_Y-dep;
 function boatDock(b){ if(b.dock!==undefined) return b.dock; let best=null, bd=1e9;
   for(let r=4;r<=26;r+=1.5) for(let a=0;a<6.28;a+=.26){ const x=b.x+Math.cos(a)*r, z=b.z+Math.sin(a)*r; if(isWater(x,z,.35) && r<bd){ bd=r; best={x,z}; } } return b.dock=best; }
