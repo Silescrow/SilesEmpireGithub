@@ -957,7 +957,7 @@ const UNIT = {
   worker:{name:'Bürger', hp:40, atk:2, range:.9, cd:1.3, speed:3.1, bld:.2},
   club:  {name:'Axtkrieger', hp:95, atk:9, range:1.1, cd:1.15, speed:3.0, bld:.6, cost:{food:50,wood:20,gold:10}, time:10, weapon:'w_axe', wlen:.5},
   spear: {name:'Speerträger', hp:85, atk:7, range:1.7, cd:1.0, speed:3.2, bld:.4, cost:{food:45,wood:30,gold:15}, time:10, weapon:'w_spear', wlen:1.35},
-  bow:   {name:'Bogenschütze', hp:55, atk:6, range:9, cd:1.7, speed:3.0, bld:.25, cost:{food:40,wood:45,gold:20}, time:10, weapon:'w_bow', wlen:1.0, ranged:true},
+  bow:   {name:'Bogenschütze', hp:55, atk:6, range:25, cd:1.7, speed:3.0, bld:.25, cost:{food:40,wood:45,gold:20}, time:10, weapon:'w_bow', wlen:1.0, ranged:true},
 };
 UNIT_DE.club='Axtkrieger'; UNIT_DE.spear='Speerträger'; UNIT_DE.bow='Bogenschützen';
 // V1.01: Anführer und Heiler – Name wechselt mit der Epoche
@@ -5604,6 +5604,16 @@ function reach(u,x,z,r){ const d=Math.hypot(u.x-x,u.z-z); return d<=r || (u.path
 /* ---------- Lebendige Welt: Bürger ohne Auftrag laufen herum, gehen in ihre Hütte (bei Regen, Schnee, Kälte öfter).
    Wer von Hand an eine Stelle geschickt wurde (hold) oder „Hier bleiben“ (pin) hat, bleibt stehen. Soldaten laufen nie herum. ---------- */
 function badWeather(){ const w=G.wx; return (G.tempNow!=null && G.tempNow<4) || (w && w.kind!=='clear' && w.k>.3); }
+/* V2.3: Kinder und alte Menschen schlafen nachts im Haus; tagsüber gehen sie ab und zu kurz hinein. Erwachsene bleiben stehen (Befehl). */
+function nightNow(){ return !!(G.dn && G.dn.night>.5); }
+function homeLife(u,dt){
+  const h=u.home && !u.home.dead && u.home.built>=1 && u.home.kind==='house' ? u.home : null;
+  if(!h || u.state!=='idle' || u.inside) return false;
+  if(nightNow()){ u.state='gohome'; u.site=h; u.target=null; moveTo(u,h.x,h.z); return true; }
+  u.visitT=(u.visitT||(90+G.rand()*120))-dt;
+  if(u.visitT<=0){ u.visitT=120+G.rand()*120; if(G.rand()<.5){ u.state='gohome'; u.site=h; u.target=null; moveTo(u,h.x,h.z); return true; } }
+  return false;
+}
 function idleLife(u){
   const bad=badWeather(), h=u.home && !u.home.dead && u.home.built>=1 && u.home.kind==='house' ? u.home : null;
   if(h && G.rand() < (bad?.8:.35)){ u.state='gohome'; u.site=h; u.target=null; moveTo(u,h.x,h.z); return; }
@@ -5636,7 +5646,8 @@ function updateWorker(u,dt){
   if(u.inside && u.inside.kind==='tower'){ updateTowerCrew(u,dt); u.ring.visible=false; return; }
   if(isSoldier(u)){ u.scanT=(u.scanT||0)-dt; if(u.scanT<=0){ u.scanT=.5; if(u.state==='idle'){ const f=nearestFoe(u, u.pin ? UNIT[u.kind].range+.6 : UNIT[u.kind].ranged?10:7); if(f) cmdAttack(u,f);
       else if(u.post && Math.hypot(u.post.x-u.x,u.post.z-u.z)>1.6){ u.state='move'; u.goal={x:u.post.x,z:u.post.z,tries:0}; moveTo(u,u.post.x,u.post.z); } } } }   // nach dem Kampf zurück an den Platz
-  if(u.inside){ u.x=u.inside.x; u.z=u.inside.z; u.mesh.position.set(u.x,-100,u.z); u.ring.visible=false; if(u.inHut){ u.hutT-=dt; if(u.hutT<=0 || u.inside.dead){ exitHut(u); return; } } else if(u.inside.dead){ u.inside=null; } return; }
+  if(u.inside){ u.x=u.inside.x; u.z=u.inside.z; u.mesh.position.set(u.x,-100,u.z); u.ring.visible=false; if(u.inHut){ const stay=(u.kind==='kid'||u.ageSt==='greis') && nightNow(); if(!stay) u.hutT-=dt; if((u.hutT<=0 && !stay) || u.inside.dead){ exitHut(u); return; } } else if(u.inside.dead){ u.inside=null; } return; }
+  if((u.kind==='kid' || u.ageSt==='greis') && homeLife(u,dt)) { /* geht heim */ }
   if(u.kind==='worker' && updateAge(u,dt)) return;
   if(u.kind==='kid') updateKid(u,dt);
   // aus: eigene Bürger ohne Auftrag bleiben ganz still stehen (kein Herumlaufen, kein Hüttenbesuch)
@@ -6658,8 +6669,10 @@ function dropPile(o, x, z, r, a, note){ const m=makePileMesh(r); m.position.set(
 const STORE_PER=[1000,1400,2000,2600,3200,4000,5000,6000,7000,8000];   // V2.2: verdoppelt – 500 war zu knapp
 function storeCap(o){ const p=G.players[o]; if(!p) return 1e9; const tk=Math.floor(G.t*2); if(p.capAt===tk && p.capV) return p.capV;
   // V1.01: Stadtzentrum fasst 1000, jedes Lager 3000 je Rohstoff (spätere Epochen entsprechend mehr)
-  const base=STORE_PER[G.era|0]||1000; let c=0; for(const b of G.builds) if(b.owner===o && !b.dead && b.built>=1){ if(b.kind==='store') c+=base*10; /* V1.1: jedes Lager 10.000 je Rohstoff */ else if(b.kind==='tc'||b.kind==='bigtc') c+=base; }
-  p.capAt=tk; p.capV=Math.max(base,c); return p.capV; }
+  /* V1.6: feste Werte für alle Epochen – Stadtzentrum 1000, Lager 10.000, Hütten/Werkstätten 250 je Rohstoff */
+  const CAP={tc:1000,bigtc:1000,store:10000,lumber:250,hunter:250,fisher:250,mason:250,goldhut:250}; let c=0;
+  for(const b of G.builds) if(b.owner===o && !b.dead && b.built>=1 && CAP[b.kind]) c+=CAP[b.kind];
+  p.capAt=tk; p.capV=Math.max(1000,c); return p.capV; }
 let fullToastT=0;
 function putRes(o,type,amt){ const p=G.players[o]; if(!p||!(type in p.res)) return 0; const room=Math.max(0,storeCap(o)-p.res[type]), put=Math.min(room,amt); p.res[type]+=put; if(type==='food') p.inAcc=(p.inAcc||0)+put;
   if(o===0 && amt-put>.5 && G.t-fullToastT>25){ fullToastT=G.t; EE.toast('📦 Lager voll – '+RES_DE[type]+' passt nicht mehr hinein. Baue ein Lager!'); }
@@ -8228,7 +8241,7 @@ function addWallTower(owner, seg, id, done){
 }
 function towerAutoFire(b,dt){
   b.shotT=(b.shotT||G.rand()*1.5)-dt; if(b.shotT>0) return;
-  const R=b.wallT?13:15, t=nearestFoe(b,R);
+  const bowIn=crew(b).some(u=>u.kind==='bow'); const R=bowIn?30:12, t=nearestFoe(b,R);   /* V1.8: ohne Besatzung 12, mit Bogenschütze in der Besatzung 30 */
   if(!alive(t)){ b.shotT=.6; return; }
   b.shotT=2.2;
   const y=b.mesh.position.y+(b.mesh.platY||4.9)*b.mesh.scale.y+.6;
