@@ -377,11 +377,14 @@ function buildUI(){
     <div class="rs" id="r-gold">${ICON.gold}<span class="rv"><b>0</b><small>Gold</small></span></div>
     <div class="rs" id="r-metal">${ICON.metal}<span class="rv"><b>0</b><small>Eisen</small></span></div>
     <div class="rs" id="r-pop">${ICON.pop}<span class="rv"><b>0/0</b><small>Bevölkerung</small></span></div>
-    <div class="age"><div><span>${NM(G.civ)}</span> · <i id="eraT">${ERA_NAMES[G.era|0]||'Steinzeit'}</i></div><div class="wxi" id="wx"></div></div>
+    <div class="tright"><div class="hrow">
     <button class="hb sosb hidden" id="bSOS" aria-label="Notruf an Verbündete"><img class="ic" src="ui/ic_sos.png" alt=""></button>
     <button class="hb" id="bTech" aria-label="Forschung"><img class="ic" src="ui/ic_forschung.png" alt=""></button>
     <button class="hb" id="bDip" aria-label="Diplomatie"><img class="ic" src="ui/ic_diplomatie.png" alt=""></button>
     <button class="hb" id="bPause" aria-label="Einstellungen"><img class="ic" src="ui/ic_einstellungen.png" alt=""></button>
+    </div>
+    <div class="age"><div><span>${NM(G.civ)}</span> · <i id="eraT">${ERA_NAMES[G.era|0]||'Steinzeit'}</i></div><div class="wxi" id="wx"></div></div>
+    </div>
   </div>
   <canvas id="mini" width="150" height="150"></canvas><button id="alarmJump" class="hidden" aria-label="Zum Angriff springen">⚠️</button>
   <div id="kinds"></div>

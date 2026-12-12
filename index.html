@@ -144,7 +144,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 .age{margin-left:auto;font:700 14px "Cinzel",Georgia,serif;color:var(--gold2);text-shadow:0 1px 2px #000;white-space:nowrap}
 .age span{color:var(--gold)}
 .age{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
-#topbar .age{order:9;flex-basis:100%;margin-left:0;align-items:flex-end;text-align:right}   /* V1.6: Wetter und Uhrzeit in eigener Zeile, überlagern keine Knöpfe */
+#topbar .tright{margin-left:auto;display:flex;flex-direction:column;align-items:center}   /* V1.7: Knöpfe rechts, Epoche und Wetter mittig darunter */
+#topbar .tright .hrow{display:flex;align-items:center;gap:inherit}
+#topbar .tright .age{align-items:center;text-align:center}
 .age .wxi{display:flex;align-items:center;gap:3px;font:600 11px system-ui,sans-serif;color:#eef3f8;margin-top:1px}
 .age .wxi svg{width:15px;height:15px}
 .age .wxi .sea{margin-left:5px;opacity:.92}.age .wxi .clk{margin-left:5px;font-weight:700}.age .wxi .fpsx{margin-left:6px;padding:0 5px;border-radius:6px;background:#000a;color:#7dff9a;font:700 11px monospace}
@@ -516,7 +518,7 @@ img.th{width:100%;height:100%;object-fit:contain;display:block;pointer-events:no
 #offer .oask .pb.no{width:auto;padding:0 14px}
 #offer .pa.plus{border-color:#6fcf6a;color:#c8ffc0}#offer .pa.minus{border-color:#e07a5a;color:#ffc9b8}#offer .pamt{min-width:54px;text-align:center;color:var(--gold);font:900 16px sans-serif}#offer .oask .pa{min-width:44px;font-size:12px}
 #placebar.hidden{display:none}
-#fps{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 58px);bottom:auto;max-width:46vw;text-align:right;white-space:normal;padding:1px 6px;border-radius:6px;background:#000a;color:#7dff9a;font:700 11px monospace;z-index:3;pointer-events:none}
+#fps{position:absolute;right:max(10px,env(safe-area-inset-right));top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px);max-width:46vw;text-align:right;white-space:normal;padding:1px 6px;border-radius:6px;background:#000a;color:#7dff9a;font:700 11px monospace;z-index:3;pointer-events:none}
 #fps.hidden{display:none}
 #placebar span{color:#ffe9b0;font-weight:700;font-size:14px}
 #pCost{display:flex;gap:8px}#pCost:empty{display:none}#pCost .c{display:flex;align-items:center;gap:2px;font-size:15px;color:#fff}#pCost .c svg{width:18px;height:18px}#pCost .c.miss{color:#ff5a5a}
@@ -1404,7 +1406,7 @@ img.th.hero{object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 3px #000
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 1.6</div>
+    <div class="ver2">Version 1.7</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -1463,10 +1465,10 @@ img.th.hero{object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 3px #000
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><div class="uic"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ut"><b>Neues Update</b><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div><i id="updPct"></i></div>
-<script src="i18n_texte.js?v=b114"></script>
-<script src="i18n.js?v=b114"></script>
-<script src="i18n_spr.js?v=b114"></script>
-<script src="audio.js?v=b114"></script>
+<script src="i18n_texte.js?v=b116"></script>
+<script src="i18n.js?v=b116"></script>
+<script src="i18n_spr.js?v=b116"></script>
+<script src="audio.js?v=b116"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -2020,7 +2022,7 @@ document.addEventListener('click',e=>{ if(e.target.closest('.seg[data-k="map"]')
 if(!S.ai) S.ai=3; if(S.ai>AI_MAX) S.ai=AI_MAX; if(S.map>3) S.map=3; drawAI(); drawPicks(); drawMore(); drawWz();
 
 // Update: neue Version auf GitHub? Dann unten klein mit Balken automatisch herunterladen und neu starten
-const CUR_VER='114';   // unsichtbare Update-Nummer (steht in v.txt) – angezeigt wird die Version, jedes Update +0.1 (V1.1, V1.2 …)
+const CUR_VER='116';   // unsichtbare Update-Nummer (steht in v.txt) – angezeigt wird die Version, jedes Update +0.1 (V1.1, V1.2 …)
 const triedUpd=(location.search.match(/update=([0-9.]+)/)||[])[1]||sessionStorage.getItem('ee_upd');
 if(location.search.includes('update=')){ try{ sessionStorage.setItem('ee_upd',triedUpd); }catch(e){} history.replaceState(null,'',location.pathname); }   // Link bleibt immer gleich
 let updVer=null, updState='', updating=false;
@@ -2063,7 +2065,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>=EPOCH_READY){ toast('Diese Epoche kommt bald'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>symOf(c),VER:'1.6',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>symOf(c),VER:'1.7',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 document.querySelectorAll('.ver2').forEach(e=>e.textContent='Version '+EE.VER+' · Early Access'); document.querySelectorAll('.ver').forEach(e=>e.textContent='Siles Empire · V'+EE.VER);   // V1.03: Versionsnummer überall gleich (nur EE.VER ändern)
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
@@ -2091,11 +2093,11 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=b114"></script>
-<script src="namen.js?v=b114"></script>
-<script src="game.js?v=b114"></script>
-<script src="silescrow.js?v=b114"></script>
-<script src="online.js?v=b114"></script>
+<script src="three.min.js?v=b116"></script>
+<script src="namen.js?v=b116"></script>
+<script src="game.js?v=b116"></script>
+<script src="silescrow.js?v=b116"></script>
+<script src="online.js?v=b116"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
