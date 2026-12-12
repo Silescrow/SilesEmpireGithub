@@ -8419,6 +8419,8 @@ function terrCheck(owner, kind, x, z){
     return null;   // V4.15: jedes freie Gebiet darf beansprucht werden – auch weit entfernt (Bürger müssen nur hinkommen)
   }
   if(id<0) return 'Hier kann man nicht bauen';
+  /* V1.5: Eigene Gebäude nur in einem Gebiet, in dem man ein fertiges eigenes Stadtzentrum hat (Wege ausgenommen, s.o.) */
+  if(!G.builds.some(b=>b.kind==='tc' && b.owner===owner && !b.dead && b.built>=1 && regionAt(b.x,b.z)===id)) return 'Hier brauchst du zuerst dein eigenes Stadtzentrum';
   if(kind==='house' && G.builds.filter(b=>b.kind==='house' && b.owner===owner && regionAt(b.x,b.z)===id).length>=houseMax()) return 'Höchstens '+houseMax()+' Hütten pro Gebiet in dieser Epoche – erweitere dein Land';
   return null;
 }

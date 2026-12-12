@@ -1,11 +1,11 @@
 # Siles Empire – Änderungen seit V1.2
 
 Diese Datei fasst alle Änderungen zusammen, die in dieser Sitzung gemacht wurden.
-Die Zip `SilesEmpire_V1_4_komplett.zip` enthält den Stand von allen Änderungen.
+Die Zip `SilesEmpire_V1_4_komplett.zip` enthält den Stand von allen Änderungen. Diese Datei liegt im Spielordner.
 
 **Wichtig zur Versionsnummer:** Die angezeigte Nummer (Menü) und die interne Build-Nummer
 (`v.txt`, `CUR_VER`) sind zwei verschiedene Dinge. Die angezeigte Nummer wurde mehrfach
-zurückgestellt (auf 1.0, 1.4). Die Build-Nummer steigt immer weiter (aktuell 127),
+zurückgestellt (auf 1.0, 1.4). Die Build-Nummer steigt immer weiter (aktuell 129),
 damit Updates bei Geräten mit älterer Version erkannt werden. Nicht die Anzeige,
 sondern die Build-Nummer entscheidet über das Update.
 
@@ -75,21 +75,33 @@ klären, was genau stört. Die Änderung ist noch drin.
 
 **Offen:** Die Breite ist geschätzt.
 
-## 7. Versionsnummern
+## 7. Bauen nur im eigenen Gebiet mit Stadtzentrum (Build 128)
 
-- Anzeige: 1.4 (Build 127), wie zuletzt gewünscht.
-- Dateien: `version.txt` = 1.4, `v.txt` = 127, `index.html` mit `VER:'1.4'`,
-  `CUR_VER='127'`, `?v=b127`.
+- Eigene Gebäude (außer Wegen, also auch Mauern, Tore, Fackeln) dürfen nur in einem Gebiet
+  gesetzt werden, in dem du ein fertiges eigenes Stadtzentrum hast (`terrCheck()` in `game.js`).
+- Freie Gebiete beanspruchst du weiterhin mit einem Stadtzentrum.
+- Fremde Gebiete können nicht mehr bebaut werden. Die EE2-Regel mit der dreifachen Bauzeit
+  ist damit praktisch überflüssig. Ihr Code wurde nicht entfernt.
+- Der Hinweis „Hier brauchst du zuerst dein eigenes Stadtzentrum“ ist nur auf Deutsch.
+
+**Offen:** Im Spiel nicht geprüft.
+
+## 8. Versionsnummern
+
+- Anzeige: 1.4 (Build 129). Die Anzeige bleibt auf 1.4, solange nicht anders gewünscht.
+- Dateien: `version.txt` = 1.4, `v.txt` = 129, `index.html` mit `VER:'1.4'`,
+  `CUR_VER='129'`, `?v=b129`.
 - `CLAUDE.md`: Nur die Versionszeile wurde auf V1.3 gesetzt. Der Stand ist jetzt veraltet.
 
 ## Dateien, die sich geändert haben
 
-- `game.js`: Eroberung, KI, Entdeckung, Angriff, Baumenü
+- `game.js`: Eroberung, KI, Entdeckung, Angriff, Baumenü, Bauen im Gebiet
 - `index.html`: CSS für Leiste, Karten, Meldung, Versionsanzeige
 - `version.txt`, `v.txt`
 
 ## Offene Punkte
 
+0. Bauen nur mit Stadtzentrum: Hinweistext nur deutsch, Aufruf im Spiel ungetestet.
 1. Baumenü-Aussehen: unklar, was stört.
 2. Neuer Fragetext nur auf Deutsch.
 3. Die Warnung „nur noch deine Krieger halten dein Volk am Leben“ ist veraltet.

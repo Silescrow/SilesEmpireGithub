@@ -1467,10 +1467,10 @@ img.th.hero{object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 3px #000
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><div class="uic"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ut"><b>Neues Update</b><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div><i id="updPct"></i></div>
-<script src="i18n_texte.js?v=b127"></script>
-<script src="i18n.js?v=b127"></script>
-<script src="i18n_spr.js?v=b127"></script>
-<script src="audio.js?v=b127"></script>
+<script src="i18n_texte.js?v=b129"></script>
+<script src="i18n.js?v=b129"></script>
+<script src="i18n_spr.js?v=b129"></script>
+<script src="audio.js?v=b129"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -2024,7 +2024,7 @@ document.addEventListener('click',e=>{ if(e.target.closest('.seg[data-k="map"]')
 if(!S.ai) S.ai=3; if(S.ai>AI_MAX) S.ai=AI_MAX; if(S.map>3) S.map=3; drawAI(); drawPicks(); drawMore(); drawWz();
 
 // Update: neue Version auf GitHub? Dann unten klein mit Balken automatisch herunterladen und neu starten
-const CUR_VER='127';   // unsichtbare Update-Nummer (steht in v.txt) – angezeigt wird die Version, jedes Update +0.1 (V1.1, V1.2 …)
+const CUR_VER='129';   // unsichtbare Update-Nummer (steht in v.txt) – angezeigt wird die Version, jedes Update +0.1 (V1.1, V1.2 …)
 const triedUpd=(location.search.match(/update=([0-9.]+)/)||[])[1]||sessionStorage.getItem('ee_upd');
 if(location.search.includes('update=')){ try{ sessionStorage.setItem('ee_upd',triedUpd); }catch(e){} history.replaceState(null,'',location.pathname); }   // Link bleibt immer gleich
 let updVer=null, updState='', updating=false;
@@ -2095,11 +2095,11 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=b127"></script>
-<script src="namen.js?v=b127"></script>
-<script src="game.js?v=b127"></script>
-<script src="silescrow.js?v=b127"></script>
-<script src="online.js?v=b127"></script>
+<script src="three.min.js?v=b129"></script>
+<script src="namen.js?v=b129"></script>
+<script src="game.js?v=b129"></script>
+<script src="silescrow.js?v=b129"></script>
+<script src="online.js?v=b129"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,
