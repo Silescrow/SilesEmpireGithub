@@ -1379,7 +1379,7 @@ function checkEnd(){
   // Das Spiel endet erst, wenn nur noch du und deine Verbündeten übrig sind – alle anderen Völker müssen vernichtet sein.
   if(G.over) return;
   const has = i => G.builds.some(b=>b.owner===i && !b.dead && !isWallPart(b) && b.kind!=='road' && b.kind!=='torch' && b.kind!=='wall' && b.kind!=='gate' && (b.built>=1 || b.kind==='tc'))
-    || G.units.some(u=>u.owner===i && !u.dead);   // V1.3: wie EE2 – alle Einheiten (auch Bürger) müssen weg sein; V3.36 Krieger allein reichten vorher – solange Krieger leben, ist ein Volk nicht besiegt · V3.29: Fackeln zählen auch nicht
+    || G.units.some(u=>u.owner===i && !u.dead);   // V1.3: wie EE2 – alle Einheiten (auch Bürger) müssen weg sein · V3.36: wie EE2 – solange Krieger leben, ist ein Volk nicht besiegt · V3.29: Fackeln zählen auch nicht
   const fall = i => { for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true);   // übrige Leute eines besiegten Volkes geben auf
     for(const b of G.builds.slice()) if(b.owner===i && !b.dead){ b.quietRemove=true; destroyBuilding(b); } };   // V3.11: übrige Straßen und Mauern verschwinden auch
   if(!has(0)){ G.over=true; fall(0); try{localStorage.removeItem(SAVE_KEY)}catch(e){} setTimeout(()=>{ EE.toast('Niederlage – alle deine Gebäude sind zerstört'); EE.sfx('error'); }, 400); return; }
