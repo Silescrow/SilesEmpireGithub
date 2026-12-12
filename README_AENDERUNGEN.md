@@ -1,0 +1,97 @@
+# Siles Empire – Änderungen seit V1.2
+
+Diese Datei fasst alle Änderungen zusammen, die in dieser Sitzung gemacht wurden.
+Die Zip `SilesEmpire_V1_4_komplett.zip` enthält den Stand von allen Änderungen.
+
+**Wichtig zur Versionsnummer:** Die angezeigte Nummer (Menü) und die interne Build-Nummer
+(`v.txt`, `CUR_VER`) sind zwei verschiedene Dinge. Die angezeigte Nummer wurde mehrfach
+zurückgestellt (auf 1.0, 1.4). Die Build-Nummer steigt immer weiter (aktuell 127),
+damit Updates bei Geräten mit älterer Version erkannt werden. Nicht die Anzeige,
+sondern die Build-Nummer entscheidet über das Update.
+
+## 1. Eroberung: alle Einheiten und Gebäude müssen weg (V1.3)
+
+- **Vorher:** Ohne Stadtzentrum und ohne Kriegerhütte war ein Volk sofort erobert, auch wenn
+  Häuser oder Lager noch standen (`surrenderTick()` in `game.js`).
+- **Jetzt:** Ein Volk ist erst besiegt, wenn es keine Einheiten und keine Gebäude mehr hat.
+  Mauern, Tore, Fackeln und Wege zählen nicht. Bleiben nur diese übrig, verschwinden sie.
+- **Bürger zählen jetzt mit.** Vorher zählten nur Krieger (`has()` in `checkEnd()`).
+- **KI:** Die KI kapituliert nicht mehr nur, weil ihr Stadtzentrum beschädigt ist. Der
+  Kurzweg dafür wurde entfernt.
+
+## 2. Entdeckung und leere Vorkommen (V1.5 Build 115 bis 127)
+
+- **Entdeckung durch Bürger oder Krieger:** Keine Rückfrage mehr, nur noch eine kurze
+  Meldung wie „Steinfelsen entdeckt“ (`discovered()`).
+- **Suchtrupp findet etwas:** Nur noch eine kurze Meldung, die Leute warten am Fundort
+  (`prospectFound()`).
+- **Steinbruch oder Mine leer, kein bekanntes Vorkommen in der Nähe:** Einmal die Frage
+  „Sollen wir danach suchen?“ mit „Ja, suchen“ und „Nein“. Bei „Nein“ warten die Leute
+  (Funktion `startSearch` im Abschnitt „nur einmal fragen“).
+
+**Offen:** Dieser Fragetext gibt es nur auf Deutsch. Der Spielplan verlangt alle 10 Sprachen.
+
+## 3. Oberste Leiste im Spiel (V1.6 bis V1.12)
+
+- **V1.6:** Die Leiste darf in mehrere Zeilen umbrechen. Wetter und Uhrzeit stehen in einer
+  eigenen Zeile (`#topbar .age`).
+- **V1.7:** Die drei Knöpfe rechts (Forschung, Diplomatie, Einstellungen) stehen in einer
+  Reihe. Darunter sind Epoche und Wetter mittig gruppiert (`.tright`, `.hrow`). Die
+  FPS-Anzeige steht unten rechts.
+- **V1.8:** Bürger und Krieger (`#kinds`) rutschen nach unten, damit sie die Rohstoffe nicht
+  überdecken. Der Abstand zwischen Knöpfen und Wetter beträgt 10 Pixel.
+- **V1.9 bis V1.11:** Die Rohstoffe stehen ganz oben (`align-items:flex-start`). Bürger und
+  Krieger stehen mit einem Abstand darunter (50 Pixel).
+- **V1.12:** Die drei Knöpfe rechts haben 10 Pixel Abstand zueinander (`.hrow{gap:10px}`).
+
+**Nicht geprüft:** Alle diese Werte sind geschätzt. Bitte auf dem Handy im Querformat
+ansehen (740×360).
+
+## 4. Angriff mit vielen Soldaten (V2.1)
+
+- **Vorher:** Soldaten standen stehen, bis ihr Weg berechnet war, und berechneten den Weg
+  alle 0,7 Sekunden neu.
+- **Jetzt:** Der Weg wird nur neu berechnet, wenn sich das Ziel um mehr als 3 Meter bewegt
+  hat. Wer auf seinen Weg warten muss, geht geradeaus auf das Ziel zu.
+  (`cmdAttack`-Zustand `attack` in `game.js`, Variable `u.apT`.)
+
+**Offen:** Der geradeaus-Weg kann kurz durch Mauern oder Wasser führen.
+
+## 5. Baumenü (V2.2, Stand Build 124, danach Anzeige 1.4)
+
+- **Zurück-Knopf:** Steht jetzt vor dem Raster, nicht mehr als Karte darin.
+- **Raster:** Füllt die Fensterbreite (6 Karten pro Reihe, `minmax(0,1fr)`).
+- **Karten:** Größer (80 Pixel Mindesthöhe, 12 Pixel Schrift). Die kleine Handy-Regel mit
+  58 Pixeln wird im Baumenü überschrieben.
+
+**Offen:** Das Aussehen wurde abgelehnt („sieht doof aus“). Bitte vor einer Weiterarbeit
+klären, was genau stört. Die Änderung ist noch drin.
+
+## 6. Meldungsbox (V1.5, Build 126)
+
+- Die Meldung unten (`.toast`) steht jetzt rechts unten statt in der Mitte. Dadurch
+  überdeckt sie nicht mehr die Knöpfe unten links.
+- Die Breite ist begrenzt auf `100vw - 350px`.
+
+**Offen:** Die Breite ist geschätzt.
+
+## 7. Versionsnummern
+
+- Anzeige: 1.4 (Build 127), wie zuletzt gewünscht.
+- Dateien: `version.txt` = 1.4, `v.txt` = 127, `index.html` mit `VER:'1.4'`,
+  `CUR_VER='127'`, `?v=b127`.
+- `CLAUDE.md`: Nur die Versionszeile wurde auf V1.3 gesetzt. Der Stand ist jetzt veraltet.
+
+## Dateien, die sich geändert haben
+
+- `game.js`: Eroberung, KI, Entdeckung, Angriff, Baumenü
+- `index.html`: CSS für Leiste, Karten, Meldung, Versionsanzeige
+- `version.txt`, `v.txt`
+
+## Offene Punkte
+
+1. Baumenü-Aussehen: unklar, was stört.
+2. Neuer Fragetext nur auf Deutsch.
+3. Die Warnung „nur noch deine Krieger halten dein Volk am Leben“ ist veraltet.
+4. Versionsregel widerspricht sich: `PLAENE_ZUKUNFT.md` sagt +0,01, `CLAUDE.md` sagt +0,1.
+5. Alle Änderungen sind nicht im Spiel getestet.
