@@ -5688,7 +5688,11 @@ function updateWorker(u,dt){
       const U=UNIT[u.kind], d=Math.hypot(t.x-u.x,t.z-u.z)-(t.size?t.size*.5+.2:.35);
       if(u.pin && d>U.range+hiR(u,t)+.3){ u.target=null; u.state='idle'; break; }
       if(d<=U.range+hiR(u,t) || (t.size && u.pathEnd && (!u.path||u.pi>=u.path.length) && d<=U.range+2.2)){ u.path=null; u.working=true; u.face=Math.atan2(t.x-u.x,t.z-u.z); u.cd-=dt; if(u.cd<=0){ u.cd=U.cd; hit(u,t); } }
-      else { u.repath-=dt; if(u.repath<=0 || !u.path || u.pi>=u.path.length){ u.repath=.7; moveTo(u,t.x,t.z); } followPath(u,dt); }
+      else { /* V2.1: Weg nur neu, wenn sich das Ziel um >3 m bewegt hat; wer auf seinen Weg warten muss, geht geradeaus weiter statt stehen zu bleiben */
+        u.repath-=dt; const moved=!u.apT || Math.hypot(t.x-u.apT.x,t.z-u.apT.z)>3;
+        if(!u.path || u.pi>=u.path.length || (u.repath<=0 && moved)){ u.repath=.7; u.apT={x:t.x,z:t.z}; moveTo(u,t.x,t.z); }
+        if(!u.path || u.pi>=u.path.length){ u.path=[[t.x,t.z]]; u.pi=0; }
+        followPath(u,dt); }
       break; }
     case 'explore':   // Erkunden: quer durch die Welt, immer weiter in eine Richtung, an Küsten und Bergen abbiegen
       if(followPath(u,dt) || (u.path && !u.path.length)) exploreNext(u);
