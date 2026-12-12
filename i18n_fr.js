@@ -1,5 +1,36 @@
 /* Siles Empire · Übersetzung fr (automatisch gebaut aus werk/tx – 1755 von 1765 Texten) */
 (window.EE_TX=window.EE_TX||{})['fr']={
+"Eisen": "Fer",
+"Eisenerz": "Minerai de fer",
+"Eisenmine": "Mine de fer",
+"auf Eisenerz": "sur du minerai de fer",
+"Eisenmine nur direkt auf ein Eisenerz setzen": "Place la mine de fer directement sur du minerai de fer",
+"Eisen gibt es nur aus einer Eisenmine – bau sie direkt auf das Eisenerz": "Le fer ne vient que d'une mine de fer – construis-la directement sur le minerai",
+"eine Eisenmine hier bringt": "une mine de fer ici rapporte",
+"Mein Herr, die Eisenmine ist leer!": "Mon seigneur, la mine de fer est vide !",
+"Mein Herr, wir haben Eisenerz gefunden!": "Mon seigneur, nous avons trouvé du minerai de fer !",
+"Mein Herr, wir haben Eisenerz entdeckt!": "Mon seigneur, nous avons découvert du minerai de fer !",
+"Das nächste Eisenerz": "Le minerai de fer le plus proche",
+"Sollen wir dorthin gehen und eine Eisenmine bauen?": "Devons-nous y aller et construire une mine de fer ?",
+"Sollen wir dort eine Eisenmine bauen?": "Devons-nous y construire une mine de fer ?",
+"Eisenerz entdeckt": "Minerai de fer découvert",
+"⚒ Neues Eisenvorkommen entdeckt": "⚒ Nouveau gisement de fer découvert",
+"⚒ Eisenmine": "⚒ Mine de fer",
+"Wir wissen nicht, wo das nächste Eisenerz ist.": "Nous ne savons pas où est le minerai de fer le plus proche.",
+"Die Steinhauer suchen eins und melden sich.": "Les tailleurs de pierre en cherchent un et reviennent vers toi.",
+"Eisen gibt es nur aus der Eisenmine. Jedes Eisenerz ist anders ergiebig": "Le fer ne vient que de la mine de fer. Chaque minerai rapporte différemment",
+"Eisenerz antippen zeigt, wie viel.": "Touche le minerai pour voir combien.",
+"Eisen braucht man ab der Antike für Waffen, später für Panzer.": "Dès l'Antiquité le fer sert aux armes, plus tard aux chars.",
+"Wir haben keine Küste – übers Wasser geht es bei uns nicht.": "Nous n'avons pas de côte – rien ne passe par l'eau chez nous.",
+"Wir haben schon eine Fischerhütte.": "Nous avons déjà une cabane de pêcheur.",
+"Mit Feinden bauen wir nichts.": "Nous ne construisons rien pour des ennemis.",
+"Wir bauen schon – wir melden uns.": "Nous construisons déjà – nous te tiendrons au courant.",
+"Truppen an": "Troupes activées",
+"Truppen aus": "Troupes désactivées",
+"Handelsrouten an": "Routes commerciales activées",
+"Handelsrouten aus": "Routes commerciales désactivées",
+"Nur du und Verbündete an": "Seulement toi et tes alliés activé",
+"Nur du und Verbündete aus": "Seulement toi et tes alliés désactivé",
 "🎣 Das Floß fischt hier": "🎣 Le radeau pêche ici",
 "🎣 Fische fängt das Fischerfloß – bau eine Fischerhütte am Ufer und bilde dort ein Fischerfloß aus": "🎣 Les poissons sont pêchés par le radeau de pêche – construis une cabane de pêcheur sur la rive et forme-y un radeau",
 "② Tippe die Völker an, die mitspielen – oder 🎲 Zufall": "Tout est recherché",
@@ -1758,4 +1789,4 @@
 "Mikronesien": "Amérique du Sud",
 "Nauru": "Peuples"
 };
-(window.EE_TXM=window.EE_TXM||{})['fr']=["Suivant : $1", "Vitesse ×$1", "Monde : $1 / $2 habitants", "✨ $1 s", "$1 s", "+$1 🙂", "🙏 $1 prie – dans $2 s l'ennemi change de camp", "✨ Bénédiction : $1 guerriers ne peuvent pas mourir pendant $2 s", "🙏 $1 a converti un $2 – il se bat maintenant pour toi", "😟 Un $1 ennemi a converti un de tes gens", "🙏 $1 est prêt – il peut convertir les ennemis et bénir tes guerriers", "🌿 $1 est prêt – il soigne les guerriers proches", "$1 $2 par hutte de guerriers – construis une autre hutte de guerriers", "Forme le chaman (convertit les ennemis, bénit les guerriers). Rend ton peuple plus heureux – un sanctuaire suffit pour 40 personnes.", "sur $1", "sur $1 $2", "⚔ $1 n'a plus de centre-ville – il reste $3 guerriers (clignotent en rouge sur la carte)", "⚔ $1 : il reste $2 guerriers", "🏳 $1 a capitulé – tous les bâtiments disparaissent. Leurs ressources sont à toi", "⚔ Tu as entièrement conquis $1 – la civilisation a été anéantie. Leurs ressources sont à toi", "⚔ $1 a été anéanti – leur terre est maintenant libre", "🚩 $1 région(s) maintenant libre(s) – construis-y un centre-ville pour la revendiquer", "💰 Butin : $1", "🌍 Le monde est plein ($1 habitants) – plus de monde seulement en conquérant des terres", "🌍 Le monde est plein ($1 habitants) – conquiers des terres pour grandir", "Huttes de guerriers pleines ($1/$2 guerriers) – construis une autre hutte de guerriers", "Guerriers $1/$2 · vivent dans les huttes de guerriers · issus des citoyens libres", "⚔️ $1 formé ($2/$3)", "Hutte de guerriers pleine – $1 guerriers par hutte, construis-en une autre", "Place pour $1 guerriers (hutte de guerriers)", "$1 placé – place le suivant", "$1 formé", "$1 deviennent citoyens", "$1 présents", "$1 restent", "$1 → citoyens", "1 → citoyen", "✓ $1 $2 sont de nouveau citoyens", "✓ 1 $1 est de nouveau citoyen", "⏸ $1 se reposent – « Reprendre » dans la hutte", "▶ $1 travaillent de nouveau", "🏳 $1 a capitulé – tous leurs bâtiments disparaissent", "🔨 $1 citoyens vont construire : $2", "🔨 1 citoyen va construire : $1", "⏳ $1 : en attente de citoyens libres", "$1 terminé", "Former $1", "$1 ici", "Vendre 100 $1", "Acheter 100 $1", "Tout $1", "$1 libre", "$1 arbres plantés", "jusqu'ici $1 livré", "Redevenir citoyen"];
+(window.EE_TXM=window.EE_TXM||{})['fr']=["Suivant : $1", "Vitesse ×$1", "Monde : $1 / $2 habitants", "✨ $1 s", "$1 s", "+$1 🙂", "🙏 $1 prie – dans $2 s l'ennemi change de camp", "✨ Bénédiction : $1 guerriers ne peuvent pas mourir pendant $2 s", "🙏 $1 a converti un $2 – il se bat maintenant pour toi", "😟 Un $1 ennemi a converti un de tes gens", "🙏 $1 est prêt – il peut convertir les ennemis et bénir tes guerriers", "🌿 $1 est prêt – il soigne les guerriers proches", "$1 $2 par hutte de guerriers – construis une autre hutte de guerriers", "Forme le chaman (convertit les ennemis, bénit les guerriers). Rend ton peuple plus heureux – un sanctuaire suffit pour 40 personnes.", "sur $1", "sur $1 $2", "⚔ $1 n'a plus de centre-ville – il reste $3 guerriers (clignotent en rouge sur la carte)", "⚔ $1 : il reste $2 guerriers", "🏳 $1 a capitulé – tous les bâtiments disparaissent. Leurs ressources sont à toi", "⚔ Tu as entièrement conquis $1 – la civilisation a été anéantie. Leurs ressources sont à toi", "⚔ $1 a été anéanti – leur terre est maintenant libre", "🚩 $1 région(s) maintenant libre(s) – construis-y un centre-ville pour la revendiquer", "💰 Butin : $1", "🌍 Le monde est plein ($1 habitants) – plus de monde seulement en conquérant des terres", "🌍 Le monde est plein ($1 habitants) – conquiers des terres pour grandir", "Huttes de guerriers pleines ($1/$2 guerriers) – construis une autre hutte de guerriers", "Guerriers $1/$2 · vivent dans les huttes de guerriers · issus des citoyens libres", "⚔️ $1 formé ($2/$3)", "Hutte de guerriers pleine – $1 guerriers par hutte, construis-en une autre", "Place pour $1 guerriers (hutte de guerriers)", "$1 placé – place le suivant", "$1 formé", "$1 deviennent citoyens", "$1 présents", "$1 restent", "$1 → citoyens", "1 → citoyen", "✓ $1 $2 sont de nouveau citoyens", "✓ 1 $1 est de nouveau citoyen", "⏸ $1 se reposent – « Reprendre » dans la hutte", "▶ $1 travaillent de nouveau", "🏳 $1 a capitulé – tous leurs bâtiments disparaissent", "🔨 $1 citoyens vont construire : $2", "🔨 1 citoyen va construire : $1", "⏳ $1 : en attente de citoyens libres", "$1 terminé", "Former $1", "$1 ici", "Vendre 100 $1", "Acheter 100 $1", "Tout $1", "$1 libre", "$1 arbres plantés", "jusqu'ici $1 livré", "Redevenir citoyen", "$1 s'éveille : $2"];

@@ -1,5 +1,36 @@
 /* Siles Empire · Übersetzung pl (automatisch gebaut aus werk/tx – 1755 von 1765 Texten) */
 (window.EE_TX=window.EE_TX||{})['pl']={
+"Eisen": "Żelazo",
+"Eisenerz": "Ruda żelaza",
+"Eisenmine": "Kopalnia żelaza",
+"auf Eisenerz": "na rudzie żelaza",
+"Eisenmine nur direkt auf ein Eisenerz setzen": "Postaw kopalnię żelaza bezpośrednio na rudzie",
+"Eisen gibt es nur aus einer Eisenmine – bau sie direkt auf das Eisenerz": "Żelazo daje tylko kopalnia żelaza – zbuduj ją prosto na rudzie",
+"eine Eisenmine hier bringt": "kopalnia żelaza tutaj da",
+"Mein Herr, die Eisenmine ist leer!": "Panie, kopalnia żelaza jest pusta!",
+"Mein Herr, wir haben Eisenerz gefunden!": "Panie, znaleźliśmy rudę żelaza!",
+"Mein Herr, wir haben Eisenerz entdeckt!": "Panie, odkryliśmy rudę żelaza!",
+"Das nächste Eisenerz": "Najbliższa ruda żelaza",
+"Sollen wir dorthin gehen und eine Eisenmine bauen?": "Mamy tam pójść i zbudować kopalnię żelaza?",
+"Sollen wir dort eine Eisenmine bauen?": "Mamy tam zbudować kopalnię żelaza?",
+"Eisenerz entdeckt": "Odkryto rudę żelaza",
+"⚒ Neues Eisenvorkommen entdeckt": "⚒ Odkryto nowe złoże żelaza",
+"⚒ Eisenmine": "⚒ Kopalnia żelaza",
+"Wir wissen nicht, wo das nächste Eisenerz ist.": "Nie wiemy, gdzie jest najbliższa ruda żelaza.",
+"Die Steinhauer suchen eins und melden sich.": "Kamieniarze poszukają i dadzą znać.",
+"Eisen gibt es nur aus der Eisenmine. Jedes Eisenerz ist anders ergiebig": "Żelazo daje tylko kopalnia żelaza. Każda ruda jest inaczej zasobna",
+"Eisenerz antippen zeigt, wie viel.": "Dotknij rudy, by zobaczyć ile.",
+"Eisen braucht man ab der Antike für Waffen, später für Panzer.": "Żelazo przyda się od starożytności na broń, później na czołgi.",
+"Wir haben keine Küste – übers Wasser geht es bei uns nicht.": "Nie mamy wybrzeża – drogą wodną się u nas nie da.",
+"Wir haben schon eine Fischerhütte.": "Mamy już chatę rybaka.",
+"Mit Feinden bauen wir nichts.": "Dla wrogów nic nie budujemy.",
+"Wir bauen schon – wir melden uns.": "Już budujemy – damy znać.",
+"Truppen an": "Wojska wł.",
+"Truppen aus": "Wojska wył.",
+"Handelsrouten an": "Szlaki handlowe wł.",
+"Handelsrouten aus": "Szlaki handlowe wył.",
+"Nur du und Verbündete an": "Tylko ty i sojusznicy wł.",
+"Nur du und Verbündete aus": "Tylko ty i sojusznicy wył.",
 "🎣 Das Floß fischt hier": "🎣 Tratwa łowi tutaj",
 "🎣 Fische fängt das Fischerfloß – bau eine Fischerhütte am Ufer und bilde dort ein Fischerfloß aus": "🎣 Ryby łowi tratwa rybacka – zbuduj chatę rybaka na brzegu i zrób tam tratwę",
 "② Tippe die Völker an, die mitspielen – oder 🎲 Zufall": "Wszystko zbadane",
@@ -1758,4 +1789,4 @@
 "Mikronesien": "Ameryka Południowa",
 "Nauru": "Ludy"
 };
-(window.EE_TXM=window.EE_TXM||{})['pl']=["Dalej: $1", "Prędkość ×$1", "Świat: $1 / $2 ludzi", "✨ $1 s", "$1 s", "+$1 🙂", "🙏 $1 się modli – za $2 s wróg zmieni stronę", "✨ Błogosławieństwo: $1 wojowników nie może zginąć przez $2 s", "🙏 $1 nawrócił: $2 – teraz walczy dla ciebie", "😟 Wrogi $1 nawrócił jednego z twoich ludzi", "🙏 $1 jest gotowy – może nawracać wrogów i błogosławić twoich wojowników", "🌿 $1 jest gotowy – leczy pobliskich wojowników", "$1 $2 na chatę wojowników – zbuduj kolejną chatę wojowników", "Szkoli szamana (nawraca wrogów, błogosławi wojowników). Czyni lud szczęśliwszym – jedna świątynia wystarcza na 40 osób.", "z $1", "z $1 $2", "⚔ $1 nie ma już centrum miasta – zostało $3 wojowników (migają na czerwono na mapie)", "⚔ $1: zostało $2 wojowników", "🏳 $1 się poddał – wszystkie budynki znikają. Ich surowce są teraz twoje", "⚔ Całkowicie podbiłeś $1 – cywilizacja została zniszczona. Ich surowce są teraz twoje", "⚔ $1 zostało zniszczone – ich ziemia jest teraz wolna", "🚩 Wolne regiony: $1 – zbuduj tam centrum miasta, aby je zająć", "💰 Łup: $1", "🌍 Świat jest pełny ($1 ludzi) – więcej ludzi tylko po podboju ziem", "🌍 Świat jest pełny ($1 ludzi) – podbijaj ziemie, aby rosnąć", "Chaty wojowników pełne ($1/$2 wojowników) – zbuduj kolejną chatę wojowników", "Wojownicy $1/$2 · mieszkają w chatach wojowników · z wolnych mieszkańców", "⚔️ Wyszkolono: $1 ($2/$3)", "Chata wojowników pełna – $1 wojowników na chatę, zbuduj kolejną", "Miejsce dla $1 wojowników (chata wojowników)", "$1 postawiono – postaw następny", "$1 wyszkolono", "$1 stają się mieszkańcami", "obecni: $1", "zostaje: $1", "$1 → mieszkańcy", "1 → mieszkaniec", "✓ $1 $2 znów są mieszkańcami", "✓ 1 $1 znów jest mieszkańcem", "⏸ $1 odpoczywają – „Wznów” w chacie", "▶ $1 znów pracują", "🏳 $1 się poddał – wszystkie ich budynki znikają", "🔨 $1 mieszkańców idzie budować: $2", "🔨 1 mieszkaniec idzie budować: $1", "⏳ $1: czekamy na wolnych mieszkańców", "$1 gotowe", "Wyszkol: $1", "$1 tutaj", "Sprzedaj 100 $1", "Kup 100 $1", "Wszystko $1", "$1 wolnych", "Posadzono drzew: $1", "dotąd dostarczono $1", "Z powrotem w mieszkańca"];
+(window.EE_TXM=window.EE_TXM||{})['pl']=["Dalej: $1", "Prędkość ×$1", "Świat: $1 / $2 ludzi", "✨ $1 s", "$1 s", "+$1 🙂", "🙏 $1 się modli – za $2 s wróg zmieni stronę", "✨ Błogosławieństwo: $1 wojowników nie może zginąć przez $2 s", "🙏 $1 nawrócił: $2 – teraz walczy dla ciebie", "😟 Wrogi $1 nawrócił jednego z twoich ludzi", "🙏 $1 jest gotowy – może nawracać wrogów i błogosławić twoich wojowników", "🌿 $1 jest gotowy – leczy pobliskich wojowników", "$1 $2 na chatę wojowników – zbuduj kolejną chatę wojowników", "Szkoli szamana (nawraca wrogów, błogosławi wojowników). Czyni lud szczęśliwszym – jedna świątynia wystarcza na 40 osób.", "z $1", "z $1 $2", "⚔ $1 nie ma już centrum miasta – zostało $3 wojowników (migają na czerwono na mapie)", "⚔ $1: zostało $2 wojowników", "🏳 $1 się poddał – wszystkie budynki znikają. Ich surowce są teraz twoje", "⚔ Całkowicie podbiłeś $1 – cywilizacja została zniszczona. Ich surowce są teraz twoje", "⚔ $1 zostało zniszczone – ich ziemia jest teraz wolna", "🚩 Wolne regiony: $1 – zbuduj tam centrum miasta, aby je zająć", "💰 Łup: $1", "🌍 Świat jest pełny ($1 ludzi) – więcej ludzi tylko po podboju ziem", "🌍 Świat jest pełny ($1 ludzi) – podbijaj ziemie, aby rosnąć", "Chaty wojowników pełne ($1/$2 wojowników) – zbuduj kolejną chatę wojowników", "Wojownicy $1/$2 · mieszkają w chatach wojowników · z wolnych mieszkańców", "⚔️ Wyszkolono: $1 ($2/$3)", "Chata wojowników pełna – $1 wojowników na chatę, zbuduj kolejną", "Miejsce dla $1 wojowników (chata wojowników)", "$1 postawiono – postaw następny", "$1 wyszkolono", "$1 stają się mieszkańcami", "obecni: $1", "zostaje: $1", "$1 → mieszkańcy", "1 → mieszkaniec", "✓ $1 $2 znów są mieszkańcami", "✓ 1 $1 znów jest mieszkańcem", "⏸ $1 odpoczywają – „Wznów” w chacie", "▶ $1 znów pracują", "🏳 $1 się poddał – wszystkie ich budynki znikają", "🔨 $1 mieszkańców idzie budować: $2", "🔨 1 mieszkaniec idzie budować: $1", "⏳ $1: czekamy na wolnych mieszkańców", "$1 gotowe", "Wyszkol: $1", "$1 tutaj", "Sprzedaj 100 $1", "Kup 100 $1", "Wszystko $1", "$1 wolnych", "Posadzono drzew: $1", "dotąd dostarczono $1", "Z powrotem w mieszkańca", "$1 budzi się: $2"];

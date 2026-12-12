@@ -1,5 +1,36 @@
 /* Siles Empire · Übersetzung pt (automatisch gebaut aus werk/tx – 1755 von 1765 Texten) */
 (window.EE_TX=window.EE_TX||{})['pt']={
+"Eisen": "Ferro",
+"Eisenerz": "Minério de ferro",
+"Eisenmine": "Mina de ferro",
+"auf Eisenerz": "sobre minério de ferro",
+"Eisenmine nur direkt auf ein Eisenerz setzen": "Coloque a mina de ferro diretamente sobre o minério",
+"Eisen gibt es nur aus einer Eisenmine – bau sie direkt auf das Eisenerz": "O ferro só vem de uma mina de ferro – construa-a diretamente sobre o minério",
+"eine Eisenmine hier bringt": "uma mina de ferro aqui rende",
+"Mein Herr, die Eisenmine ist leer!": "Meu senhor, a mina de ferro está vazia!",
+"Mein Herr, wir haben Eisenerz gefunden!": "Meu senhor, encontramos minério de ferro!",
+"Mein Herr, wir haben Eisenerz entdeckt!": "Meu senhor, descobrimos minério de ferro!",
+"Das nächste Eisenerz": "O minério de ferro mais próximo",
+"Sollen wir dorthin gehen und eine Eisenmine bauen?": "Vamos até lá construir uma mina de ferro?",
+"Sollen wir dort eine Eisenmine bauen?": "Construímos uma mina de ferro lá?",
+"Eisenerz entdeckt": "Minério de ferro descoberto",
+"⚒ Neues Eisenvorkommen entdeckt": "⚒ Nova jazida de ferro descoberta",
+"⚒ Eisenmine": "⚒ Mina de ferro",
+"Wir wissen nicht, wo das nächste Eisenerz ist.": "Não sabemos onde está o minério de ferro mais próximo.",
+"Die Steinhauer suchen eins und melden sich.": "Os canteiros vão procurar e avisar.",
+"Eisen gibt es nur aus der Eisenmine. Jedes Eisenerz ist anders ergiebig": "O ferro só vem da mina de ferro. Cada minério rende diferente",
+"Eisenerz antippen zeigt, wie viel.": "Toque no minério para ver quanto.",
+"Eisen braucht man ab der Antike für Waffen, später für Panzer.": "Desde a Antiguidade o ferro serve para armas, depois para tanques.",
+"Wir haben keine Küste – übers Wasser geht es bei uns nicht.": "Não temos costa – pela água não dá conosco.",
+"Wir haben schon eine Fischerhütte.": "Já temos uma cabana de pescador.",
+"Mit Feinden bauen wir nichts.": "Não construímos nada para inimigos.",
+"Wir bauen schon – wir melden uns.": "Já estamos construindo – avisaremos.",
+"Truppen an": "Tropas lig.",
+"Truppen aus": "Tropas desl.",
+"Handelsrouten an": "Rotas comerciais lig.",
+"Handelsrouten aus": "Rotas comerciais desl.",
+"Nur du und Verbündete an": "Só você e aliados lig.",
+"Nur du und Verbündete aus": "Só você e aliados desl.",
 "🎣 Das Floß fischt hier": "🎣 A jangada pesca aqui",
 "🎣 Fische fängt das Fischerfloß – bau eine Fischerhütte am Ufer und bilde dort ein Fischerfloß aus": "🎣 Os peixes são pescados pela jangada – construa uma cabana de pescador na margem e treine uma jangada lá",
 "② Tippe die Völker an, die mitspielen – oder 🎲 Zufall": "Tudo pesquisado",
@@ -1758,4 +1789,4 @@
 "Mikronesien": "América do Sul",
 "Nauru": "Povos"
 };
-(window.EE_TXM=window.EE_TXM||{})['pt']=["Seguinte: $1", "Velocidade ×$1", "Mundo: $1 / $2 pessoas", "✨ $1 s", "$1 s", "+$1 🙂", "🙏 $1 está a rezar – em $2 s o inimigo muda de lado", "✨ Bênção: $1 guerreiros não podem morrer durante $2 s", "🙏 $1 converteu um $2 – agora luta por ti", "😟 Um $1 inimigo converteu um dos teus", "🙏 $1 está pronto – pode converter inimigos e abençoar os teus guerreiros", "🌿 $1 está pronto – cura os guerreiros por perto", "$1 $2 por cabana de guerreiros – constrói outra cabana de guerreiros", "Treina o xamã (converte inimigos, abençoa guerreiros). Torna o teu povo mais feliz – um santuário chega para 40 pessoas.", "de $1", "de $1 $2", "⚔ $1 já não tem centro da cidade – restam $3 guerreiros (piscam a vermelho no mapa)", "⚔ $1: restam $2 guerreiros", "🏳 $1 rendeu-se – todos os edifícios desaparecem. Os recursos deles agora são teus", "⚔ Conquistaste totalmente $1 – a civilização foi aniquilada. Os recursos deles agora são teus", "⚔ $1 foi aniquilado – a terra deles está agora livre", "🚩 $1 região(ões) livre(s) – constrói lá um centro da cidade para a reclamar", "💰 Saque: $1", "🌍 O mundo está cheio ($1 pessoas) – mais pessoas só conquistando terras", "🌍 O mundo está cheio ($1 pessoas) – conquista terras para crescer", "Cabanas de guerreiros cheias ($1/$2 guerreiros) – constrói outra cabana de guerreiros", "Guerreiros $1/$2 · vivem em cabanas de guerreiros · de cidadãos livres", "⚔️ $1 treinado ($2/$3)", "Cabana de guerreiros cheia – $1 guerreiros por cabana, constrói outra", "Lugar para $1 guerreiros (cabana de guerreiros)", "$1 colocado – coloca o seguinte", "$1 treinado", "$1 tornam-se cidadãos", "$1 presentes", "ficam $1", "$1 → cidadãos", "1 → cidadão", "✓ $1 $2 voltam a ser cidadãos", "✓ 1 $1 volta a ser cidadão", "⏸ $1 estão a descansar – «Retomar» na cabana", "▶ $1 voltam a trabalhar", "🏳 $1 rendeu-se – todos os seus edifícios desaparecem", "🔨 $1 cidadãos vão construir: $2", "🔨 1 cidadão vai construir: $1", "⏳ $1: à espera de cidadãos livres", "$1 concluído", "Treinar $1", "$1 aqui", "Vender 100 $1", "Comprar 100 $1", "Tudo $1", "$1 livre", "$1 árvores plantadas", "até agora $1 entregue", "Voltar a cidadão"];
+(window.EE_TXM=window.EE_TXM||{})['pt']=["Seguinte: $1", "Velocidade ×$1", "Mundo: $1 / $2 pessoas", "✨ $1 s", "$1 s", "+$1 🙂", "🙏 $1 está a rezar – em $2 s o inimigo muda de lado", "✨ Bênção: $1 guerreiros não podem morrer durante $2 s", "🙏 $1 converteu um $2 – agora luta por ti", "😟 Um $1 inimigo converteu um dos teus", "🙏 $1 está pronto – pode converter inimigos e abençoar os teus guerreiros", "🌿 $1 está pronto – cura os guerreiros por perto", "$1 $2 por cabana de guerreiros – constrói outra cabana de guerreiros", "Treina o xamã (converte inimigos, abençoa guerreiros). Torna o teu povo mais feliz – um santuário chega para 40 pessoas.", "de $1", "de $1 $2", "⚔ $1 já não tem centro da cidade – restam $3 guerreiros (piscam a vermelho no mapa)", "⚔ $1: restam $2 guerreiros", "🏳 $1 rendeu-se – todos os edifícios desaparecem. Os recursos deles agora são teus", "⚔ Conquistaste totalmente $1 – a civilização foi aniquilada. Os recursos deles agora são teus", "⚔ $1 foi aniquilado – a terra deles está agora livre", "🚩 $1 região(ões) livre(s) – constrói lá um centro da cidade para a reclamar", "💰 Saque: $1", "🌍 O mundo está cheio ($1 pessoas) – mais pessoas só conquistando terras", "🌍 O mundo está cheio ($1 pessoas) – conquista terras para crescer", "Cabanas de guerreiros cheias ($1/$2 guerreiros) – constrói outra cabana de guerreiros", "Guerreiros $1/$2 · vivem em cabanas de guerreiros · de cidadãos livres", "⚔️ $1 treinado ($2/$3)", "Cabana de guerreiros cheia – $1 guerreiros por cabana, constrói outra", "Lugar para $1 guerreiros (cabana de guerreiros)", "$1 colocado – coloca o seguinte", "$1 treinado", "$1 tornam-se cidadãos", "$1 presentes", "ficam $1", "$1 → cidadãos", "1 → cidadão", "✓ $1 $2 voltam a ser cidadãos", "✓ 1 $1 volta a ser cidadão", "⏸ $1 estão a descansar – «Retomar» na cabana", "▶ $1 voltam a trabalhar", "🏳 $1 rendeu-se – todos os seus edifícios desaparecem", "🔨 $1 cidadãos vão construir: $2", "🔨 1 cidadão vai construir: $1", "⏳ $1: à espera de cidadãos livres", "$1 concluído", "Treinar $1", "$1 aqui", "Vender 100 $1", "Comprar 100 $1", "Tudo $1", "$1 livre", "$1 árvores plantadas", "até agora $1 entregue", "Voltar a cidadão", "$1 desperta: $2"];

@@ -978,7 +978,7 @@ UNIT.ox = {name:'Ochse', hp:140, atk:0, range:.9, cd:2, speed:2.3, bld:0, cost:{
 const oxCap = () => 250;   // V2.3: Ochse trägt fest 250
 UNIT.kid = {name:'Kind', hp:25, atk:0, range:.6, cd:2, speed:2.3, bld:0}; UNIT_DE.kid='Kinder';
 // V2.86: alle Menschen und Ochsen 30 % langsamer (wirkte zu hektisch); Schrittfolge passt sich an
-const WALK_K=.8; for(const k in UNIT) UNIT[k].speed*=WALK_K; UNIT.ox.speed=1.6;   /* V1.7: Menschen ~15 % schneller (Bürger 2,48), Ochse bleibt 1,6 */   // gilt auch für Anführer und Heiler
+const WALK_K=.72; for(const k in UNIT) UNIT[k].speed*=WALK_K; UNIT.ox.speed=1.6;   /* V1.2: Menschen 10 % langsamer (Bürger 2,23), Ochse bleibt 1,6 */   // gilt auch für Anführer und Heiler
 function attachWeapon(g, kind){
   const U=UNIT[kind], m=MODELS[U.weapon]; if(!m || !g.rig) return;
   const sk=g.children[0], s=sk.scale.x, bb=m.geo.boundingBox, L=bb.max.y-bb.min.y;
@@ -5503,7 +5503,7 @@ const jobName = u => u.kind==='worker' ? (u.job ? JOBS[u.job].name : 'Bürger') 
 function jobFor(r){ const src=srcType(r); if(r.kind==='food') return src==='tier'?'jagd':src==='fisch'?'fisch':null; return r.kind==='wood'?'holz':r.kind==='stone'||r.kind==='metal'?'stein':r.kind==='gold'?'gold':null; }   // V1.2: Steinhauer bauen auch Eisen ab
 function resTipText(r){ const W=DEPW[r.kind];   // V1.2: Stein / Gold / Eisen
   if(needMine(r) && !r.kn0) return W.n+' · noch nicht erkundet – schick einen Bürger hin';
-  if(needMine(r)){ const k=MINE_OF[r.kind], q=mineQ(r.x,r.z); return W.n+' · '+mineWord(q)+' – '+W.em.replace(/^./,c=>c.toUpperCase())+' hier bringt ~'+mineYield(k,r.x,r.z)+' '+RES_DE[r.kind]+' (Abbau '+Math.round(mineSpeed(q)*100)+' %)'; }
+  if(needMine(r)){ const k=MINE_OF[r.kind], q=mineQ(r.x,r.z); return W.n+' · '+mineWord(q)+' – '+W.em+' hier bringt ~'+mineYield(k,r.x,r.z)+' '+RES_DE[r.kind]+' (Abbau '+Math.round(mineSpeed(q)*100)+' %)'; }
   if(r.mine) return W.m+' · '+mineWord(r.q!=null?r.q:.5)+': '+Math.floor(r.amt)+' / '+r.max+' '+RES_DE[r.kind]+' übrig';
   return RES_DE[r.kind]+': '+Math.ceil(r.amt)+' übrig'; }
 const needMine = r => !!r && (r.kind==='stone'||r.kind==='gold'||r.kind==='metal') && !r.mine;   /* V1.02: Stein nur aus dem Steinbruch, Gold nur aus der Goldmine */
@@ -5558,7 +5558,7 @@ function updatePlanter(u, dt){
 const SPECIAL_BONUS = { mason:{res:'stone', f:1.2}, hunter:{res:'food', src:'tier', f:1.15}, fisher:{res:'food', src:'fisch', f:1.25} };
 const SPECIAL_INFO = {
   quarry:{short:'Steinbruch', get long(){ return 'Stein gibt es nur aus dem Steinbruch. Jeder Felsen ist anders ergiebig ('+mineAmt('quarry')+' Stein) – Felsen antippen zeigt, wie viel. Höchstens '+MINE_CAP+' Steinhauer gleichzeitig. Ist er leer, stürzt er ein – woanders taucht bald neuer Stein auf. Den Stein bringen sie zum Steinmetz (+20 %) oder ins Lager.'; }, stat:b=>(b.mineR?G.units.filter(u=>!u.dead&&u.target===b.mineR).length:0)+' / '+MINE_CAP+' Steinhauer · '+(b.mineR?Math.floor(b.mineR.amt)+' / '+b.mineR.max:0)+' Stein übrig'+(b.mineQ!=null?' · '+mineWord(b.mineQ)+', Abbau '+Math.round(mineSpeed(b.mineQ)*100)+' %':'')},
-  ironmine:{short:'Eisenmine', get long(){ return 'Eisen gibt es nur aus der Eisenmine. Jedes Eisenerz (Felsen mit silbernen Streifen) ist anders ergiebig ('+mineAmt('ironmine')+' Eisen) – Eisenerz antippen zeigt, wie viel. Die Steinhauer vom Steinmetz bauen es ab, höchstens '+MINE_CAP+' gleichzeitig. Eisen braucht man ab der Antike für Waffen, später für Panzer.'; } },
+  ironmine:{short:'Eisenmine', get long(){ return 'Eisen gibt es nur aus der Eisenmine. Jedes Eisenerz ist anders ergiebig ('+mineAmt('ironmine')+' Eisen) – Eisenerz antippen zeigt, wie viel. Höchstens '+MINE_CAP+' Steinhauer gleichzeitig. Eisen braucht man ab der Antike für Waffen, später für Panzer.'; } },
   goldmine:{short:'Goldmine', get long(){ return 'Gold gibt es nur aus der Goldmine. Jedes Golderz ist anders ergiebig ('+mineAmt('goldmine')+' Gold) – Golderz antippen zeigt, wie viel. Höchstens '+MINE_CAP+' Goldsucher gleichzeitig. Ist sie leer, stürzt sie ein – woanders taucht bald neues Gold auf. Das Gold bringen sie zur Goldsucherhütte oder ins Lager.'; }, stat:b=>(b.mineR?G.units.filter(u=>!u.dead&&u.target===b.mineR).length:0)+' / '+MINE_CAP+' Goldsucher · '+(b.mineR?Math.floor(b.mineR.amt)+' / '+b.mineR.max:0)+' Gold übrig'+(b.mineQ!=null?' · '+mineWord(b.mineQ)+', Abbau '+Math.round(mineSpeed(b.mineQ)*100)+' %':'')},
   lumber:{short:'Holzfäller', long:'Bildet Holzfäller aus – nur sie fällen Bäume. Sie bringen das Holz hierher oder ins Lager.', stat:b=>'bisher '+Math.floor((b.recv&&b.recv.wood)||0)+' Holz abgegeben'},
   goldhut:{short:'Goldsucher', long:'Bildet Goldsucher aus – nur sie bauen Gold ab. Abgabe hier oder im Lager.', stat:b=>'bisher '+Math.floor((b.recv&&b.recv.gold)||0)+' Gold abgegeben'},
@@ -5595,7 +5595,8 @@ function followPath(u,dt){
     if(gt && alive(gt) && gt.built>=1 && hostile(gt.owner,u.owner)){ u.path=null; u.moving=false;
       if(isSoldier(u) && u.owner!==0){ cmdAttack(u,gt); } return true; } }
   /* V1.03: Wegpunkt gilt schon aus 0,3 m als erreicht (im Gedränge wird man daran vorbeigeschoben – sonst dreht man sich um den Punkt im Kreis) */
-  if(d<=step+.05 || (d<.3 && u.pi<u.path.length-1)){ if(d<=step+.05){ u.x=tx; u.z=tz; } u.pi++; if(u.pi>=u.path.length){ u.pathEnd=true; return true; } return false; }
+  const mid=u.pi<u.path.length-1; let past=false; if(mid && d<3){ const [nx,nz]=u.path[u.pi+1]; past = Math.hypot(nx-u.x,nz-u.z) < Math.hypot(nx-tx,nz-tz); }   // V1.1: schon am Zwischenpunkt vorbei?
+  if(d<=step+.05 || (mid && (d<1.2 || past))){ if(d<=step+.05 && !mid){ u.x=tx; u.z=tz; } u.pi++;   /* V1.1: Zwischenpunkte gelten ab 1,2 m – im Gedränge kein Stop-and-go mehr */ if(u.pi>=u.path.length){ u.pathEnd=true; return true; } return false; }
   u.x += dx/d*step; u.z += dz/d*step; { let df=Math.atan2(dx,dz)-u.face; df=Math.atan2(Math.sin(df),Math.cos(df)); const mx=9*dt; u.face += Math.abs(df)<=mx ? df : Math.sign(df)*mx; }   /* V1.03: höchstens ~1,5 Umdrehungen pro Sekunde – kein Kreiseln */
   u.moving=true;
   return false;

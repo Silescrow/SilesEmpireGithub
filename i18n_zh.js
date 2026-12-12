@@ -1,5 +1,36 @@
 /* Siles Empire · Übersetzung zh (automatisch gebaut aus werk/tx – 1755 von 1765 Texten) */
 (window.EE_TX=window.EE_TX||{})['zh']={
+"Eisen": "铁",
+"Eisenerz": "铁矿",
+"Eisenmine": "铁矿场",
+"auf Eisenerz": "建在铁矿上",
+"Eisenmine nur direkt auf ein Eisenerz setzen": "铁矿场只能直接建在铁矿上",
+"Eisen gibt es nur aus einer Eisenmine – bau sie direkt auf das Eisenerz": "铁只能从铁矿场获得 – 直接建在铁矿上",
+"eine Eisenmine hier bringt": "这里的铁矿场可产出",
+"Mein Herr, die Eisenmine ist leer!": "大人，铁矿场空了！",
+"Mein Herr, wir haben Eisenerz gefunden!": "大人，我们找到了铁矿！",
+"Mein Herr, wir haben Eisenerz entdeckt!": "大人，我们发现了铁矿！",
+"Das nächste Eisenerz": "最近的铁矿",
+"Sollen wir dorthin gehen und eine Eisenmine bauen?": "我们要去那里建铁矿场吗？",
+"Sollen wir dort eine Eisenmine bauen?": "我们要在那里建铁矿场吗？",
+"Eisenerz entdeckt": "发现铁矿",
+"⚒ Neues Eisenvorkommen entdeckt": "⚒ 发现新的铁矿",
+"⚒ Eisenmine": "⚒ 铁矿场",
+"Wir wissen nicht, wo das nächste Eisenerz ist.": "我们不知道最近的铁矿在哪里。",
+"Die Steinhauer suchen eins und melden sich.": "石匠们会去寻找并回报。",
+"Eisen gibt es nur aus der Eisenmine. Jedes Eisenerz ist anders ergiebig": "铁只能从铁矿场获得。每处铁矿产量不同",
+"Eisenerz antippen zeigt, wie viel.": "点击铁矿可查看储量。",
+"Eisen braucht man ab der Antike für Waffen, später für Panzer.": "从古代起需要铁来造武器，之后造坦克。",
+"Wir haben keine Küste – übers Wasser geht es bei uns nicht.": "我们没有海岸 – 无法走水路。",
+"Wir haben schon eine Fischerhütte.": "我们已经有渔夫小屋了。",
+"Mit Feinden bauen wir nichts.": "我们不为敌人建造任何东西。",
+"Wir bauen schon – wir melden uns.": "我们已经在建了 – 会再联系你。",
+"Truppen an": "显示部队",
+"Truppen aus": "隐藏部队",
+"Handelsrouten an": "显示贸易路线",
+"Handelsrouten aus": "隐藏贸易路线",
+"Nur du und Verbündete an": "仅显示你和盟友",
+"Nur du und Verbündete aus": "取消仅显示你和盟友",
 "🎣 Das Floß fischt hier": "🎣 木筏在这里捕鱼",
 "🎣 Fische fängt das Fischerfloß – bau eine Fischerhütte am Ufer und bilde dort ein Fischerfloß aus": "🎣 鱼由渔筏捕捞 – 在岸边建渔夫小屋并在那里训练渔筏",
 "② Tippe die Völker an, die mitspielen – oder 🎲 Zufall": "全部研究完成",
@@ -1758,4 +1789,4 @@
 "Mikronesien": "南美洲",
 "Nauru": "民族"
 };
-(window.EE_TXM=window.EE_TXM||{})['zh']=["下一个：$1", "速度 ×$1", "世界：$1 / $2 人", "✨ $1 秒", "$1 秒", "+$1 🙂", "🙏 $1 正在祈祷——$2 秒后敌人倒戈", "✨ 祝福：$1 名战士 $2 秒内不会死亡", "🙏 $1 感化了一名$2——他现在为你而战", "😟 敌方的$1感化了你的一个人", "🙏 $1 准备就绪——他能感化敌人并祝福你的战士", "🌿 $1 准备就绪——他会治疗附近的战士", "每座战士小屋 $1 名$2——再建一座战士小屋", "训练萨满（感化敌人、祝福战士）。让你的人民更快乐——一座神龛够40人。", "共 $1", "共 $1 $2", "⚔ $1 已没有城镇中心——还剩 $3 名战士（在地图上闪红）", "⚔ $1：还剩 $2 名战士", "🏳 $1 投降了——所有建筑消失。他们的资源现在归你", "⚔ 你彻底征服了$1——这个文明被消灭了。他们的资源现在归你", "⚔ $1 被消灭了——他们的土地现在空出来了", "🚩 $1 个地区现已空出——在那里建城镇中心即可占领", "💰 战利品：$1", "🌍 世界已满（$1 人）——只有征服土地才能有更多人口", "🌍 世界已满（$1 人）——征服土地才能发展", "战士小屋已满（$1/$2 名战士）——再建一座战士小屋", "战士 $1/$2 · 住在战士小屋 · 来自空闲市民", "⚔️ $1 已训练（$2/$3）", "战士小屋已满——每座 $1 名战士，再建一座", "可容纳 $1 名战士（战士小屋）", "$1 已放置——放置下一个", "$1 已训练", "$1 变成市民", "现有 $1", "保留 $1", "$1 → 市民", "1 → 市民", "✓ $1 名$2又成为市民", "✓ 1 名$1又成为市民", "⏸ $1 正在休息——在小屋中点“继续”", "▶ $1 又在工作了", "🏳 $1 投降了——他们的所有建筑消失", "🔨 $1 名市民去建造：$2", "🔨 1 名市民去建造：$1", "⏳ $1：等待空闲市民", "$1 已完成", "训练$1", "$1 在这里", "卖出 100 $1", "买入 100 $1", "全部 $1", "$1 空闲", "种了 $1 棵树", "迄今已交付 $1", "变回市民"];
+(window.EE_TXM=window.EE_TXM||{})['zh']=["下一个：$1", "速度 ×$1", "世界：$1 / $2 人", "✨ $1 秒", "$1 秒", "+$1 🙂", "🙏 $1 正在祈祷——$2 秒后敌人倒戈", "✨ 祝福：$1 名战士 $2 秒内不会死亡", "🙏 $1 感化了一名$2——他现在为你而战", "😟 敌方的$1感化了你的一个人", "🙏 $1 准备就绪——他能感化敌人并祝福你的战士", "🌿 $1 准备就绪——他会治疗附近的战士", "每座战士小屋 $1 名$2——再建一座战士小屋", "训练萨满（感化敌人、祝福战士）。让你的人民更快乐——一座神龛够40人。", "共 $1", "共 $1 $2", "⚔ $1 已没有城镇中心——还剩 $3 名战士（在地图上闪红）", "⚔ $1：还剩 $2 名战士", "🏳 $1 投降了——所有建筑消失。他们的资源现在归你", "⚔ 你彻底征服了$1——这个文明被消灭了。他们的资源现在归你", "⚔ $1 被消灭了——他们的土地现在空出来了", "🚩 $1 个地区现已空出——在那里建城镇中心即可占领", "💰 战利品：$1", "🌍 世界已满（$1 人）——只有征服土地才能有更多人口", "🌍 世界已满（$1 人）——征服土地才能发展", "战士小屋已满（$1/$2 名战士）——再建一座战士小屋", "战士 $1/$2 · 住在战士小屋 · 来自空闲市民", "⚔️ $1 已训练（$2/$3）", "战士小屋已满——每座 $1 名战士，再建一座", "可容纳 $1 名战士（战士小屋）", "$1 已放置——放置下一个", "$1 已训练", "$1 变成市民", "现有 $1", "保留 $1", "$1 → 市民", "1 → 市民", "✓ $1 名$2又成为市民", "✓ 1 名$1又成为市民", "⏸ $1 正在休息——在小屋中点“继续”", "▶ $1 又在工作了", "🏳 $1 投降了——他们的所有建筑消失", "🔨 $1 名市民去建造：$2", "🔨 1 名市民去建造：$1", "⏳ $1：等待空闲市民", "$1 已完成", "训练$1", "$1 在这里", "卖出 100 $1", "买入 100 $1", "全部 $1", "$1 空闲", "种了 $1 棵树", "迄今已交付 $1", "变回市民", "$1 在 $2 中苏醒"];
