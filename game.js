@@ -1371,14 +1371,7 @@ function surrenderTick(){ if(G.over) return;
         else if(hostile(0,i)) EE.toast('⚔ '+CN(G.players[i])+' '+cv(G.players[i],'hat','haben')+' kein Stadtzentrum mehr – noch '+n+' Krieger übrig (blinken rot auf der Karte)'); }
       else if(i>0 && hostile(0,i) && n<p.lsN && n<=3){ p.lsN=n; EE.toast('⚔ '+CN(G.players[i])+': noch '+n+' Krieger übrig'); }
       continue; }
-    p.lastStand=false;
-    if(p.hadProd){ surrender(i,'conq'); if(i===0) return; } }
-  // Die KI kapituliert, wenn es aussichtslos ist: keine Krieger, keine Kriegerhütte, ihr Stadtzentrum stark beschädigt und Feinde davor
-  for(let i=1;i<G.players.length;i++){ const p=G.players[i]; if(!p || p.out) continue;
-    const tc=G.builds.find(b=>b.owner===i && b.kind==='tc' && !b.dead && b.built>=1); if(!tc){ p.giveT=0; continue; }
-    if(G.units.some(u=>u.owner===i && !u.dead && isSoldier(u)) || G.builds.some(b=>b.owner===i && b.kind==='barracks' && !b.dead)){ p.giveT=0; continue; }
-    const foes=G.units.filter(u=>!u.dead && u.owner!==i && isSoldier(u) && hostile(i,u.owner) && Math.hypot(u.x-tc.x,u.z-tc.z)<22).length;
-    if(foes>=3 && tc.hp<BUILD.tc.hp*.35){ p.giveT=(p.giveT||0)+2; if(p.giveT>=6) surrender(i); } else p.giveT=0; }
+    p.lastStand=false; }   // V1.3: kein Sofort-Sieg mehr – besiegt wird ein Volk erst, wenn alle Einheiten und Gebäude (außer Mauern) weg sind (checkEnd)
   if(!G.kapHint && canSurrender(0) && G.builds.some(b=>b.owner===0&&!b.dead)){ G.kapHint=1; EE.toast('🏳 Kein Stadtzentrum und keine Bürger mehr – im Menü ⚙ kannst du kapitulieren'); }
 }
 function checkEnd(){
@@ -1386,7 +1379,7 @@ function checkEnd(){
   // Das Spiel endet erst, wenn nur noch du und deine Verbündeten übrig sind – alle anderen Völker müssen vernichtet sein.
   if(G.over) return;
   const has = i => G.builds.some(b=>b.owner===i && !b.dead && !isWallPart(b) && b.kind!=='road' && b.kind!=='torch' && b.kind!=='wall' && b.kind!=='gate' && (b.built>=1 || b.kind==='tc'))
-    || G.units.some(u=>u.owner===i && !u.dead && isSoldier(u));   // V3.36: wie EE2 – solange Krieger leben, ist ein Volk nicht besiegt · V3.29: Fackeln zählen auch nicht
+    || G.units.some(u=>u.owner===i && !u.dead);   // V1.3: wie EE2 – alle Einheiten (auch Bürger) müssen weg sein; V3.36 Krieger allein reichten vorher – solange Krieger leben, ist ein Volk nicht besiegt · V3.29: Fackeln zählen auch nicht
   const fall = i => { for(const u of G.units.slice()) if(u.owner===i && !u.dead) killUnit(u, true);   // übrige Leute eines besiegten Volkes geben auf
     for(const b of G.builds.slice()) if(b.owner===i && !b.dead){ b.quietRemove=true; destroyBuilding(b); } };   // V3.11: übrige Straßen und Mauern verschwinden auch
   if(!has(0)){ G.over=true; fall(0); try{localStorage.removeItem(SAVE_KEY)}catch(e){} setTimeout(()=>{ EE.toast('Niederlage – alle deine Gebäude sind zerstört'); EE.sfx('error'); }, 400); return; }

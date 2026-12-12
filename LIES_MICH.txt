@@ -1,0 +1,14 @@
+Siles Empire V1.3 – nur die geänderten Dateien
+
+Dieser Ordner enthält NUR die 4 geänderten Dateien:
+  game.js, index.html, version.txt, v.txt
+
+So benutzt du sie:
+1. Deinen kompletten Ordner von GitHub (den mit den 13 GB) öffnen.
+2. Diese 4 Dateien hineinkopieren und vorhandene ersetzen.
+3. Den Ordner lokal starten: im Ordner Terminal öffnen und
+     python3 -m http.server 8000
+   dann im Browser http://localhost:8000 öffnen.
+
+Wichtig: Der Ordner muss vollständig sein (Bilder, Musik, three.min.js).
+Diese Zip enthält das absichtlich nicht.
