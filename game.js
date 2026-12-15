@@ -1350,7 +1350,7 @@ function updateDebris(dt){
   }
   for(let i=DEBRIS.dust.length-1;i>=0;i--){ const p=DEBRIS.dust[i]; p.t+=dt; const s=p.s; s.position.x+=p.vx*dt; s.position.z+=p.vz*dt; s.position.y+=dt*.4; s.scale.setScalar(1.5+p.t*1.6); s.material.opacity=.55*Math.max(0,1-p.t/3.5); if(p.t>3.5){ G.scene.remove(s); s.material.dispose(); DEBRIS.dust.splice(i,1); } }
 }
-function destroyBuilding(b){ rbDel(b);
+function destroyBuilding(b){ rbDel(b); wallUninst(b);
   if(b.seg && b.kind!=='road') G.wallVer=(G.wallVer||0)+1;
   b.dead=true; b.hp=0; const i=G.builds.indexOf(b); if(i>=0) G.builds.splice(i,1);
   if(b.mineR && b.mineR.alive && b.mineR.amt>0 && !G.noVein) (G.respawn||(G.respawn=[])).push({type:b.mineR.type, x:b.x, z:b.z, t:G.t+180+G.rand()*120});   // zerstörte Mine: Vorkommen taucht woanders neu auf
@@ -2825,7 +2825,7 @@ function updateManual(u,dt){
   if(c.a==='build' || c.a==='repair'){ const b=t; if(u.hitT>.9){ u.hitT=0; sfxAt('build',u.x,u.z,.9); EE.vib(8); }
     if(b.built>=1){ b.hp=Math.min(BUILD[b.kind].hp, b.hp+dt*BUILD[b.kind].hp/BUILD[b.kind].time*.6); return; }
     b.built=Math.min(1,b.built+dt/BUILD[b.kind].time/(b.slow?3:1)*1.2); b.hp=Math.max(1,BUILD[b.kind].hp*b.built);
-    if(b.kind==='road') b.mesh.children[0].material.opacity=.35+.6*b.built; else b.mesh.scale.y=.25+.75*b.built;
+    if(b.kind==='road') b.mesh.children[0].material.opacity=.35+.6*b.built; else { b.mesh.scale.y=.25+.75*b.built; if(b.wRef) wallProg(b); }
     if(b.built>=1){ finishBuilding(b); EE.sfx('done',.6); } return; }
   const r=t;
   if(c.a==='hunt'){ if(r.hp!=null){ if(u.cd<=0){ u.cd=1; animalHit(r, 10, u); EE.sfx('hit',.7); EE.vib(18); } } else { EE.sfx('hit',.7); animalDie(r); } return; }
@@ -3455,6 +3455,7 @@ function hideTile(t){
 }
 // Alles, was ganz im Nebel liegt, wird nicht gezeichnet (spart viel Leistung, sieht gleich aus)
 function cullFar(){
+  wallSweep();
   const s=G.camS, R=G.scene.fog.far+8, R2=R*R, cx=s.x, cz=s.z;
   const vis=(x,z,r)=>{ const dx=x-cx, dz=z-cz, rr=R+(r||0); return dx*dx+dz*dz < rr*rr; };
   batchesUpdate();
@@ -3466,7 +3467,7 @@ function cullFar(){
   for(const u of G.units){ if(u.dead || !u.mesh) continue; const dx=u.x-cx, dz=u.z-cz, v=!G.farView && dx*dx+dz*dz<RU2; u.mesh.visible=v;
     if(!v && u.mesh.parent===G.scene){ G.scene.remove(u.mesh); u.cullOut=true; } else if(v && u.cullOut && !u.mesh.parent){ G.scene.add(u.mesh); u.cullOut=false; } }
   for(const d of G.deer) if(d.alive && d.mesh){ const v=d.mesh.visible; if(!v && d.mesh.parent===G.scene){ G.scene.remove(d.mesh); d.cullOut=true; } else if(v && d.cullOut && !d.mesh.parent){ G.scene.add(d.mesh); d.cullOut=false; } }
-  const R5=R*.5; for(const b of G.builds){ if(b.dead || !b.mesh) continue; let v; if(b.rb!=null) v=false; else if(b.kind==='torch'){ const dx=b.x-cx, dz=b.z-cz; v = !G.farView && dx*dx+dz*dz<R5*R5; } else v = vis(b.x,b.z,b.size+4);   // V4.07: Fackeln nur in der Nähe
+  const R5=R*.5; for(const b of G.builds){ if(b.dead || !b.mesh) continue; let v; if(b.rb!=null || b.wRef) v=false; else if(b.kind==='torch'){ const dx=b.x-cx, dz=b.z-cz; v = !G.farView && dx*dx+dz*dz<R5*R5; } else v = vis(b.x,b.z,b.size+4);   // V4.07: Fackeln nur in der Nähe
     b.mesh.visible=v; if(v && !b.mesh.parent) G.scene.add(b.mesh); else if(!v && b.mesh.parent===G.scene) G.scene.remove(b.mesh); }   // V4.07: Unsichtbares ganz aus der Szene nehmen – sonst rechnet three.js jedes Bild trotzdem alle Teile durch
   if(G.rbC) for(const c of G.rbC.values()) if(c.meshes){ const v=vis(c.cx,c.cz,RB_CS*.75); for(const m of c.meshes) m.visible=v; }
 }
@@ -4619,7 +4620,7 @@ function treeKind(x,z,h,R){
    Jede Sorte hat Daten pro Weltstück; gezeichnet wird nur, was nahe der Kamera liegt. */
 function makeBatch(geo, mat, opt){ return {geo, mat, opt:opt||{}, chunks:new Map(), im:null, cap:0, dirty:true}; }
 function batchAdd(B, ck, matrix, color){
-  let c=B.chunks.get(ck); if(!c){ c={m:new Float32Array(16*32), c:new Float32Array(3*32), n:0, cx:0, cz:0}; const [i,j]=ck.split(',').map(Number); c.cx=(i+.5)*TILE-G.NX/2; c.cz=(j+.5)*TILE-G.NZ/2; B.chunks.set(ck,c); }
+  let c=B.chunks.get(ck); if(!c){ c={m:new Float32Array(16*32), c:new Float32Array(3*32), n:0, cx:0, cz:0}; const [i,j]=ck.split(',').map(Number), CS=B.opt.cs||TILE; c.cx=(i+.5)*CS-G.NX/2; c.cz=(j+.5)*CS-G.NZ/2; B.chunks.set(ck,c); }
   if(c.n*16>=c.m.length){ const m2=new Float32Array(c.m.length*2); m2.set(c.m); c.m=m2; const c2=new Float32Array(c.c.length*2); c2.set(c.c); c.c=c2; }
   matrix.toArray(c.m, c.n*16); if(color) color.toArray(c.c, c.n*3); else c.c.fill(1, c.n*3, c.n*3+3);
   B.dirty=true; return {B, c, i:c.n++};
@@ -4630,12 +4631,12 @@ function batchFill(im, list){ const M=im.instanceMatrix.array, C=im.instanceColo
   for(const c of list){ M.set(c.m.subarray(0,c.n*16), o*16); C.set(c.c.subarray(0,c.n*3), o*3); o+=c.n; }
   im.count=o; im.instanceMatrix.needsUpdate=true; im.instanceColor.needsUpdate=true; }
 function batchRefill(B, cx, cz, R){
-  let n=0, nl=0; const list=[], far=[], shl=[]; let sn=0; const LR=[45,65,95,130][G.gfx];
+  let n=0, nl=0; const list=[], far=[], shl=[]; let sn=0; const LR=(B.opt.lr||[45,65,95,130])[G.gfx], CS=B.opt.cs||TILE;   // V1.1: Mauern mit feineren Feldern und eigener Detail-Grenze
   G.cam.updateMatrixWorld(); _fm.multiplyMatrices(G.cam.projectionMatrix, G.cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_fm);
-  for(const c of B.chunks.values()){ const dx=c.cx-cx, dz=c.cz-cz, rr=R+TILE*.75, d2=dx*dx+dz*dz; if(d2>=rr*rr) continue;
-    _sp.center.set(c.cx, getH(c.cx,c.cz)+4, c.cz); _sp.radius=TILE*.75+8;
+  for(const c of B.chunks.values()){ if(!c.n) continue; const dx=c.cx-cx, dz=c.cz-cz, rr=R+CS*.75, d2=dx*dx+dz*dz; if(d2>=rr*rr) continue;
+    _sp.center.set(c.cx, getH(c.cx,c.cz)+4, c.cz); _sp.radius=CS*.75+8;
     if(_fr.intersectsSphere(_sp)){ if(B.opt.lod && d2 > LR*LR){ far.push(c); nl+=c.n; } else { list.push(c); n+=c.n; } }
-    if(B.opt.shadow && G.gfx>=1 && d2 < (56+TILE*.75)**2){ shl.push(c); sn+=c.n; } }
+    if(B.opt.shadow && G.gfx>=1 && d2 < (56+CS*.75)**2){ shl.push(c); sn+=c.n; } }
   // eigene, unsichtbare Schattenwerfer nur nahe der Kamera (Schatten reichen ohnehin nur ~40 Einheiten)
   if(B.opt.shadow && G.gfx>=1){
     if(!B.sh || sn>B.shCap){ if(B.sh){ G.scene.remove(B.sh); B.sh.dispose(); } B.shCap=Math.max(128,Math.ceil(sn*1.5));
@@ -4653,7 +4654,7 @@ function batchRefill(B, cx, cz, R){
   batchFill(B.im, list); B.dirty=false;
   if(B.opt.lod){
     if(!B.imL || nl>B.capL){ if(B.imL){ G.scene.remove(B.imL); B.imL.dispose(); } B.capL=Math.max(256,Math.ceil(nl*1.5));
-      B.imL=new T.InstancedMesh(B.opt.lod, B.mat, B.capL); B.imL.instanceColor=new T.InstancedBufferAttribute(new Float32Array(B.capL*3),3); B.imL.frustumCulled=false; B.imL.receiveShadow=true; G.scene.add(B.imL); }
+      B.imL=new T.InstancedMesh(B.opt.lod, B.opt.lodMat||B.mat, B.capL); B.imL.instanceColor=new T.InstancedBufferAttribute(new Float32Array(B.capL*3),3); B.imL.frustumCulled=false; B.imL.receiveShadow=true; G.scene.add(B.imL); }
     batchFill(B.imL, far);
   }
 }
@@ -4662,8 +4663,9 @@ function batchesUpdate(force){
   const s=G.camS, ci=Math.floor((s.x+G.NX/2)/TILE), cj=Math.floor((s.z+G.NZ/2)/TILE);
   const fogR=G.scene.fog.far+8, key=ci+','+cj+','+Math.round(fogR/32)+','+Math.round(s.yaw*6)+','+(G.farView?1:0)+','+(G.follow?1:0);
   const moved = key!==G.batchKey; G.batchKey=key;
-  for(const k in G.batches){ const B=G.batches[k]; if(!(moved||B.dirty||force)) continue;
-    const R = B.opt.decor ? Math.min(fogR*(G.follow?.4:.6), TILE*[1.6,2.6,3.2,4.4][G.gfx]) : Math.min(fogR, TILE*6);   // Schulterperspektive: Gras/Blumen nur in der Nähe
+  const keyF=Math.floor(s.x/8)+','+Math.floor(s.z/8)+','+Math.round(fogR/16)+','+Math.round(s.yaw*8)+','+(G.farView?1:0), movedF0=keyF!==G.batchKeyF; G.batchKeyF=keyF; if(movedF0) G.bAgainF=3; const movedF=movedF0 || (G.bAgainF>0 && G.bAgainF--);   // Kamera-Matrix ist erst ein Bild später aktuell → kurz nachprüfen   // V1.1: feine Bündel (Mauern) schon bei kleinen Kamerabewegungen nachziehen
+  for(const k in G.batches){ const B=G.batches[k]; if(!((B.opt.cs?movedF:moved)||B.dirty||force)) continue;
+    const R = B.opt.decor ? Math.min(fogR*(G.follow?.4:.6), TILE*[1.6,2.6,3.2,4.4][G.gfx]) : B.opt.full ? fogR : Math.min(fogR, TILE*6);   // V1.1: Mauern bis zum Nebel wie vorher · Schulterperspektive: Gras/Blumen nur in der Nähe
     batchRefill(B, s.x, s.z, R);
     if(B.im) B.im.visible = !(G.farView && B.opt.decor); }
 }
@@ -5853,7 +5855,7 @@ function updateWorker(u,dt){
         if(b.built>=1){ b.hp = Math.min(BUILD[b.kind].hp, b.hp + dt*BUILD[b.kind].hp/BUILD[b.kind].time*.5); if(G.selB===b && u.owner===0) drawPanelSoon(); break; } // reparieren
         b.built = Math.min(1, b.built + dt/BUILD[b.kind].time/(b.slow?3:1));
         b.hp = Math.max(1, BUILD[b.kind].hp*b.built);
-        if(b.kind==='road') b.mesh.children[0].material.opacity=.35+.6*b.built; else b.mesh.scale.y = .25 + .75*b.built;
+        if(b.kind==='road') b.mesh.children[0].material.opacity=.35+.6*b.built; else { b.mesh.scale.y = .25 + .75*b.built; if(b.wRef) wallProg(b); }
         if(b.built>=1) finishBuilding(b);
         if(G.selB===b && u.owner===0) drawPanelSoon();
       } else {
@@ -6192,6 +6194,7 @@ function finishBuilding(b){
   if(b.kind==='road'){ G.roadAny=true; for(const k of b.roadCells) G.road[k]=1; b.mesh.traverse(o=>{ if(o.isMesh) o.material.opacity=1; }); rbAdd(b); }
   else b.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material.transparent && o.material.opacity<.6){ o.material.opacity=1; o.material.transparent=false; } });
   if(b.kind==='torch') rbAdd(b);   // V4.10: Fackelstäbe zusammenfassen
+  if(b.kind==='wall') wallInst(b);   // V1.1 Leistung: fertige Mauer ins Bündel
   if(d.pop) G.players[b.owner].popCap += popOf(b);
   if(b.kind==='tc'){ const p=G.players[b.owner]; if(!p.tc) p.tc=b; if(b.owner===0 && G.t>5) try{ grudgeOnClaim(b); }catch(e){} claimRegion(b); buildBorders(); if(b.owner===0 && G.t>5){ EE.toast('Dein Gebiet ist gewachsen!'); EE.sfx('fanfare',.7); } }
   if(b.wallId){
@@ -7946,6 +7949,44 @@ function marker(x,z,col){
    PALISADE (selbst bauen: Linie ziehen, optional Tor)
    ============================================================ */
 let WALL_ID = 1;
+
+/* V1.1 Leistung: fertige Mauerstücke gebündelt zeichnen (vorher jedes Stück einzeln: 2000+ Zeichenaufrufe, je 11 340 Eckpunkte).
+   Nah: dasselbe Palisaden-Modell (wenige Aufrufe), weit weg: einfache Palisade aus ~10 Stämmen mit derselben Holztextur.
+   Im Bau, Tore und Einsturz bleiben einzeln wie bisher. */
+function palLod(){ if(G.palLod) return G.palLod; const src=MODELS.palisade.geo; if(!src.boundingBox) src.computeBoundingBox(); const bb=src.boundingBox, P=src.attributes.position, UV=src.attributes.uv;
+  const W=bb.max.x-bb.min.x, H=bb.max.y-bb.min.y, D=Math.max(.02,bb.max.z-bb.min.z), zc=(bb.min.z+bb.max.z)/2, n=Math.max(5,Math.round(W/(H*.17))), r=W/n/2*.45, S=5;
+  const pos=[], idx=[];
+  for(let l=0;l<n;l++){ const cx=bb.min.x+(l+.5)*W/n, h=H*(.84+((l*7)%3)*.03), base=pos.length/3;
+    for(const y of [bb.min.y, bb.min.y+h]) for(let k=0;k<S;k++){ const a=k/S*Math.PI*2; pos.push(cx+Math.cos(a)*r, y, zc+Math.sin(a)*D*.4); }
+    pos.push(cx, bb.min.y+h+H*.12, zc);
+    for(let k=0;k<S;k++){ const a=base+k, b=base+(k+1)%S, c=a+S, d=b+S; idx.push(a,d,b, a,c,d, c,base+2*S,d); } }
+  const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setIndex(idx);
+  { // Dreiecke nach außen drehen (sonst unsichtbar von vorn)
+    const v=(i)=>new T.Vector3(pos[i*3],pos[i*3+1],pos[i*3+2]); const a=v(idx[0]), b=v(idx[1]), c=v(idx[2]); const nrm=new T.Vector3().subVectors(b,a).cross(new T.Vector3().subVectors(c,a)); const out=new T.Vector3(a.x+b.x+c.x,0,a.z+b.z+c.z).multiplyScalar(1/3).sub(new T.Vector3(bb.min.x+.5*W/n,0,zc));
+    if(nrm.dot(out)<0){ for(let i=0;i<idx.length;i+=3){ const t=idx[i+1]; idx[i+1]=idx[i+2]; idx[i+2]=t; } g.setIndex(idx); } }
+  /* Farbe: Durchschnitt des echten Holzes (nur die Stellen der Textur, die das Modell wirklich nutzt) – aus der Ferne wirkt sie so wie das Original */
+  let col=new T.Color(0x6b4a2c);
+  try{ const img=MODELS.palisade.mat.map&&MODELS.palisade.mat.map.image; if(img && UV){ const N=128, cv=document.createElement('canvas'); cv.width=cv.height=N; const x=cv.getContext('2d'); x.drawImage(img,0,0,N,N); const D2=x.getImageData(0,0,N,N).data, fy=MODELS.palisade.mat.map.flipY;
+      let r=0,gg=0,bl=0,c=0; for(let k=0;k<UV.count;k+=5){ let u=UV.getX(k)%1, v=UV.getY(k)%1; if(u<0)u+=1; if(v<0)v+=1; const o=((Math.min(N-1,((fy?1-v:v)*N)|0))*N+Math.min(N-1,(u*N)|0))*4; if(D2[o+3]<128) continue; r+=D2[o]; gg+=D2[o+1]; bl+=D2[o+2]; c++; }
+      if(c) col=new T.Color().setRGB(r/c/255, gg/c/255, bl/c/255, T.SRGBColorSpace||undefined); } }catch(e){}
+  if(MODELS.palisade.mat.color) col.multiply(MODELS.palisade.mat.color); col.multiplyScalar(.78);   // aus der Ferne wirkt die echte Palisade durch ihre Schatten etwas dunkler
+  G.palLodMat=new T.MeshLambertMaterial({color:col}); G.palLodMatB=new T.MeshLambertMaterial({color:col, transparent:true, opacity:.55});
+  const uv=[]; for(let i=0;i<pos.length;i+=3) uv.push(0,0);
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.computeVertexNormals(); g.computeBoundingSphere();
+  return G.palLod=g; }
+function wallBatch(ghost){ if(!MODELS.palisade) return null;
+  if(!ghost) return batch('wall:pal', MODELS.palisade.geo, MODELS.palisade.mat, {shadow:true, lod:palLod(), lodMat:G.palLodMat, full:true, cs:16, lr:[20,28,40,55]});
+  const gm=G.palGhostMat||(G.palGhostMat=(()=>{ const m=MODELS.palisade.mat.clone(); m.transparent=true; m.opacity=.55; return m; })());   // Baustellen: halb durchsichtig wie bisher
+  return batch('wall:palB', MODELS.palisade.geo, gm, {shadow:true, lod:palLod(), lodMat:G.palLodMatB, full:true, cs:16, lr:[20,28,40,55]}); }
+function wallInst(b){ if(b.dead || b.kind!=='wall' || !b.mesh || !MODELS.palisade) return; const ghost=b.built<1;
+  if(b.wRef){ if(b.wGhost===ghost) return; wallUninst(b); }
+  const ch=b.mesh.children[0]; if(!ch || !ch.isMesh || ch.geometry!==MODELS.palisade.geo) return;
+  const B=wallBatch(ghost); if(!B) return; b.mesh.updateMatrixWorld(true); const ref=batchAdd(B, Math.floor((b.x+G.NX/2)/16)+','+Math.floor((b.z+G.NZ/2)/16), ch.matrixWorld, null); (ref.c.refs||(ref.c.refs=[]))[ref.i]=ref; b.wRef=ref; b.wGhost=ghost; b.mesh.visible=false; if(b.mesh.parent) G.scene.remove(b.mesh); }
+function wallProg(b){ const r=b.wRef; if(!r) return; if(b.built>=1 && b.wGhost){ wallInst(b); return; } const ch=b.mesh.children[0]; b.mesh.updateMatrixWorld(true); ch.matrixWorld.toArray(r.c.m, r.i*16); r.B.dirty=true; }   // Baustelle wächst: nur die Höhe im Bündel nachziehen
+function wallUninst(b){ const r=b.wRef; if(!r) return; b.wRef=null; b.wGhost=null; const c=r.c, last=c.n-1;
+  if(r.i!==last){ c.m.copyWithin(r.i*16, last*16, last*16+16); c.c.copyWithin(r.i*3, last*3, last*3+3); const mv=c.refs[last]; if(mv){ mv.i=r.i; c.refs[r.i]=mv; } }
+  c.refs[last]=undefined; c.n=Math.max(0,c.n-1); r.B.dirty=true; if(b.mesh){ b.mesh.visible=true; if(!b.mesh.parent) G.scene.add(b.mesh); } }
+function wallSweep(){ G.wSwT=(G.wSwT||0)-1; if(G.wSwT>0) return; G.wSwT=5; for(const b of G.builds) if(b.kind==='wall' && !b.dead && (!b.wRef || b.wGhost!==(b.built<1))) wallInst(b); }
 function makeWallPiece(color, gate, len){
   len = len||1;
   geos();
