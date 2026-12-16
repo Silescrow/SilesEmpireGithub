@@ -7975,9 +7975,9 @@ function palLod(){ if(G.palLod) return G.palLod; const src=MODELS.palisade.geo; 
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.computeVertexNormals(); g.computeBoundingSphere();
   return G.palLod=g; }
 function wallBatch(ghost){ if(!MODELS.palisade) return null;
-  if(!ghost) return batch('wall:pal', MODELS.palisade.geo, MODELS.palisade.mat, {shadow:true, lod:palLod(), lodMat:G.palLodMat, full:true, cs:16, lr:[20,28,40,55]});
+  if(!ghost) return batch('wall:pal', MODELS.palisade.geo, MODELS.palisade.mat, {shadow:true, lod:SE_HD?null:palLod(), lodMat:G.palLodMat, full:true, cs:16, lr:[20,28,40,55]});   // PC-Fassung: immer das echte Modell (gebündelt), keine vereinfachte Fern-Mauer
   const gm=G.palGhostMat||(G.palGhostMat=(()=>{ const m=MODELS.palisade.mat.clone(); m.transparent=true; m.opacity=.55; return m; })());   // Baustellen: halb durchsichtig wie bisher
-  return batch('wall:palB', MODELS.palisade.geo, gm, {shadow:true, lod:palLod(), lodMat:G.palLodMatB, full:true, cs:16, lr:[20,28,40,55]}); }
+  return batch('wall:palB', MODELS.palisade.geo, gm, {shadow:true, lod:SE_HD?null:palLod(), lodMat:G.palLodMatB, full:true, cs:16, lr:[20,28,40,55]}); }
 function wallInst(b){ if(b.dead || b.kind!=='wall' || !b.mesh || !MODELS.palisade) return; const ghost=b.built<1;
   if(b.wRef){ if(b.wGhost===ghost) return; wallUninst(b); }
   const ch=b.mesh.children[0]; if(!ch || !ch.isMesh || ch.geometry!==MODELS.palisade.geo) return;
