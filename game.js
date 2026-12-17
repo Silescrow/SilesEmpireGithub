@@ -144,7 +144,7 @@ function bcost(o,k){ const c=BUILD[k].cost||{}, g=GROW[k]; if(!g || !G) return c
 const unlocksOf = k => Object.keys(UNLOCK).filter(b=>UNLOCK[b]===k);
 // V1.01: Militär-Forschungen schalten Krieger frei (keine Prozent-Boni mehr) – Speerträger gibt es von Anfang an
 const UNIT_UNLOCK = { club:'flint', bow:'sling', healer:'poison', chief:'paint' };   // Glaubensfigur: kommt mit dem Heiligtum (Höhlenmalerei)
-const unitOK = (o,k) => !UNIT_UNLOCK[k] || hasTech(o,UNIT_UNLOCK[k]);
+const unitOK = (o,k) => (!UNIT[k] || !UNIT[k].mounted || ((G&&G.era)|0)>=1) && (!UNIT_UNLOCK[k] || hasTech(o,UNIT_UNLOCK[k]));   // V1.5: Reiter erst ab der Antike
 const unitUnlocksOf = k => Object.keys(UNIT_UNLOCK).filter(u=>UNIT_UNLOCK[u]===k);
 // Empfohlene Reihenfolge der Forschung (Wirtschaft zuerst, Gold an 3. Stelle, Militär zum Schluss)
 const TECH_REC = ['basket','axe','pick','trap','cave','council','fire','tame','flint','sling','paint','poison', 'pflug','muenzen','kran','vorrat','aquaedukt','schrift','ruder','diplomatie','schmelzofen','medizin','katapult','pferdezucht'];
@@ -514,7 +514,7 @@ function updateHUD(){
 // (später auch für Reiter, Schiffe, Panzer, Flugzeuge, Hubschrauber …)
 // V2.61: Spezialisten haben eigene Knöpfe (Holzfäller, Steinhauer …) – „Bürger“ wählt nur die einfachen Bürger.
 // Wird ein Spezialist zurück zum Bürger umgeschult, zählt er sofort wieder bei „Bürger“.
-const KIND_ORDER = ['worker','worker.holz','worker.stein','worker.gold','worker.jagd','worker.fisch','worker.forst','chief','club','spear','bow','healer','shaman'];
+const KIND_ORDER = ['worker','worker.holz','worker.stein','worker.gold','worker.jagd','worker.fisch','worker.forst','chief','club','spear','bow','hspear','hbow','healer','shaman'];
 const kindKey = u => u.kind==='worker' && u.job ? 'worker.'+u.job : u.kind;
 const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='worker' ? 'freie Bürger' : k.startsWith('worker.') ? JOBS[k.slice(7)].pl : (UNIT_DE[k]||k);
 // V2.65: Forschungsfenster darf nie über Minikarte, Haus- und Kompass-Knopf reichen – bei wenig Platz Karten 2 × 2
@@ -1041,6 +1041,10 @@ UNIT.healer= {hp:60, atk:0, range:.9, cd:2, speed:3.0, bld:0, cost:{food:70,wood
 Object.defineProperty(UNIT.chief,'name',{get:()=>LEADER_N[(G&&G.era)|0]}); Object.defineProperty(UNIT.shaman,'name',{get:()=>faithName(0)}); Object.defineProperty(UNIT.healer,'name',{get:()=>HEAL_N[(G&&G.era)|0]});
 { const EN={club:['Axtkrieger','Schwertkämpfer'], spear:['Speerträger','Hoplit'], bow:['Bogenschütze','Bogenschütze']}, ED={club:['Axtkrieger','Schwertkämpfer'], spear:['Speerträger','Hopliten'], bow:['Bogenschützen','Bogenschützen']};   // V1.3: Krieger heißen in der Antike anders
   for(const k in EN){ Object.defineProperty(UNIT[k],'name',{get:()=>EN[k][Math.min(1,(G&&G.era)|0)], configurable:true}); Object.defineProperty(UNIT_DE,k,{get:()=>ED[k][Math.min(1,(G&&G.era)|0)], configurable:true, enumerable:true}); } }
+/* V1.5: Reiter ab der Antike (Modelle aus dem Backup: „reiter eques“ = Speerreiter, „reiter nomade“ = Bogenreiter) – schnell, aus der Kriegerhütte */
+UNIT.hspear={name:'Speerreiter', hp:150, atk:11, range:1.9, cd:1.1, speed:5.4, bld:.5, cost:{food:80,wood:30,gold:50}, time:16, mounted:true};
+UNIT.hbow={name:'Bogenreiter', hp:90, atk:6, range:22, cd:1.5, speed:5.2, bld:.3, cost:{food:70,wood:50,gold:40}, time:16, ranged:true, mounted:true};
+UNIT_DE.hspear='Speerreiter'; UNIT_DE.hbow='Bogenreiter';
 UNIT_DE.chief='Anführer'; UNIT_DE.shaman='Glaubensfiguren'; UNIT_DE.healer='Heiler';
 const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox' && u.kind!=='shaman' && u.kind!=='healer';
 UNIT.ox = {name:'Ochse', hp:140, atk:0, range:.9, cd:2, speed:2.3, bld:0, cost:{food:80}, time:10}; UNIT_DE.ox='Ochsen';
@@ -1070,7 +1074,18 @@ function setBowSlot(g, inHand){
   if(inHand){ w.scale.setScalar(g.bowK); w.rotation.set(...BOW_T.hand.r); w.position.copy(mid.applyEuler(w.rotation).multiplyScalar(-g.bowK)).add(g.palmL); g.rig.handL.add(w); }
   else { const ws=g.bowK*g.bowS; w.scale.setScalar(ws); w.rotation.set(...BOW_T.back.r); w.position.set(...BOW_T.back.p).add(mid.applyEuler(w.rotation).multiplyScalar(-ws)); g.add(w); }
 }
+function makeMounted(kind, color){   // V1.5: Reiter = ein Modell (Reiter + Pferd), Teamfarbe als Satteldecke, Bogenreiter mit Bogen
+  const m=MODELS[kind==='hspear'?'antrs':'antrb']; if(!m) return null;
+  const g=new T.Group(), body=new T.Mesh(m.geo, m.mat); if(!m.geo.boundingBox) m.geo.computeBoundingBox();
+  const bb=m.geo.boundingBox, s=1.95*HUMAN/(bb.max.y-bb.min.y); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; g.add(body);
+  const L=(bb.max.z-bb.min.z)*s, H=(bb.max.y-bb.min.y)*s, W=(bb.max.x-bb.min.x)*s, cm=mat(color);
+  for(const sx of [-1,1]){ const d=new T.Mesh(GEO.box, cm); d.scale.set(.02, H*.13, L*.2); d.position.set(sx*W*.3, H*.44, -L*.05); g.add(d); }   // Satteldecke links/rechts
+  if(kind==='hbow' && MODELS.w_bow){ const w=new T.Mesh(MODELS.w_bow.geo, MODELS.w_bow.mat); if(!MODELS.w_bow.geo.boundingBox) MODELS.w_bow.geo.computeBoundingBox(); const wb=MODELS.w_bow.geo.boundingBox, k=.95/(wb.max.y-wb.min.y);
+    w.scale.setScalar(k); w.rotation.set(0,0,.35); w.position.set(W*.3, H*.66, L*.04); g.add(w); }
+  g.body=body; g.mounted=true; g.load=new T.Object3D(); g.load.visible=false; g.userData.key=kind; return g;
+}
 function makeSoldier(kind, color){
+  if(UNIT[kind] && UNIT[kind].mounted){ const g=makeMounted(kind, color); if(g) return g; kind=kind==='hbow'?'bow':'spear'; }
   const antC = kind==='chief' && (G&&G.era|0)>=1 && MODELS.antchief;   // V1.3: Feldherr ab der Antike
   const own = antC || ((kind==='chief'||kind==='shaman'||kind==='healer') && MODELS[kind]);   // V1.02: eigene Modelle für Anführer und Heiler (Skelett automatisch)
   const antK = (G&&G.era|0)>=1 && ({club:'antleg', spear:'anthop', bow:'antbow'})[kind];   // V1.3: Antike – Legionär (Schwertkämpfer), Hoplit, Bogenschütze
@@ -4445,7 +4460,7 @@ const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'ba
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
   a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
   a_galley:'galeere', a_rowboat:'fischerboot', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen',
-  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer' };   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
+  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen' };   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
@@ -5626,7 +5641,7 @@ function qPendTick(){ const p=G.players[0], done=[];
 function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,pic,extra)=>({k, name, pic, cost:qCost(k), o:qOrd(b,k), inQ:qn(k), w:(b.pend&&b.pend[k])||0, m:'qo-'+k+'-m', p:'qo-'+k+'-p', pop:!isBoatK(k), ...extra});
   if(b.kind==='tc') return [it('worker','Bürger',unitPic({owner:0,kind:'worker',sex:'m'}))];
   if(b.kind==='pen') return [it('ox','Ochse','<img class="ic" src="ui/ic_ochse.png" alt="">')];   // V2.1: Ochsen kommen aus dem Viehgehege
-  if(b.kind==='barracks') return ['spear','club','bow','healer'].filter(k=>unitOK(0,k)).map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1}),{pop:false, mil:true, farmer:true}));
+  if(b.kind==='barracks') return ['spear','club','bow','hspear','hbow','healer'].filter(k=>unitOK(0,k)).map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1}),{pop:false, mil:true, farmer:true}));
   if(b.kind==='shrine') return [it('shaman',UNIT.shaman.name,unitPic({owner:0,kind:'shaman',hp:1,maxHp:1}),{pop:false, mil:true, farmer:true})];
   const out=[]; const j=b.kind==='fisher'?null:JOB_OF_B[b.kind]; if(j){ /* V1.05: Fischerhütte – nur noch Flöße */ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
   if(b.kind==='fisher' && boatDock(b)){ out.push(it('boat',antShip()?'Fischerboot':'Fischerfloß',antShip()?'<img class="ic" src="ui/an_fishboat.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">🐟</i>',{farmer:true})); out.push(it('tboat',antShip()?'Handelsschiff':'Handelsfloß',antShip()?'<img class="ic" src="ui/an_merchant.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">📦</i>',{farmer:true})); }
@@ -5986,6 +6001,7 @@ function updateWorker(u,dt){
   u.phase += dt*(u.moving?8.5*Math.min(1.2,(u.speed||2.2)/(3.1*WALK_K)):u.working?6:2);
   if(m.isRigged && u.kind==='worker') fishSpear(m, u.working && u.state==='gather' && u.target && u.target.fish);
   if(m.isRigged){ const shoot = u.working && UNIT[u.kind] && UNIT[u.kind].ranged; if(m.bowK) setBowSlot(m, shoot); if(!G.farView && m.visible) poseRig(m, u.moving?'walk':shoot?'shoot':u.working?'work':'idle', shoot ? 1-clamp(u.cd/UNIT[u.kind].cd,0,1) : u.phase); if(u.stoop && m.rig && m.rig.spine){ m.rig.spine.rotation.x+=u.stoop; m.rig.neck && (m.rig.neck.rotation.x-=u.stoop*.5); } }
+  else if(m.mounted){ const b=u.moving?Math.abs(Math.sin(u.phase*.7)):0; m.body.position.y=m.body.position.y*.0+(m.body.userData.y0??(m.body.userData.y0=m.body.position.y))+b*.07; m.body.rotation.x=u.moving?Math.sin(u.phase*.7)*.035:0; }   // V1.5: Reiter wippen im Galopp
   else {
   const sw = u.moving ? Math.sin(u.phase)*.7 : 0;
   m.legs[0].rotation.x = sw; m.legs[1].rotation.x = -sw;
@@ -6639,7 +6655,7 @@ function updateAIWar(p, mine, tc){
   const soldiers = soldiersAll.filter(u=>!u.help);
   const want = Math.round((atWar||aiAtWar(p.id) ? 8 + G.t/60 : 5 + G.t/120) * D.army);   // V4.10: größere Grundarmee
   for(const b of barrs){ if(b.built<1 || b.queue.length>=2 || milRoom(p.id)<=0 || !freeFarmers(p.id).some(u=>u.sex!=='f')) continue;
-    if(soldiers.length + b.queue.length < want){ const pool=['spear','spear'].concat(unitOK(p.id,'club')?['club','club']:[], unitOK(p.id,'bow')?['bow','bow']:[], unitOK(p.id,'chief')&&chiefFree(p.id)&&!G.builds.some(o=>o.owner===p.id&&o.queue&&o.queue.includes('chief'))?['chief']:[]), k=pool[(G.rand()*pool.length)|0], c=UNIT[k].cost; if(canPay(p,c)){ pay(p,c); b.queue.push(k); } } }
+    if(soldiers.length + b.queue.length < want){ const pool=['spear','spear'].concat(unitOK(p.id,'club')?['club','club']:[], unitOK(p.id,'bow')?['bow','bow']:[], unitOK(p.id,'hspear')?['hspear','hbow']:[], unitOK(p.id,'chief')&&chiefFree(p.id)&&!G.builds.some(o=>o.owner===p.id&&o.queue&&o.queue.includes('chief'))?['chief']:[]), k=pool[(G.rand()*pool.length)|0], c=UNIT[k].cost; if(canPay(p,c)){ pay(p,c); b.queue.push(k); } } }
   // Wachtürme vor der Stadt, mit Kriegern besetzt
   const towers = G.builds.filter(b=>b.owner===p.id && b.kind==='tower');
   if(towers.length < (G.t>240?1:0) + (G.t>600?1:0) && barrs.some(b=>b.built>=1) && !building) aiPlace(p,'tower',tc.x,tc.z,9,15,free,2);

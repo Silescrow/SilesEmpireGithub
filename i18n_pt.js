@@ -1,5 +1,7 @@
 /* Siles Empire · Übersetzung pt (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['pt']={
+"Speerreiter": "Cavaleiro lanceiro",
+"Bogenreiter": "Arqueiro a cavalo",
 "🎮 Controller verbunden": "🎮 Controle conectado",
 "Alle Krieger sind beschäftigt": "Todos os guerreiros estão ocupados",
 "Veränderte Spieldateien – Online-Spiel ist gesperrt": "Arquivos do jogo modificados – o jogo online está bloqueado",

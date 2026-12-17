@@ -1,5 +1,7 @@
 /* Siles Empire · Übersetzung ja (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['ja']={
+"Speerreiter": "槍騎兵",
+"Bogenreiter": "騎馬弓兵",
 "🎮 Controller verbunden": "🎮 コントローラー接続",
 "Alle Krieger sind beschäftigt": "すべての戦士が忙しい",
 "Veränderte Spieldateien – Online-Spiel ist gesperrt": "ゲームファイルが変更されています – オンラインプレイはロックされています",

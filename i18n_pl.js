@@ -1,5 +1,7 @@
 /* Siles Empire · Übersetzung pl (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['pl']={
+"Speerreiter": "Jeździec z włócznią",
+"Bogenreiter": "Konny łucznik",
 "🎮 Controller verbunden": "🎮 Kontroler podłączony",
 "Alle Krieger sind beschäftigt": "Wszyscy wojownicy są zajęci",
 "Veränderte Spieldateien – Online-Spiel ist gesperrt": "Zmienione pliki gry – gra online jest zablokowana",
