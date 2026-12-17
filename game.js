@@ -112,7 +112,7 @@ function epFix(root){ const m=epMap(); if(!m || !root || !root.querySelectorAll)
   if(root.tagName==='IMG') fx(root,'src'); for(const el of root.querySelectorAll('img[src^="ui/"]')) fx(el,'src'); for(const el of root.querySelectorAll('image[href^="ui/"]')) fx(el,'href'); }
 new MutationObserver(ms=>{ if(!G || !((G.era|0)>0)) return; for(const mu of ms) for(const n of mu.addedNodes) if(n.nodeType===1) epFix(n); }).observe(document.documentElement,{childList:true,subtree:true});
 // Welche Epochen sind schon spielbar? (0 = Steinzeit) – die Antike wird erst freigeschaltet, wenn alle Modelle da sind
-const ERA_OPEN = [true, true, false, false, false, false, false, false, false, false];   /* V1.9: Antike freigeschaltet (Erdal, 17.12.2026: „mache die Antike frei“) */
+const ERA_OPEN = [true, false, false, false, false, false, false, false, false, false];   /* V1.4: Antike wieder GESPERRT, bis sie 100 % fertig ist (Erdal, 17.12.2026 20:33: Reiter mit Bogen und Speer, Könige usw. fehlen noch) */
 const ERA_NAMES = ['Steinzeit','Antike','Mittelalter','Neuzeit','Industriezeit','Erster Weltkrieg','Zweiter Weltkrieg','Kalter Krieg','Moderne','Zukunft'];
 const AGE_COST = e => ({food:800*e, wood:600*e, stone:400*e, gold:200*e});
 const AGE_TIME = 60;
