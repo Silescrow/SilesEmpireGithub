@@ -1,5 +1,7 @@
 /* Siles Empire · Übersetzung pl (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['pl']={
+"Handelsschiff": "Statek handlowy",
+"Handelsschiffe": "Statki handlowe",
 "Schwertkämpfer": "Miecznik",
 "Hoplit": "Hoplita",
 "Hopliten": "Hoplici",

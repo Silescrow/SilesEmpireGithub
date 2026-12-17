@@ -1,5 +1,7 @@
 /* Siles Empire · Übersetzungen (Deutsch → [Englisch, Türkisch]). Neue Texte hier ergänzen – der Test meldet fehlende. */
 window.EE_TEXTE = {
+"Handelsschiff": ["Trade ship", "Ticaret gemisi"],
+"Handelsschiffe": ["Trade ships", "Ticaret gemileri"],
 "Schwertkämpfer": ["Swordsman", "Kılıççı"],
 "Hoplit": ["Hoplite", "Hoplit"],
 "Hopliten": ["Hoplites", "Hoplitler"],
