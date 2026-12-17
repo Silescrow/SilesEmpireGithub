@@ -111,7 +111,7 @@ function epFix(root){ const m=epMap(); if(!m || !root || !root.querySelectorAll)
   if(root.tagName==='IMG') fx(root,'src'); for(const el of root.querySelectorAll('img[src^="ui/"]')) fx(el,'src'); for(const el of root.querySelectorAll('image[href^="ui/"]')) fx(el,'href'); }
 new MutationObserver(ms=>{ if(!G || !((G.era|0)>0)) return; for(const mu of ms) for(const n of mu.addedNodes) if(n.nodeType===1) epFix(n); }).observe(document.documentElement,{childList:true,subtree:true});
 // Welche Epochen sind schon spielbar? (0 = Steinzeit) – die Antike wird erst freigeschaltet, wenn alle Modelle da sind
-const ERA_OPEN = [true, false, false, false, false, false, false, false, false, false];
+const ERA_OPEN = [true, true, false, false, false, false, false, false, false, false];   /* V1.9: Antike freigeschaltet (Erdal, 17.12.2026: „mache die Antike frei“) */
 const ERA_NAMES = ['Steinzeit','Antike','Mittelalter','Neuzeit','Industriezeit','Erster Weltkrieg','Zweiter Weltkrieg','Kalter Krieg','Moderne','Zukunft'];
 const AGE_COST = e => ({food:800*e, wood:600*e, stone:400*e, gold:200*e});
 const AGE_TIME = 60;
@@ -231,6 +231,7 @@ async function start(sv){
   [civ, ...others.slice(0,foes)].forEach((c,i)=>{ const pk=sv?null:pickOf[c[0]], dS=S.diff|0;
     const diff = i===0 ? 1 : sv ? ((sv.pd&&sv.pd[i])??Math.min(2,dS)) : (pk && pk!=='a' && pk!=='f' && pk!=='n') ? pk-1 : dS===3 ? (Math.random()*3|0) : pk==='a' ? 1 : Math.min(2,dS);
     G.players.push({id:i, civ:c, res:{...START_SETS[clamp((EE.S.sres??1)|0,0,2)]}, pop:0, popCap:0, tc:null, color:COLORS[i], diff, ally0:pk==='a', foe0:!!pk && pk!=='a' && pk!=='n'}); });
+  if(!sv && (G.era|0)>=1) for(const p of G.players){ p.tech=p.tech||{}; for(const k in TECH) if(((TECH[k].e)|0) < (G.era|0)) p.tech[k]=1; }   /* V1.9: Start in einer späteren Epoche – alle früheren Forschungen sind schon erforscht */
   // V3.51: alle starten neutral (außer als Feind/Verbündeter gewählt); sind alle Verbündete, wird der letzte neutral
   if(G.players.length>1 && G.players.slice(1).every(p=>p.ally0)) G.players[G.players.length-1].ally0=false;
   // Teamfarbe = Hauptfarbe der eigenen Flagge (Türkei rot …); ist sie einem anderen Volk zu ähnlich, eine gut unterscheidbare Ersatzfarbe
@@ -4410,7 +4411,7 @@ function loadModels(gfx){
 const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'baeuerin', antf3:'roemerin', antf4:'griechin',
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
   a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
-  a_galley:'galeere', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen' };   /* V1.3: TRELLIS-Modelle */
+  a_galley:'galeere', a_rowboat:'fischerboot', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen' };   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
@@ -4444,7 +4445,8 @@ function antSwap(){ if((G.era|0)<1) return; loadAntike().then(()=>{ if(!G || !G.
     if(old.fireFx && old.fireFx.light && old.fireFx.light.parent) old.fireFx.light.parent.remove(old.fireFx.light);
     for(const k of ['doors','open']) if(old[k]!==undefined && nm[k]===undefined) nm[k]=old[k];
     nm.userData=old.userData; b.mesh=nm; b.antM=true; }
-  // V1.8: Handelsflöße werden zu Handelsschiffen
+  // V1.8: Handelsflöße werden zu Handelsschiffen, Fischerflöße zu Fischerbooten
+  if(MODELS.a_rowboat) for(const bt of (G.boats||[])){ if(bt.dead || bt.type==='trade' || (bt.mesh.userData||{}).rowb) continue; const old=bt.mesh, nm=makeBoatMesh(bt.owner); nm.position.copy(old.position); nm.rotation.copy(old.rotation); G.scene.remove(old); G.scene.add(nm); bt.mesh=nm; }
   if(MODELS.a_galley) for(const bt of (G.boats||[])){ if(bt.dead || bt.ship || bt.type!=='trade') continue; const old=bt.mesh, nm=makeGalleyMesh(bt.owner); nm.position.copy(old.position); nm.rotation.copy(old.rotation); if(bt.hut) nm.rotation.y=Math.atan2(bt.hut.x-bt.x, bt.hut.z-bt.z); G.scene.remove(old); G.scene.add(nm); bt.mesh=nm; bt.ship=true; }
   // V1.3: Fackeln werden zu Feuerschalen
   if(MODELS.a_brazier) for(const b of G.builds){ if(b.dead || b.antM || b.kind!=='torch' || !b.mesh) continue; const old=b.mesh, nm=makeTorch();
@@ -5488,7 +5490,7 @@ function jobStepperOld(j){ const J=JOBS[j], n=jobNow(j), want=jobWant(j), wait=M
    − / + stellt die Menge ein, „Bestätigen“ setzt alles, was du bezahlen kannst, in die Warteschlange.
    Rot = so viele gehen gerade nicht (zu wenig Rohstoffe oder kein Platz in den Hütten). Nichts passiert von selbst. */
 const qCost = k => k==='worker' ? workerCost(0) : isBoatK(k) ? BOAT.cost : unitCost(0,k);
-const qName = (k,n) => k==='worker' ? (n===1?'Bürger':'Bürger') : k==='boat' ? (n===1?'Fischerfloß':'Fischerflöße') : k==='tboat' ? (antShip()?(n===1?'Handelsschiff':'Handelsschiffe'):(n===1?'Handelsfloß':'Handelsflöße')) : k==='ox' ? (n===1?'Ochse':'Ochsen') : k==='bow'&&n!==1 ? 'Bogenschützen' : UNIT[k] ? UNIT[k].name : (()=>{ const J=JOBS[String(k).replace(/^j-/,'')]; return J ? (n===1?J.name:J.pl) : String(k); })();   // V4.18: auch Berufe (Holzfäller, Steinhauer …)
+const qName = (k,n) => k==='worker' ? (n===1?'Bürger':'Bürger') : k==='boat' ? (antShip()?(n===1?'Fischerboot':'Fischerboote'):(n===1?'Fischerfloß':'Fischerflöße')) : k==='tboat' ? (antShip()?(n===1?'Handelsschiff':'Handelsschiffe'):(n===1?'Handelsfloß':'Handelsflöße')) : k==='ox' ? (n===1?'Ochse':'Ochsen') : k==='bow'&&n!==1 ? 'Bogenschützen' : UNIT[k] ? UNIT[k].name : (()=>{ const J=JOBS[String(k).replace(/^j-/,'')]; return J ? (n===1?J.name:J.pl) : String(k); })();   // V4.18: auch Berufe (Holzfäller, Steinhauer …)
 const qOrd = (b,k) => (G.qo && G.qo[b.id+':'+k]) || 0;
 function qAfford(k){ const p=G.players[0], c=qCost(k); let n=1e9; for(const r in c) if(c[r]>0) n=Math.min(n, Math.floor((p.res[r]||0)/c[r])); return n===1e9?99:n; }
 function qRoom(k){ if(isSolK(k)) return milRoom(0); const p=G.players[0], qAll=G.builds.filter(o=>o.owner===0&&!o.dead&&o.queue).reduce((a,o)=>a+o.queue.filter(k=>!isBoatK(k)&&!k.startsWith('j-')&&!isSolK(k)).length,0); return Math.max(0,Math.min(p.popCap-p.pop-qAll, worldMax()-worldNow()-qAll)); }
@@ -5592,7 +5594,7 @@ function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,p
   if(b.kind==='barracks') return ['spear','club','bow','healer'].filter(k=>unitOK(0,k)).map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1}),{pop:false, mil:true, farmer:true}));
   if(b.kind==='shrine') return [it('shaman',UNIT.shaman.name,unitPic({owner:0,kind:'shaman',hp:1,maxHp:1}),{pop:false, mil:true, farmer:true})];
   const out=[]; const j=b.kind==='fisher'?null:JOB_OF_B[b.kind]; if(j){ /* V1.05: Fischerhütte – nur noch Flöße */ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
-  if(b.kind==='fisher' && boatDock(b)){ out.push(it('boat','Fischerfloß','<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">🐟</i>',{farmer:true})); out.push(it('tboat',antShip()?'Handelsschiff':'Handelsfloß',antShip()?'<img class="ic" src="ui/an_merchant.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">📦</i>',{farmer:true})); }
+  if(b.kind==='fisher' && boatDock(b)){ out.push(it('boat',antShip()?'Fischerboot':'Fischerfloß',antShip()?'<img class="ic" src="ui/an_fishboat.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">🐟</i>',{farmer:true})); out.push(it('tboat',antShip()?'Handelsschiff':'Handelsfloß',antShip()?'<img class="ic" src="ui/an_merchant.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">📦</i>',{farmer:true})); }
   return out; }
 function qStepper(b,k,pic){ const o=qOrd(b,k), inQ=b.queue.filter(x=>x===k).length, aff=qAfford(k), room=isBoatK(k)?99:qRoom(k), ok=Math.min(aff,room), short=o>ok;
   const why = !short ? '' : (o>aff ? 'Noch nötig: '+Object.entries(qCost(k)).map(([r,a])=>[r,a*o-(G.players[0].res[r]||0)]).filter(([,m])=>m>0).map(([r,m])=>Math.ceil(m)+'\u00a0'+RES_DE[r]).join(' · ') : '')+(o>room && !isBoatK(k) ? (o>aff?' · ':'Noch nötig: ')+'Platz für '+(o-room)+(isSolK(k)?' – weitere Kriegerhütte bauen':' – mehr Hütten bauen') : '');
@@ -6685,9 +6687,10 @@ function boatTarget(bt){ const D=bt.hut.dock; let best=null, bd=1e9;
 function makeBoatMesh(owner){ const g=new T.Group();
   const wood=new T.MeshStandardMaterial({color:0x5a3b22, roughness:.9, side:T.DoubleSide}), dark=new T.MeshStandardMaterial({color:0x2e1d0f, roughness:1});
   // ausgehöhlter Stamm: unten rund, oben offen, Enden spitz zulaufend
-  const raft = MODELS.floss ? modelMesh('floss', 2.9) : null; let deck=.2;
+  const rowb = ((G&&G.era)|0)>=1 && MODELS.a_rowboat;   // V1.8: ab der Antike keine Flöße mehr – Fischerboot (Ruderboot)
+  const raft = rowb ? modelMesh('a_rowboat', 3.3) : MODELS.floss ? modelMesh('floss', 2.9) : null; let deck=.2;
   // echte Maße: Mensch ≈ 1,7 m (1,12 Einheiten) → Floß ≈ 3 m lang, 1,75 m breit, Stämme ≈ 25 cm dick
-  if(raft){ raft.scale.multiply(new T.Vector3(.69,.46,.46)); raft.rotation.y=Math.PI/2; g.add(raft); raft.updateMatrixWorld(true); const rb=new T.Box3().setFromObject(raft); raft.position.y = -rb.min.y - .1; deck = rb.max.y-rb.min.y-.1-.05; }
+  if(raft){ if(!rowb) raft.scale.multiply(new T.Vector3(.69,.46,.46)); raft.rotation.y=Math.PI/2; g.add(raft); raft.updateMatrixWorld(true); const rb=new T.Box3().setFromObject(raft); raft.position.y = -rb.min.y - .1; deck = rb.max.y-rb.min.y-.1-.05; }
   const hull=new T.Mesh(new T.SphereGeometry(1,22,10,0,Math.PI*2,Math.PI/2,Math.PI/2), wood); hull.scale.set(.4,.46,1.6); hull.position.y=.32; hull.castShadow=true; g.add(hull);
   const rim=new T.Mesh(new T.TorusGeometry(1,.06,6,28), wood); rim.rotation.x=Math.PI/2; rim.scale.set(.4,1.6,1); rim.position.y=.32; g.add(rim);
   const inner=new T.Mesh(new T.CircleGeometry(1,22), dark); inner.rotation.x=-Math.PI/2; inner.scale.set(.32,1.45,1); inner.position.y=.2; g.add(inner);
@@ -6709,10 +6712,11 @@ function makeBoatMesh(owner){ const g=new T.Group();
   if(MODELS.cavem || MODELS.cavef){ G.nextSex = G.rand()<.6?'m':'f'; const w=makeWorker(COLORS[owner]); if(w && w.rig){ rig=w; man.visible=false; w.position.set(0,.02,-.25); w.userData.kneel=1; g.add(w);
       poseRig(w,'paddle',0); w.updateMatrixWorld(true); const bb=new T.Box3().setFromObject(w); w.position.y += (raft?deck:.16)-bb.min.y;   // Knie auf den Boden des Bootes
       w.position.y += 0; const hh=bb.max.y-bb.min.y; g.add(pad); pad.position.set(0, (raft?deck:.16)+hh*.5, -.05); for(const c of pad.children.slice()) if(c.material===skin) pad.remove(c); } }
-  g.add(man); g.userData={pad, net, man, rig, raft, catch:catchM}; return g; }
+  if(rowb){ raft.position.y-=.18; deck=Math.max(.12,deck*.45); }
+  g.add(man); g.userData={pad, net, man, rig, raft, catch:catchM, rowb:!!rowb}; return g; }
 // V1.8: ab der Antike ist das Handelsfloß eine Galeere (Handelsschiff) mit Ladung an Deck
 const antShip = () => ((G&&G.era)|0)>=1 && !!MODELS.a_galley;
-const boatName = bt => bt.type==='trade' ? (bt.ship?'Handelsschiff':'Handelsfloß') : 'Fischerfloß';
+const boatName = bt => bt.type==='trade' ? (bt.ship?'Handelsschiff':'Handelsfloß') : (bt.mesh&&bt.mesh.userData&&bt.mesh.userData.rowb?'Fischerboot':'Fischerfloß');
 function makeGalleyMesh(owner){ const g=new T.Group(), m=modelMesh('a_galley', 7.2); m.rotation.y=Math.PI/2; g.add(m); m.updateMatrixWorld(true);
   const bb=new T.Box3().setFromObject(m); m.position.y=-bb.min.y-.45; const deck=bb.max.y-bb.min.y-.45;
   const amp=new T.MeshStandardMaterial({color:0xa8552e, roughness:.85}), box=new T.MeshStandardMaterial({color:0x7a5532, roughness:.9}), sack=new T.MeshStandardMaterial({color:0xcdb88a, roughness:1});
