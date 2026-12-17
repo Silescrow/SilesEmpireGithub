@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzung pt (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['pt']={
+"Schwertkämpfer": "Espadachim",
+"Hoplit": "Hoplita",
+"Hopliten": "Hoplitas",
+"Hafen": "Porto",
 "erst": "primeiro",
 "Bauernhof": "Quinta",
 "Feld": "Campo",

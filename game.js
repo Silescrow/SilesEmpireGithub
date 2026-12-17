@@ -115,7 +115,7 @@ const ERA_OPEN = [true, false, false, false, false, false, false, false, false, 
 const ERA_NAMES = ['Steinzeit','Antike','Mittelalter','Neuzeit','Industriezeit','Erster Weltkrieg','Zweiter Weltkrieg','Kalter Krieg','Moderne','Zukunft'];
 const AGE_COST = e => ({food:800*e, wood:600*e, stone:400*e, gold:200*e});
 const AGE_TIME = 60;
-const ERA_BN = {1:{house:'Wohnhaus', barracks:'Kaserne', shrine:'Tempel', elder:'Bibliothek', torch:'Feuerschale'}}, BN0={};   // V1.3: Gebäude heißen je Epoche anders
+const ERA_BN = {1:{house:'Wohnhaus', barracks:'Kaserne', shrine:'Tempel', elder:'Bibliothek', torch:'Feuerschale', fisher:'Hafen'}}, BN0={};   // V1.3: Gebäude heißen je Epoche anders
 function eraNames(e){ for(const k in BUILD){ if(BN0[k]==null) BN0[k]=BUILD[k].name; let n=BN0[k]; for(const q in ERA_BN) if(+q<=e && ERA_BN[q][k]) n=ERA_BN[q][k]; BUILD[k].name=n; } }
 function setEra(e){ G.era=e; G.age=e+1; G.epoch=e; eraNames(e); if(e>=1) antSwap();
   for(let i=1;i<=10;i++){ $('#game').classList.remove('ep'+i); document.documentElement.classList.remove('ep'+i); } $('#game').classList.add('ep'+(e+1),'epx'); document.documentElement.classList.add('ep'+Math.min(10,e+1));
@@ -751,7 +751,7 @@ function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
     mason:()=>`<button class="ab" data-a="b-mason"><span class="ai"><img class="ic" src="ui/bm_mason.png" alt=""></span>Steinmetz<span class="fx">${SPECIAL_INFO.mason.short}</span><span class="ac">${costText(bcost(0,'mason'))}</span></button>`,
     quarry:()=>`<button class="ab" data-a="b-quarry"><span class="ai"><img class="ic" src="ui/bm_quarry.png" alt=""></span>Steinbruch<span class="fx">auf Steinfelsen · ${mineAmt('quarry')} Stein</span><span class="ac">${costText(bcost(0,'quarry'))}</span></button>`,
     hunter:()=>`<button class="ab" data-a="b-hunter"><span class="ai"><img class="ic" src="ui/bm_hunter.png" alt=""></span>Jägerhütte<span class="fx">${SPECIAL_INFO.hunter.short}</span><span class="ac">${costText(bcost(0,'hunter'))}</span></button>`,
-    fisher:()=>`<button class="ab" data-a="b-fisher"><span class="ai"><img class="ic" src="ui/bm_fisher.png" alt=""></span>Fischerhütte<span class="fx">${SPECIAL_INFO.fisher.short}</span><span class="ac">${costText(bcost(0,'fisher'))}</span></button>`,
+    fisher:()=>`<button class="ab" data-a="b-fisher"><span class="ai"><img class="ic" src="ui/bm_fisher.png" alt=""></span>${BUILD.fisher.name}<span class="fx">${SPECIAL_INFO.fisher.short}</span><span class="ac">${costText(bcost(0,'fisher'))}</span></button>`,
     forester:()=>`<button class="ab" data-a="b-forester"><span class="ai"><img class="ic" src="ui/bm_forester.png" alt=""></span>Försterhaus<span class="fx">${SPECIAL_INFO.forester.short}</span><span class="ac">${costText(bcost(0,'forester'))}</span></button>`,
     goldhut:()=>`<button class="ab" data-a="b-goldhut"><span class="ai"><img class="ic" src="ui/bm_goldhut.png" alt=""></span>Goldsucher<span class="fx">${SPECIAL_INFO.goldhut.short}</span><span class="ac">${costText(bcost(0,'goldhut'))}</span></button>`,
     goldmine:()=>`<button class="ab" data-a="b-goldmine"><span class="ai"><img class="ic" src="ui/bm_goldmine.png" alt=""></span>Goldmine<span class="fx">auf Golderz · ${mineAmt('goldmine')} Gold</span><span class="ac">${costText(bcost(0,'goldmine'))}</span></button>`,
@@ -1021,7 +1021,7 @@ const UNIT = {
   spear: {name:'Speerträger', hp:85, atk:7, range:1.7, cd:1.0, speed:3.2, bld:.4, cost:{food:45,wood:30,gold:15}, time:10, weapon:'w_spear', wlen:1.35},
   bow:   {name:'Bogenschütze', hp:55, atk:6, range:25, cd:1.7, speed:3.0, bld:.25, cost:{food:40,wood:45,gold:20}, time:10, weapon:'w_bow', wlen:1.0, ranged:true},
 };
-UNIT_DE.club='Axtkrieger'; UNIT_DE.spear='Speerträger'; UNIT_DE.bow='Bogenschützen';
+
 // V1.01: Anführer und Heiler – Name wechselt mit der Epoche
 const LEADER_N=['Kriegshäuptling','Feldherr','Heerführer','Feldmarschall','General','General','General','General','Kommandeur','Kommandant'];
 const HEAL_N=['Kräuterheiler','Arzt','Wundarzt','Feldscher','Sanitäter','Sanitäter','Sanitäter','Sanitäter','Notfallsanitäter','Medibot'];
@@ -1037,6 +1037,8 @@ UNIT.chief = {hp:240, atk:12, range:1.2, cd:1.1, speed:3.0, bld:.6, cost:{food:1
 UNIT.shaman= {hp:60, atk:0, range:.9, cd:2, speed:3.0, bld:0, cost:{food:90,wood:30,gold:30}, time:18, weapon:'staff', wlen:1.1, faith:true};   // Glaubensfigur: kämpft nicht, heilt nicht – Bekehren und Segen
 UNIT.healer= {hp:60, atk:0, range:.9, cd:2, speed:3.0, bld:0, cost:{food:70,wood:20,gold:20}, time:16, healer:true};   // Heiler aus der Kriegerhütte: heilt nur
 Object.defineProperty(UNIT.chief,'name',{get:()=>LEADER_N[(G&&G.era)|0]}); Object.defineProperty(UNIT.shaman,'name',{get:()=>faithName(0)}); Object.defineProperty(UNIT.healer,'name',{get:()=>HEAL_N[(G&&G.era)|0]});
+{ const EN={club:['Axtkrieger','Schwertkämpfer'], spear:['Speerträger','Hoplit'], bow:['Bogenschütze','Bogenschütze']}, ED={club:['Axtkrieger','Schwertkämpfer'], spear:['Speerträger','Hopliten'], bow:['Bogenschützen','Bogenschützen']};   // V1.3: Krieger heißen in der Antike anders
+  for(const k in EN){ Object.defineProperty(UNIT[k],'name',{get:()=>EN[k][Math.min(1,(G&&G.era)|0)], configurable:true}); Object.defineProperty(UNIT_DE,k,{get:()=>ED[k][Math.min(1,(G&&G.era)|0)], configurable:true, enumerable:true}); } }
 UNIT_DE.chief='Anführer'; UNIT_DE.shaman='Glaubensfiguren'; UNIT_DE.healer='Heiler';
 const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox' && u.kind!=='shaman' && u.kind!=='healer';
 UNIT.ox = {name:'Ochse', hp:140, atk:0, range:.9, cd:2, speed:2.3, bld:0, cost:{food:80}, time:10}; UNIT_DE.ox='Ochsen';
@@ -4416,7 +4418,7 @@ function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((win
   antReady=Promise.all(Object.entries(ANT_FILES).map(([k,f])=>fetch('models/antike/'+(low?'niedrig/':'')+f+'.glb').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(parseGLB).then(m=>{ MODELS[k]=m; }).catch(()=>{})));
   return antReady; }
 const ANT_KIND = { tc:[['a_tc'],6.4], house:[['a_house','a_house2'],3.7], barracks:[['a_barr'],4.6], tower:[['a_tower'],3.0], elder:[['a_library'],5.4], shrine:[['a_temple'],4.2],
-  lumber:[['a_lumber'],4.0], mason:[['a_mason'],4.2], goldmine:[['a_goldmine'],4.4], hunter:[['a_hunter'],4.0], fisher:[['a_fisher'],4.2], market:[['a_market'],4.4],
+  lumber:[['a_lumber'],4.0], mason:[['a_mason'],4.2], goldmine:[['a_goldmine'],4.4], hunter:[['a_hunter'],4.0], fisher:[['a_harbor'],4.8], market:[['a_market'],4.4],
   forester:[['a_forester'],4.2], goldhut:[['a_goldhut'],3.6], store:[['a_store'],4.3], pen:[['a_pen'],5.2], quarry:[['a_quarry'],4.6],
   farm:[['a_farm'],5.6], townhall:[['a_townhall'],7.4], arena:[['a_arena'],10.5], ironmine:[['a_goldmine'],4.4] };   // V1.3
 function makeAnt(kind, color, owner, seed){

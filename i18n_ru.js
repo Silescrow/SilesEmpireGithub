@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzung ru (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['ru']={
+"Schwertkämpfer": "Мечник",
+"Hoplit": "Гоплит",
+"Hopliten": "Гоплиты",
+"Hafen": "Гавань",
 "erst": "сначала",
 "Bauernhof": "Ферма",
 "Feld": "Поле",

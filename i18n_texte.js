@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzungen (Deutsch → [Englisch, Türkisch]). Neue Texte hier ergänzen – der Test meldet fehlende. */
 window.EE_TEXTE = {
+"Schwertkämpfer": ["Swordsman", "Kılıççı"],
+"Hoplit": ["Hoplite", "Hoplit"],
+"Hopliten": ["Hoplites", "Hoplitler"],
+"Hafen": ["Harbor", "Liman"],
 "erst": ["first", "önce"],
 "Bauernhof": ["Farm", "Çiftlik"],
 "Feld": ["Field", "Tarla"],

@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzung zh (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['zh']={
+"Schwertkämpfer": "剑士",
+"Hoplit": "重装步兵",
+"Hopliten": "重装步兵",
+"Hafen": "港口",
 "erst": "先建",
 "Bauernhof": "农场",
 "Feld": "田地",

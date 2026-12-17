@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzung ja (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['ja']={
+"Schwertkämpfer": "剣士",
+"Hoplit": "重装歩兵",
+"Hopliten": "重装歩兵",
+"Hafen": "港",
 "erst": "先に",
 "Bauernhof": "農場",
 "Feld": "畑",
