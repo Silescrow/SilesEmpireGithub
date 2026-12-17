@@ -41,6 +41,7 @@
     $('#menu').appendChild(d);
     const btn=document.createElement('button'); btn.className='btn sc-online'; btn.id='bOnline'; btn.textContent='Online spielen';
     btn.onclick=()=>{ EE.click();
+      if(window.SE_DESKTOP && window.SE_DESKTOP.modded){ EE.toast('Veränderte Spieldateien – Online-Spiel ist gesperrt'); return; }   // V1.1: keine Mods
       if(!window.SC || !SC.netz){ EE.toast('📴 Kein Internet – online spielen geht gerade nicht'); return; }
       if(!SC.konto()){ SC.oeffnen('start'); return; }
       if(SC.gesperrt){ SC.oeffnen('gesperrt'); return; }
