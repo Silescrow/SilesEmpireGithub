@@ -4415,7 +4415,8 @@ let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
   const low=((window.EE&&EE.S&&EE.S.gfx)|0)===0;   // Grafik „Niedrig“: schlanke Fassung, sonst volle Qualität wie die Steinzeit
-  antReady=Promise.all(Object.entries(ANT_FILES).map(([k,f])=>fetch('models/antike/'+(low?'niedrig/':'')+f+'.glb').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(parseGLB).then(m=>{ MODELS[k]=m; }).catch(()=>{})));
+  const antGet=u=>fetch(u).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); });   // V1.7: PC-Fassung (.exe) lädt auch die Antike als Original-Modelle aus models_hd/antike/, sonst die normalen
+  antReady=Promise.all(Object.entries(ANT_FILES).map(([k,f])=>(SE_HD && !low ? antGet('models_hd/antike/'+f+'.glb').catch(()=>antGet('models/antike/'+f+'.glb')) : antGet('models/antike/'+(low?'niedrig/':'')+f+'.glb')).then(parseGLB).then(m=>{ MODELS[k]=m; }).catch(()=>{})));
   return antReady; }
 const ANT_KIND = { tc:[['a_tc'],6.4], house:[['a_house','a_house2'],3.7], barracks:[['a_barr'],4.6], tower:[['a_tower'],3.0], elder:[['a_library'],5.4], shrine:[['a_temple'],4.2],
   lumber:[['a_lumber'],4.0], mason:[['a_mason'],4.2], goldmine:[['a_goldmine'],4.4], hunter:[['a_hunter'],4.0], fisher:[['a_harbor'],4.8], market:[['a_market'],4.4],
