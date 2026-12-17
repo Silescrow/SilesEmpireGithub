@@ -1,5 +1,6 @@
 /* Siles Empire · Übersetzung ja (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['ja']={
+"Veränderte Spieldateien – Online-Spiel ist gesperrt": "ゲームファイルが変更されています – オンラインプレイはロックされています",
 "Handelsschiff": "交易船",
 "Handelsschiffe": "交易船",
 "Schwertkämpfer": "剣士",

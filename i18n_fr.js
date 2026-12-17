@@ -1,5 +1,6 @@
 /* Siles Empire · Übersetzung fr (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['fr']={
+"Veränderte Spieldateien – Online-Spiel ist gesperrt": "Fichiers du jeu modifiés – le jeu en ligne est verrouillé",
 "Handelsschiff": "Navire marchand",
 "Handelsschiffe": "Navires marchands",
 "Schwertkämpfer": "Épéiste",

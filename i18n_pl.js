@@ -1,5 +1,6 @@
 /* Siles Empire · Übersetzung pl (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['pl']={
+"Veränderte Spieldateien – Online-Spiel ist gesperrt": "Zmienione pliki gry – gra online jest zablokowana",
 "Handelsschiff": "Statek handlowy",
 "Handelsschiffe": "Statki handlowe",
 "Schwertkämpfer": "Miecznik",

@@ -12,7 +12,8 @@
   const name = () => { const k=window.SC&&SC.konto&&SC.konto(); return k ? k.name : ''; };
   const rnd = n => Math.random().toString(36).slice(2, 2+n);
   const civByName = n => EE.civBy(n);
-  function loadPeer(){ return window.Peer ? Promise.resolve() : new Promise((ok,err)=>{ const s=document.createElement('script'); s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s.onload=ok; s.onerror=()=>err(new Error('PeerJS konnte nicht geladen werden – Internet prüfen')); document.head.appendChild(s); }); }
+  // V1.1: PC-Fassung mit veränderten Spieldateien darf nicht online spielen (keine Mods)
+  function loadPeer(){ if(window.SE_DESKTOP && window.SE_DESKTOP.modded) return Promise.reject(new Error('Veränderte Spieldateien – Online-Spiel ist gesperrt')); return window.Peer ? Promise.resolve() : new Promise((ok,err)=>{ const s=document.createElement('script'); s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'; s.onload=ok; s.onerror=()=>err(new Error('PeerJS konnte nicht geladen werden – Internet prüfen')); document.head.appendChild(s); }); }
 
   // ---------- Oberfläche ----------
   function ui(){

@@ -20,11 +20,10 @@ Siles Empire\
 │   ├── Antiquity.pak     Modelle Antike (später je Epoche eine .pak)
 │   ├── HD_StoneAge.pak   Original-3D-Modelle Steinzeit 1:1
 │   └── HD_Antiquity.pak  Original-3D-Modelle Antike 1:1
-├── Mods\                 eigene Dateien – haben Vorrang vor den .pak (z. B. Mods\models\wolf.glb)
 ├── Saves\
 ├── Screenshots\
 ├── resources\app.asar    Startprogramm (verpackt)
 └── unins000.exe          Deinstallieren
 ```
-**Echtheits-Prüfung:** Ist Core.pak verändert oder liegt etwas in Mods\, läuft der Einzelspieler weiter – Online bleibt gesperrt.
+**Echtheits-Prüfung:** Mods gibt es nicht (V1.1). Ist Core.pak verändert, läuft der Einzelspieler weiter – Online ist gesperrt.
 **Bauen:** `scripts_pak.js` packt beim GitHub-Bau alles in die .pak-Dateien.

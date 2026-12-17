@@ -78,7 +78,6 @@ Source: "install.bmp"; Flags: dontcopy
 Source: "finish.bmp"; Flags: dontcopy
 
 [Dirs]
-Name: "{app}\Mods"; Permissions: users-modify
 Name: "{app}\Saves"; Permissions: users-modify
 Name: "{app}\Screenshots"; Permissions: users-modify
 

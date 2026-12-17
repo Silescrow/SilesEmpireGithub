@@ -1,5 +1,6 @@
 /* Siles Empire · Übersetzung ru (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['ru']={
+"Veränderte Spieldateien – Online-Spiel ist gesperrt": "Файлы игры изменены – онлайн-игра заблокирована",
 "Handelsschiff": "Торговое судно",
 "Handelsschiffe": "Торговые суда",
 "Schwertkämpfer": "Мечник",

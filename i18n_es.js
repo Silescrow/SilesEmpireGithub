@@ -1,5 +1,6 @@
 /* Siles Empire · Übersetzung es (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['es']={
+"Veränderte Spieldateien – Online-Spiel ist gesperrt": "Archivos del juego modificados – el juego en línea está bloqueado",
 "Handelsschiff": "Barco mercante",
 "Handelsschiffe": "Barcos mercantes",
 "Schwertkämpfer": "Espadachín",
