@@ -1,5 +1,7 @@
 /* Siles Empire · Übersetzung es (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['es']={
+"🎮 Controller verbunden": "🎮 Mando conectado",
+"Alle Krieger sind beschäftigt": "Todos los guerreros están ocupados",
 "Veränderte Spieldateien – Online-Spiel ist gesperrt": "Archivos del juego modificados – el juego en línea está bloqueado",
 "Handelsschiff": "Barco mercante",
 "Handelsschiffe": "Barcos mercantes",

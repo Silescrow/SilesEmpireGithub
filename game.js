@@ -7795,7 +7795,7 @@ function initInput(){
          Rechts = Befehl (laufen, angreifen, sammeln, bauen …), rechts ziehen = Karte verschieben,
          Mausrad = zoomen, Mausrad gedrückt = drehen, Bildschirmrand = Karte verschieben
    Tastatur: WASD/Pfeile Kamera, Q/E drehen, +/- zoomen, Strg+1–9 Gruppe speichern, 1–9 Gruppe wählen (2× = hinspringen),
-         H Hauptgebäude, . untätiger Bürger, Leertaste zur Auswahl, M Weltkarte, Entf Auswahl aufheben, Esc abbrechen/Menü,
+         H Hauptgebäude, . untätiger Bürger, , untätige Krieger, B Baumenü, T Forschung, P Pause (V1.2), Leertaste zur Auswahl, M Weltkarte, Entf Auswahl aufheben, Esc abbrechen/Menü,
          Baumenü (Bürger gewählt): E Hütte, L Lager, K Kriegerhütte, T Wachturm, Z Stadtzentrum, P Mauer, R Weg
    ============================================================ */
 const PC = {keys:new Set(), mx:-1, my:-1, inside:false, groups:{}, lastGrp:{n:0,t:0}, lastClick:{t:0,u:null}};
@@ -7849,6 +7849,10 @@ function pcKey(e){
     case '.': selectIdle(); break;
     case ' ': e.preventDefault(); { const u=G.sel[0]||G.selB; if(u){ G.camS.x=u.x; G.camS.z=u.z; } } break;
     case 'm': openBigMap(); break;
+    case ',': selectIdleMil(); break;   // V1.2: untätige Krieger
+    case 'b': pcBuild(); break;   // V1.2: Baumenü
+    case 't': { const b=$('#bTech'); if(b) b.click(); } break;   // V1.2: Forschung
+    case 'p': case 'pause': pcPause(); break;   // V1.2: Pause
     case 'delete': select([],null); break;
     case 'escape': { if(G.follow){ stopFollow(); break; } const bm=$('#bigmap'); if(bm && !bm.classList.contains('hidden')){ bm.classList.add('hidden'); break; } if(G.place){ cancelPlace(); break; } if(G.sel.length||G.selB){ select([],null); break; } toMenu(); } break;
     case '+': case '=': G.camS.dist*=.85; break;
@@ -7879,6 +7883,63 @@ function initPC(c){
     c.style.cursor = atk ? SWORD_CUR : ''; });
   c.addEventListener('mouseleave', ()=>{ PC.inside=false; });
 }
+/* V1.2: Xbox-Controller (360, One, Series, ROG Ally) – Spielfeld wie mit der Maus:
+   Linker Stick = Zeiger, A = auswählen/antippen, B = Befehl (wie Rechtsklick) bzw. zurück, X = Baumenü, Y = Forschung,
+   Rechter Stick = Kamera, LT/RT = zoomen, LB/RB = drehen, Steuerkreuz: ↑ Stadtzentrum, ↓ untätiger Bürger, ← untätige Krieger, → zur Auswahl,
+   Start = Pause, Ansicht/Back = Weltkarte. Taste A gedrückt halten und Stick bewegen = Rahmen ziehen. */
+const PAD={on:false, x:-1, y:-1, prev:[], cur:null, aDown:null, box:false};
+function padEl(){ if(PAD.cur) return PAD.cur; const d=document.createElement('div'); d.id='padCur';
+  d.style.cssText='position:fixed;left:0;top:0;width:30px;height:30px;margin:-3px 0 0 -3px;z-index:99999;pointer-events:none;display:none;filter:drop-shadow(0 2px 3px #000a)';
+  d.innerHTML='<svg viewBox="0 0 30 30" width="30" height="30"><path d="M3 3L3 25L9 19L13 28L17 26L13 17L22 17Z" fill="#f5d27a" stroke="#2b1a06" stroke-width="2" stroke-linejoin="round"/></svg>';
+  document.body.appendChild(d); PAD.cur=d; addEventListener('mousemove',()=>{ if(PAD.on){ PAD.on=false; d.style.display='none'; } }); return d; }
+function padTap(add){ const el=document.elementFromPoint(PAD.x,PAD.y), cv=$('#gc');
+  if(el && el!==cv && !el.closest('#gc')){ const b=el.closest('button,[data-a],[data-open],.btn,a,label,input,select')||el; b.click(); return; }
+  if(G && !G.inMenu) pcSelectAt(PAD.x,PAD.y,add); }
+function padBack(){   // B = zurück: offenes Fenster schließen, sonst Bauen abbrechen bzw. Auswahl aufheben – nie ins Hauptmenü
+  const x=[...document.querySelectorAll('[data-close], .dx, .x, .zu, .on-x, .sc-zu, #pX, #rsX, [aria-label="Schließen"]')].filter(e=>{ const r=e.getBoundingClientRect(); if(!r.width) return false; const t=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); return t && (t===e || e.contains(t)); }).pop(); if(x){ x.click(); return; }
+  if(!G || G.inMenu) return; const bm=$('#bigmap'); if(bm && !bm.classList.contains('hidden')){ bm.classList.add('hidden'); return; }
+  if(G.place){ cancelPlace(); return; } if(G.buildMenu){ G.buildMenu=false; drawPanel(); return; } if(G.sel.length||G.selB) select([],null); }
+function padKey(k){ pcKey({key:k, target:document.body, ctrlKey:false, metaKey:false, preventDefault(){}}); }
+function padUpdate(dt){
+  const ps=navigator.getGamepads?navigator.getGamepads():[]; let p=null; for(const g of ps) if(g && g.connected && g.buttons.length>=12){ p=g; break; }
+  if(!p){ PAD.prev=[]; return; }
+  const dz=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82, B=p.buttons.map(b=>b.pressed), A=p.axes;
+  const lx=dz(A[0]||0), ly=dz(A[1]||0), rx=dz(A[2]||0), ry=dz(A[3]||0), lt=p.buttons[6]?p.buttons[6].value:0, rt=p.buttons[7]?p.buttons[7].value:0;
+  const any=lx||ly||rx||ry||lt>.1||rt>.1||B.some(Boolean);
+  if(any && !PAD.on){ PAD.on=true; if(PAD.x<0){ PAD.x=innerWidth/2; PAD.y=innerHeight/2; } if(!PAD.hello){ PAD.hello=1; EE.toast('🎮 Controller verbunden'); } }
+  const el=padEl(); if(!PAD.on){ el.style.display='none'; PAD.prev=B; return; }
+  const sp=(innerWidth+innerHeight)*.55*dt*(B[10]?2:1);   // Stick drücken = schneller
+  PAD.x=Math.max(0,Math.min(innerWidth-2,PAD.x+lx*Math.abs(lx)*sp*1.4)); PAD.y=Math.max(0,Math.min(innerHeight-2,PAD.y+ly*Math.abs(ly)*sp*1.4));
+  el.style.display='block'; el.style.transform=`translate(${PAD.x}px,${PAD.y}px)`;
+  const press=i=>B[i] && !PAD.prev[i];
+  const game=G && !G.inMenu && !G.paused;
+  if(game && !G.follow){
+    if(rx||ry){ const s=G.camS.dist*1.3*dt, c=Math.cos(G.camS.yaw), si=Math.sin(G.camS.yaw); G.camS.x+=(rx*c+ry*si)*s; G.camS.z+=(-rx*si+ry*c)*s; }
+    if(lt>.1) G.camS.dist*=1+lt*1.6*dt; if(rt>.1) G.camS.dist*=1-rt*1.2*dt;
+    if(B[4]) G.camS.yaw+=1.4*dt; if(B[5]) G.camS.yaw-=1.4*dt;
+    G.place && !G.place.line && (()=>{ const g=groundAt(PAD.x,PAD.y); if(g){ G.place.x=g.x; G.place.z=g.z; } })();
+    // A halten + Zeiger bewegen = Rahmen um mehrere Einheiten
+    if(press(0)) PAD.aDown={x:PAD.x,y:PAD.y};
+    if(B[0] && PAD.aDown && Math.hypot(PAD.x-PAD.aDown.x,PAD.y-PAD.aDown.y)>18 && !G.place){ PAD.box=true; showBox(PAD.aDown.x,PAD.aDown.y,PAD.x,PAD.y); }
+    if(!B[0] && PAD.prev[0] && PAD.aDown){ if(PAD.box){ hideBox(); boxSelect(PAD.aDown.x,PAD.aDown.y,PAD.x,PAD.y); } else padTap(false); PAD.aDown=null; PAD.box=false; }
+    if(press(1)){ const el2=document.elementFromPoint(PAD.x,PAD.y); if(G.place || G.buildMenu || G.rsOpen || G.sel.length===0 || (el2 && el2!==$('#gc'))) padBack(); else pcCommandAt(PAD.x,PAD.y); }
+  } else {
+    if(press(0)) padTap(false);
+    if(press(1)) padBack();
+  }
+  if(game){ if(press(2)) padKey('b'); if(press(3)) padKey('t'); if(press(12)) padKey('h'); if(press(13)) padKey('.'); if(press(14)) padKey(','); if(press(15)) padKey(' '); if(press(8)) padKey('m'); }
+  if(press(9) && G && !G.inMenu) padKey('p');
+  PAD.prev=B;
+}
+function selectIdleMil(){
+  const idle=G.units.filter(u=>u.owner===0 && !u.dead && !u.inside && u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox' && u.kind!=='woman' && (u.state==='idle'||(!u.path && !u.target)));
+  if(!idle.length){ EE.toast('Alle Krieger sind beschäftigt'); return; }
+  G.idleM=((G.idleM||0)+1)%idle.length; const u=idle[G.idleM]; select([u],null); centerCamOn(u.x,u.z-4);
+}
+function pcBuild(){ if(!G.sel.some(u=>u.owner===0 && u.kind==='worker')){ const w=G.units.find(u=>u.owner===0 && u.kind==='worker' && u.state==='idle' && !u.inside)||G.units.find(u=>u.owner===0 && u.kind==='worker' && !u.inside); if(!w) return; select([w],null); }
+  G.buildMenu=!G.buildMenu; drawPanel(); }
+function pcPause(){ const pz=$('#pause'); if(pz && !pz.classList.contains('hidden')){ $('#pWeiter').click(); return; } const b=$('#bPause'); if(b) b.click(); }
+{ let pt=0; const padLoop=t=>{ const dt=Math.min(.05,pt?(t-pt)/1000:.016); pt=t; try{ padUpdate(dt); }catch(e){} requestAnimationFrame(padLoop); }; requestAnimationFrame(padLoop); }
 function pDown(e){
   e.preventDefault(); $('#gc').setPointerCapture(e.pointerId);
   if(G && G.follow){ // Third Person: Wischen = umschauen, zwei Finger = Abstand, PC: Klick = Maus fangen / Aktion

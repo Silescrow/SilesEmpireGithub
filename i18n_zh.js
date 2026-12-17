@@ -1,5 +1,7 @@
 /* Siles Empire · Übersetzung zh (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['zh']={
+"🎮 Controller verbunden": "🎮 手柄已连接",
+"Alle Krieger sind beschäftigt": "所有战士都在忙",
 "Veränderte Spieldateien – Online-Spiel ist gesperrt": "游戏文件已被修改 – 在线游戏已锁定",
 "Handelsschiff": "商船",
 "Handelsschiffe": "商船",
