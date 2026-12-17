@@ -1076,10 +1076,12 @@ function setBowSlot(g, inHand){
 }
 function makeMounted(kind, color){   // V1.5: Reiter = ein Modell (Reiter + Pferd), Teamfarbe als Satteldecke, Bogenreiter mit Bogen
   const m=MODELS[kind==='hspear'?'antrs':'antrb']; if(!m) return null;
-  const g=new T.Group(), body=new T.Mesh(m.geo, m.mat); if(!m.geo.boundingBox) m.geo.computeBoundingBox();
-  const bb=m.geo.boundingBox, s=1.95*HUMAN/(bb.max.y-bb.min.y); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; g.add(body);
+  const key=kind==='hspear'?'antrs':'antrb'; if(!m.geo.boundingBox) m.geo.computeBoundingBox();
+  const g=new T.Group(), bb=m.geo.boundingBox, s=1.95*HUMAN/(bb.max.y-bb.min.y);
+  // V1.6: Pferd mit Skelett (wie die Tiere: buildQuadRig) – die Beine laufen im Galopp mit
+  let body=makeAnimal(key, 1.95*HUMAN); if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } g.add(body);
   const L=(bb.max.z-bb.min.z)*s, H=(bb.max.y-bb.min.y)*s, W=(bb.max.x-bb.min.x)*s, cm=mat(color);
-  for(const sx of [-1,1]){ const d=new T.Mesh(GEO.box, cm); d.scale.set(.02, H*.13, L*.2); d.position.set(sx*W*.3, H*.44, -L*.05); g.add(d); }   // Satteldecke links/rechts
+  for(const sx of [-1,1]){ const d=new T.Mesh(GEO.box, cm); d.scale.set(.02, H*.1, L*.17); d.position.set(sx*W*.2, H*.45, -L*.05); g.add(d); }   // Satteldecke links/rechts
   if(kind==='hbow' && MODELS.w_bow){ const w=new T.Mesh(MODELS.w_bow.geo, MODELS.w_bow.mat); if(!MODELS.w_bow.geo.boundingBox) MODELS.w_bow.geo.computeBoundingBox(); const wb=MODELS.w_bow.geo.boundingBox, k=.95/(wb.max.y-wb.min.y);
     w.scale.setScalar(k); w.rotation.set(0,0,.35); w.position.set(W*.3, H*.66, L*.04); g.add(w); }
   g.body=body; g.mounted=true; g.load=new T.Object3D(); g.load.visible=false; g.userData.key=kind; return g;
@@ -6001,7 +6003,8 @@ function updateWorker(u,dt){
   u.phase += dt*(u.moving?8.5*Math.min(1.2,(u.speed||2.2)/(3.1*WALK_K)):u.working?6:2);
   if(m.isRigged && u.kind==='worker') fishSpear(m, u.working && u.state==='gather' && u.target && u.target.fish);
   if(m.isRigged){ const shoot = u.working && UNIT[u.kind] && UNIT[u.kind].ranged; if(m.bowK) setBowSlot(m, shoot); if(!G.farView && m.visible) poseRig(m, u.moving?'walk':shoot?'shoot':u.working?'work':'idle', shoot ? 1-clamp(u.cd/UNIT[u.kind].cd,0,1) : u.phase); if(u.stoop && m.rig && m.rig.spine){ m.rig.spine.rotation.x+=u.stoop; m.rig.neck && (m.rig.neck.rotation.x-=u.stoop*.5); } }
-  else if(m.mounted){ const b=u.moving?Math.abs(Math.sin(u.phase*.7)):0; m.body.position.y=m.body.position.y*.0+(m.body.userData.y0??(m.body.userData.y0=m.body.position.y))+b*.07; m.body.rotation.x=u.moving?Math.sin(u.phase*.7)*.035:0; }   // V1.5: Reiter wippen im Galopp
+  else if(m.mounted){ const b=u.moving?Math.abs(Math.sin(u.phase*.7)):0; m.body.position.y=(m.body.userData.y0??(m.body.userData.y0=m.body.position.y))+b*.07; m.body.rotation.x=u.moving?Math.sin(u.phase*.7)*.035:0;   // V1.5: Reiter wippen im Galopp
+    if(m.body.quad && !G.farView && m.visible) poseAnimal(m.body, u.moving?'move':'idle', u.phase); }   // V1.6: Pferdebeine bewegen sich
   else {
   const sw = u.moving ? Math.sin(u.phase)*.7 : 0;
   m.legs[0].rotation.x = sw; m.legs[1].rotation.x = -sw;

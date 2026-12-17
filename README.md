@@ -5,7 +5,7 @@
 
 > **Für Claude (beide Accounts):** Regeln, Entwicklungsstand und „Zuletzt gemacht“ stehen in [WICHTIG.md](WICHTIG.md) – vor jeder Arbeit lesen, danach ergänzen.
 
-Hier liegt nur die spielbare Version von Siles Empire (früher Earth Empire) (aktuell V1.5).
+Hier liegt nur die spielbare Version von Siles Empire (früher Earth Empire) (aktuell V1.6).
 
 **Online spielen:** https://silescrow.github.io/SilesEmpireGithub/
 
