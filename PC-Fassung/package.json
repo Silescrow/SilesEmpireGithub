@@ -1,0 +1,40 @@
+{
+  "name": "siles-empire",
+  "productName": "Siles Empire",
+  "version": "1.0.0",
+  "description": "Siles Empire – Strategiespiel von Silescrow (PC-Fassung)",
+  "author": "Silescrow",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "de.silescrow.silesempire",
+    "productName": "Siles Empire",
+    "files": [
+      "main.js",
+      "preload.js",
+      "manifest.json",
+      "package.json",
+      "installer/icon.ico"
+    ],
+    "compression": "normal",
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "installer/icon.ico"
+    },
+    "asar": true
+  }
+}

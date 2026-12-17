@@ -1,0 +1,104 @@
+fels|01. Steinzeit/Natur/Original/fels original|1
+haus_bambus|01. Steinzeit/Gebäude/Original/bambushuette original|1
+haus_stroh|01. Steinzeit/Gebäude/Original/strohhuette original|3
+haus_tropen|01. Steinzeit/Gebäude/Original/tropenhuette original|3
+knochenhuette|01. Steinzeit/Gebäude/Original/knochenhuette original|2
+viehgehege|01. Steinzeit/Gebäude/Original/viehgehege original|2
+zahnhaus|01. Steinzeit/Gebäude/Original/zahnhaus original|2
+palisade|01. Steinzeit/Zäune/Original/palisade original|1
+weidezaun|01. Steinzeit/Zäune/Original/weidezaun original|1
+loewe|01. Steinzeit/Tiere/Original/loewe original|2
+hund_braunweiss|01. Steinzeit/Tiere/Original/hund braunweiss original|2
+steinthron|01. Steinzeit/Deko/Original/steinthron original|2
+fackel_steinzeit|01. Steinzeit/Deko/Original/fackel gebunden original|1
+krieger|01. Steinzeit/Figuren/Original/krieger original|2
+tor_steinzeit|01. Steinzeit/Tore/Original/seiltor holz original|1
+steinbruch|01. Steinzeit/Abbau/Original/steinbruch original|3
+antike/aegypterin|02. Antike/Figuren/Original/aegypterin original|1
+antike/baeuerin|02. Antike/Figuren/Original/baeuerin original|1
+antike/bauer|02. Antike/Figuren/Original/bauer original|1
+antike/griechin|02. Antike/Figuren/Original/griechin original|1
+antike/roemerin|02. Antike/Figuren/Original/roemerin original|1
+antike/junge|02. Antike/Figuren/Original/junge original|1
+antike/maedchen|02. Antike/Figuren/Original/maedchen original|1
+antike/feldherr|02. Antike/Figuren/Original/feldherr original|1
+antike/wanderer|02. Antike/Figuren/Original/wuestenwanderer original|1
+antike/arena|02. Antike/Gebäude/Original/arena original|1
+antike/bibliothek|02. Antike/Gebäude/Original/bibliothek original|1
+antike/hafen|02. Antike/Gebäude/Original/hafen original|1
+antike/scheune|02. Antike/Gebäude/Original/scheune original|1
+antike/stall|02. Antike/Gebäude/Original/stall original|2
+antike/rathaus|02. Antike/Gebäude/Original/rathaus forum original|1
+antike/stadtzentrum|02. Antike/Gebäude/Original/stadtzentrum bastion original|2
+antike/kaserne|02. Antike/Gebäude/Original/kaserne roemisch original|2
+antike/tempel|02. Antike/Gebäude/Original/tempel griechisch original|2
+antike/steinmetz|02. Antike/Gebäude/Original/steinmetz steinwand original|2
+antike/wohnhaus|02. Antike/Gebäude/Original/wohnhaus lehm original|1
+antike/wohnhaus2|02. Antike/Gebäude/Original/wohnhaus lehm2 original|1
+antike/foerster|02. Antike/Gebäude/Original/foersterhaus bambus original|3
+antike/fischer|02. Antike/Gebäude/Original/fischerhuette stelzen original|3
+antike/steinbruch|02. Antike/Abbau/Original/steinbruch antike original|1
+antike/feuerschale|02. Antike/Deko/Original/feuerschale bronze original|1
+antike/wachturm|02. Antike/Gebäude/Original/wachturm roemisch original|1
+fischerhuette|03. Mittelalter/Gebäude/Original/fischerhuette original|1
+foerster|03. Mittelalter/Gebäude/Original/foerster original|4
+steinmetz|03. Mittelalter/Gebäude/Original/steinmetz original|2
+speer|01. Steinzeit/Waffen/Original/speer primitiv original|1
+antilope|01. Steinzeit/Tiere/Original/antilope original|1
+aussenposten|01. Steinzeit/Gebäude/Original/aussenposten original|1
+bank|01. Steinzeit/Deko/Original/bank original|1
+banner|01. Steinzeit/Deko/Original/banner original|1
+barrikade|01. Steinzeit/Zäune/Original/barrikade original|1
+blumen|01. Steinzeit/Natur/Original/blumen original|1
+buesche|01. Steinzeit/Natur/Original/buesche original|1
+bullenhai|01. Steinzeit/Wasser/Original/bullenhai original|1
+delfin|01. Steinzeit/Tiere/Original/delfin original|1
+elefant|01. Steinzeit/Tiere/Original/elefant original|1
+erz|01. Steinzeit/Natur/Original/erz original|1
+fellgestell|01. Steinzeit/Deko/Original/fellgestell original|1
+fellunterstand|01. Steinzeit/Gebäude/Original/fellunterstand original|1
+festung|01. Steinzeit/Gebäude/Original/festung original|1
+fisch|01. Steinzeit/Tiere/Original/fisch original|1
+fischgestell|01. Steinzeit/Deko/Original/fischgestell original|1
+floss|01. Steinzeit/Wasser/Original/floss original|1
+gepard|01. Steinzeit/Tiere/Original/gepard original|1
+goldmine|01. Steinzeit/Abbau/Original/goldmine original|1
+grosse_huette|01. Steinzeit/Gebäude/Original/grosse huette original|1
+hase|01. Steinzeit/Tiere/Original/hase original|1
+heiler|01. Steinzeit/Figuren/Original/heiler original|1
+hoehlenfrau|01. Steinzeit/Figuren/Original/hoehlenfrau original|1
+hoehlenmann|01. Steinzeit/Figuren/Original/hoehlenmann original|1
+hornschaedel_huette|01. Steinzeit/Gebäude/Original/hornschaedel huette original|1
+hund_berner|01. Steinzeit/Tiere/Original/hund berner original|1
+hund_schwarz|01. Steinzeit/Tiere/Original/hund schwarz original|1
+katze|01. Steinzeit/Tiere/Original/katze original|1
+kornspeicher|01. Steinzeit/Gebäude/Original/kornspeicher original|1
+krokodil|01. Steinzeit/Tiere/Original/krokodil original|1
+kronenstab|01. Steinzeit/Deko/Original/kronenstab original|1
+lagerfeuer|01. Steinzeit/Gebäude/Original/lagerfeuer original|1
+langbogen|01. Steinzeit/Waffen/Original/langbogen original|1
+leiter|01. Steinzeit/Deko/Original/leiter original|1
+loewe2|01. Steinzeit/Tiere/Original/loewe2 original|1
+loewin|01. Steinzeit/Tiere/Original/loewin original|1
+monolith|01. Steinzeit/Natur/Original/monolith original|1
+ochse|01. Steinzeit/Tiere/Original/ochse original|1
+pferd|01. Steinzeit/Tiere/Original/pferd original|1
+rundhuette|01. Steinzeit/Gebäude/Original/rundhuette original|1
+schaf|01. Steinzeit/Tiere/Original/schaf original|1
+schamane|01. Steinzeit/Figuren/Original/schamane original|1
+schildkroete|01. Steinzeit/Tiere/Original/schildkroete original|1
+steinaxt|01. Steinzeit/Waffen/Original/steinaxt original|1
+steinhaus|01. Steinzeit/Gebäude/Original/steinhaus original|1
+stier|01. Steinzeit/Tiere/Original/stier original|1
+thron|01. Steinzeit/Deko/Original/thron original|1
+trog|01. Steinzeit/Deko/Original/trog original|1
+vogel|01. Steinzeit/Tiere/Original/vogel original|1
+vorratshuette|01. Steinzeit/Gebäude/Original/vorratshuette original|1
+wachturm|01. Steinzeit/Gebäude/Original/wachturm original|1
+weisser_hai|01. Steinzeit/Wasser/Original/weisser hai original|1
+werkzeuge|01. Steinzeit/Deko/Original/werkzeuge original|1
+wolf|01. Steinzeit/Tiere/Original/wolf original|1
+zaun|01. Steinzeit/Zäune/Original/zaun original|1
+zaun_knochen|01. Steinzeit/Zäune/Original/zaun knochen original|1
+zelt|01. Steinzeit/Gebäude/Original/zelt original|1
+zelt2|01. Steinzeit/Gebäude/Original/zelt2 original|1

@@ -1,0 +1,99 @@
+# PC-Fassung (Windows-Installer) von Siles Empire – baut sich bei jeder Spiel-Änderung automatisch.
+# Version = dieselbe wie im Spiel (VER in index.html, z. B. 1.0 → „Siles Empire V1.0“). Nichts extra eintragen.
+# Spiel = dieses Repo (ohne PC-Fassung/ und .github/). Original-3D-Modelle 1:1 aus dem Backup Silescrow/Siles-Empire (PC-Fassung/hd_map.txt).
+# Über 5 GB → Installer aufgeteilt in „Siles.Empire.Setup.exe“ + „Siles.Empire.Setup-1.bin“, „-2.bin“ … (GitHub erlaubt je Datei max. 2 GB).
+# Nach dem Hochladen werden ältere Releases gelöscht – unter „Releases“ liegt immer nur die neueste Version.
+name: PC-Fassung bauen
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'LIES_MICH.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pc-fassung
+  cancel-in-progress: true
+env:
+  SEB: C:\sebuild
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    steps:
+      - name: Platz schaffen (große Dateien brauchen ~20 GB)
+        shell: pwsh
+        run: |
+          foreach ($d in @('C:\Android','C:\hostedtoolcache\windows\CodeQL','C:\Program Files\dotnet\sdk','C:\Strawberry','C:\Program Files (x86)\Android')) { if (Test-Path $d) { Remove-Item $d -Recurse -Force -ErrorAction SilentlyContinue } }
+          New-Item -ItemType Directory -Force -Path "$env:SEB\hd","$env:SEB\pak","$env:SEB\out" | Out-Null
+          Get-PSDrive C,D -ErrorAction SilentlyContinue | Format-Table Name,@{n='Frei GB';e={[math]::Round($_.Free/1GB,1)}}
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - name: Spiel und PC-Dateien bereitlegen, Version aus dem Spiel übernehmen
+        shell: bash
+        run: |
+          cp -r src/PC-Fassung/. .
+          mkdir game
+          (cd src && tar --exclude=./.git --exclude=./.github --exclude=./PC-Fassung -cf - .) | (cd game && tar xf -)
+          rm -rf src
+          V=$(grep -oE "VER:'[0-9.]+'" game/index.html | head -1 | grep -oE "[0-9.]+")
+          [ -n "$V" ] || { echo "Version im Spiel nicht gefunden"; exit 1; }
+          echo "$V" > game/version.txt
+          node -e "const f='package.json',p=require('./'+f),v=process.argv[1].split('.');while(v.length<3)v.push('0');p.version=v.map(Number).join('.');require('fs').writeFileSync(f,JSON.stringify(p,null,2))" "$V"
+          echo "SE_VER=$V" >> $GITHUB_ENV
+          echo "Spiel und PC-Fassung: V$V"
+      - name: Original-Modelle aus dem Backup holen (1:1)
+        shell: bash
+        run: python hd_holen.py "$SEB/hd"
+      - name: Jede GLB-Datei intern prüfen
+        shell: bash
+        run: python glb_pruefen.py "$SEB/hd" game/models
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Packdateien bauen (Data\*.pak, je Epoche eine) und Prüfsummen
+        shell: bash
+        run: PAK_OUT="$SEB/pak" HD_EXTRA="$SEB/hd" node scripts_pak.js && rm -rf "$SEB/hd"
+      - run: npm run dist
+      - name: Inno Setup bereitstellen
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          # Chinesisch (vereinfacht): zuerst bei Inno Setup selbst, sonst aus dem Inno-Setup-Quellcode; gibt es die Datei nirgends, ohne Chinesisch bauen.
+          $dst = "installer\ChineseSimplified.isl"
+          $inno = "${env:ProgramFiles(x86)}\Inno Setup 6\Languages"
+          $found = @("$inno\ChineseSimplified.isl", "$inno\Unofficial\ChineseSimplified.isl") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if ($found) { Copy-Item $found $dst } else {
+            foreach ($u in @("https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl",
+                             "https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl",
+                             "https://raw.githubusercontent.com/jrsoftware/issrc/is-6_4_3/Files/Languages/Unofficial/ChineseSimplified.isl",
+                             "https://raw.githubusercontent.com/jrsoftware/issrc/is-6_3_3/Files/Languages/Unofficial/ChineseSimplified.isl")) {
+              try { Invoke-WebRequest -Uri $u -OutFile $dst -ErrorAction Stop; Write-Host "Chinesisch von $u"; break } catch { Write-Host "nicht da: $u" }
+            }
+          }
+          if (-not (Test-Path $dst)) { Write-Host "Chinesisch nicht gefunden – Installer ohne zh"; (Get-Content installer\setup.iss) | Where-Object { $_ -notmatch '^Name: "zh"' } | Set-Content installer\setup.iss }
+          exit 0
+      - name: Installationsfenster bauen (Siles Empire Setup.exe + .bin-Teile)
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:SE_VER" "/DPakDir=$env:SEB\pak" "/O$env:SEB\out" installer\setup.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem "$env:SEB\out" | Format-Table Name,@{n='MB';e={[math]::Round($_.Length/1MB)}}
+      - name: Als Release veröffentlichen, ältere Releases löschen
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = $env:SE_VER
+          $tag = "pc-v$v-build${{ github.run_number }}"
+          $files = Get-ChildItem "$env:SEB\out" -File | ForEach-Object { $_.FullName }
+          $notes = "Siles Empire V$v - PC-Fassung (Windows), gleiche Version wie das Spiel, alle Original-Modelle 1:1.`n`nInstallation: ALLE Dateien unten (Siles.Empire.Setup.exe und alle Siles.Empire.Setup-...bin) in DENSELBEN Ordner herunterladen, dann Siles.Empire.Setup.exe starten."
+          gh release create $tag @files --repo "${{ github.repository }}" --title "Siles Empire V$v (PC, Build ${{ github.run_number }})" --notes $notes --latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $alt = gh release list --repo "${{ github.repository }}" --limit 100 --json tagName --jq '.[].tagName' | Where-Object { $_ -and $_ -ne $tag }
+          foreach ($t in $alt) { Write-Host "alte Version löschen: $t"; gh release delete $t --repo "${{ github.repository }}" --yes --cleanup-tag }
+          exit 0
