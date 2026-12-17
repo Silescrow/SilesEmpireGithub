@@ -1079,7 +1079,7 @@ function makeMounted(kind, color){   // V1.5: Reiter = ein Modell (Reiter + Pfer
   const key=kind==='hspear'?'antrs':'antrb'; if(!m.geo.boundingBox) m.geo.computeBoundingBox();
   const g=new T.Group(), bb=m.geo.boundingBox, s=1.95*HUMAN/(bb.max.y-bb.min.y);
   // V1.6: Pferd mit Skelett (wie die Tiere: buildQuadRig) – die Beine laufen im Galopp mit
-  let body=makeAnimal(key, 1.95*HUMAN); if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } g.add(body);
+  let body=makeAnimal(key, 1.95*HUMAN, {legTop:.33, band:.13, rad:.13}); if(body && body.quad) body.quad.amp=.42; if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } g.add(body);
   const L=(bb.max.z-bb.min.z)*s, H=(bb.max.y-bb.min.y)*s, W=(bb.max.x-bb.min.x)*s, cm=mat(color);
   for(const sx of [-1,1]){ const d=new T.Mesh(GEO.box, cm); d.scale.set(.02, H*.1, L*.17); d.position.set(sx*W*.2, H*.45, -L*.05); g.add(d); }   // Satteldecke links/rechts
   if(kind==='hbow' && MODELS.w_bow){ const w=new T.Mesh(MODELS.w_bow.geo, MODELS.w_bow.mat); if(!MODELS.w_bow.geo.boundingBox) MODELS.w_bow.geo.computeBoundingBox(); const wb=MODELS.w_bow.geo.boundingBox, k=.95/(wb.max.y-wb.min.y);
@@ -3997,7 +3997,7 @@ function poseRig(g, mode, ph){
 
 /* ---------- Tiere: automatisches Vierbeiner-Rig (Beine, Hals) für Meshy-Modelle ---------- */
 const QRIGS = {};
-function buildQuadRig(key){
+function buildQuadRig(key, o){   // V1.6: o = {legTop:Anteil der Höhe, band:Beinbreite (Anteil der Länge)} für Reiter – sonst werden Reiterfüße/Speer zu Pferdebeinen
   const m = MODELS[key]; if(!m) return null;
   const geo=m.geo, pos=geo.attributes.position, n=pos.count, bb=geo.boundingBox;
   const H=bb.max.y-bb.min.y, L=bb.max.z-bb.min.z;
@@ -4005,12 +4005,16 @@ function buildQuadRig(key){
   const NB=24, cnt=new Array(NB).fill(0);
   { const seen=new Set(); for(let i=0;i<n;i++){ const y=pos.getY(i), k=Math.round(pos.getX(i)*500)+','+Math.round(y*500)+','+Math.round(pos.getZ(i)*500); if(seen.has(k)) continue; seen.add(k); cnt[Math.min(NB-1, Math.floor(y/H*NB))]++; } }   // jede Stelle nur einmal zählen (gebackene Modelle haben je Dreieck eigene Ecken)
   let legTop=.42*H;
+  if(o && o.legTop) legTop=o.legTop*H; else
   for(let b=3;b<NB*.65;b++){ const base=cnt.slice(1,b).sort((a,c)=>a-c)[Math.floor((b-1)/2)]||1; if(cnt[b]>base*1.9){ legTop=b/NB*H; break; } }
   // Beine: vier Gruppen (vorne/hinten, links/rechts)
   let zmin=1e9, zmax=-1e9; for(let i=0;i<n;i++){ if(pos.getY(i)<legTop*.7){ const z=pos.getZ(i); zmin=Math.min(zmin,z); zmax=Math.max(zmax,z); } }
+  let cx=0; if(o){ const xs=[]; for(let i=0;i<n;i++) if(pos.getY(i)<legTop*.5) xs.push(pos.getX(i)); xs.sort((a,c)=>a-c); cx=xs[xs.length>>1]||0; }
+  const inLeg=(x)=>!o || Math.abs(x-cx)<o.band*L;
+  if(o){ zmin=1e9; zmax=-1e9; for(let i=0;i<n;i++){ if(pos.getY(i)<legTop*.7 && inLeg(pos.getX(i))){ const z=pos.getZ(i); zmin=Math.min(zmin,z); zmax=Math.max(zmax,z); } } }
   const zMid=(zmin+zmax)/2, legs=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]; // FL FR BL BR: sx, sz, n
-  const legOf=(x,z)=>(z>zMid?0:2)+(x<0?0:1);
-  for(let i=0;i<n;i++){ const y=pos.getY(i); if(y<legTop*.7){ const x=pos.getX(i), z=pos.getZ(i), k=legOf(x,z); legs[k][0]+=x; legs[k][1]+=z; legs[k][2]++; } }
+  const legOf=(x,z)=>(z>zMid?0:2)+(x<cx?0:1);
+  for(let i=0;i<n;i++){ const y=pos.getY(i); if(y<legTop*(o?.45:.7) && inLeg(pos.getX(i))){ const x=pos.getX(i), z=pos.getZ(i), k=legOf(x,z); legs[k][0]+=x; legs[k][1]+=z; legs[k][2]++; } }
   const hips=legs.map(l=>new T.Vector3(l[0]/Math.max(1,l[2]), legTop*1.05, l[1]/Math.max(1,l[2])));
   // Körper vorne -> Halsansatz
   let bzMax=-1e9; for(let i=0;i<n;i++){ const y=pos.getY(i); if(y>legTop && y<legTop+.2*H) bzMax=Math.max(bzMax,pos.getZ(i)); }
@@ -4019,7 +4023,8 @@ function buildQuadRig(key){
   for(let i=0;i<n;i++){
     const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
     let bone=0, w=0;
-    const wl=clamp((legTop*1.1-y)/(legTop*.35),0,1);
+    let wl=inLeg(x)?clamp((legTop*1.1-y)/(legTop*.35),0,1):0;
+    if(wl>0 && o){ const h=hips[legOf(x,z)]; if(Math.hypot(x-h.x,z-h.z)>o.rad*L) wl=0; }   // Reiter: nur echte Beine (Schweif und Reiterfüße bleiben am Körper)
     if(wl>0){ bone=1+legOf(x,z); w=wl; }
     else { const wn=clamp((z-(neck.z-.04*L))/(.12*L),0,1)*clamp((y-(neck.y-.12*H))/(.12*H),0,1); if(wn>0){ bone=5; w=wn; } }
     skinI[i*4]=bone; skinW[i*4]=w; skinI[i*4+1]=0; skinW[i*4+1]=1-w;
@@ -4027,8 +4032,8 @@ function buildQuadRig(key){
   const g2=geo.clone(); g2.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinI,4)); g2.setAttribute('skinWeight',new T.Float32BufferAttribute(skinW,4)); g2.computeBoundingSphere();
   return QRIGS[key]={geo:g2, mat:m.mat, hips, neck, H, L, legTop};
 }
-function makeAnimal(key, height){
-  const r=QRIGS[key]||buildQuadRig(key); if(!r) return null;
+function makeAnimal(key, height, o){
+  const r=QRIGS[key]||buildQuadRig(key, o); if(!r) return null;
   const root=new T.Bone(); const bones=[root];
   r.hips.forEach(h=>{ const b=new T.Bone(); b.position.copy(h); root.add(b); bones.push(b); });
   const nb=new T.Bone(); nb.position.copy(r.neck); root.add(nb); bones.push(nb);
@@ -4043,7 +4048,7 @@ function poseAnimal(m, mode, ph){
   if(q.hop){ // Hase: hüpfen
     const s=Math.abs(Math.sin(ph*.5)); q.inner.position.y = mode==='move' ? s*.12 : 0; q.inner.rotation.x = mode==='move' ? -Math.cos(ph*.5)*.25 : 0;
     q.inner.scale.y = q.inner.scale.x*(mode==='move' ? 1+.08*Math.sin(ph) : 1+.03*Math.sin(ph*.3)); return; }
-  const s=Math.sin(ph), a=mode==='move'?.55:0;
+  const s=Math.sin(ph), a=mode==='move'?(q.amp||.55):0;
   q.legs[0].rotation.x= s*a; q.legs[3].rotation.x= s*a; q.legs[1].rotation.x=-s*a; q.legs[2].rotation.x=-s*a;
   q.neck.rotation.x = mode==='graze' ? .85+Math.sin(ph*2)*.05 : mode==='move' ? -.05+Math.sin(ph*2)*.04 : Math.sin(ph*.4)*.06;
   q.inner.position.y = mode==='move' ? Math.abs(Math.cos(ph))*.03 : 0;
