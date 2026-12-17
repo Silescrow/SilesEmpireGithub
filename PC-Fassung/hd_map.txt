@@ -102,3 +102,7 @@ zaun|01. Steinzeit/Zäune/Original/zaun original|1
 zaun_knochen|01. Steinzeit/Zäune/Original/zaun knochen original|1
 zelt|01. Steinzeit/Gebäude/Original/zelt original|1
 zelt2|01. Steinzeit/Gebäude/Original/zelt2 original|1
+antike/legionaer|02. Antike/Figuren/Krieger/Original/legionaer t pose animiert original|1
+antike/hoplit|02. Antike/Figuren/Krieger/Original/hoplit a pose original|1
+antike/schwert|02. Antike/Waffen/Original/holzschwert original|1
+antike/speer|02. Antike/Waffen/Original/speer eisenholz original|1

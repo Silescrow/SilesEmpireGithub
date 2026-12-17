@@ -1049,10 +1049,11 @@ UNIT.kid = {name:'Kind', hp:25, atk:0, range:.6, cd:2, speed:2.3, bld:0}; UNIT_D
 // V2.86: alle Menschen und Ochsen 30 % langsamer (wirkte zu hektisch); Schrittfolge passt sich an
 const WALK_K=.72; for(const k in UNIT) UNIT[k].speed*=WALK_K; UNIT.ox.speed=1.6;   /* V1.2: Menschen 10 % langsamer (Bürger 2,23), Ochse bleibt 1,6 */   // gilt auch für Anführer und Heiler
 function attachWeapon(g, kind){
-  const U=UNIT[kind], m=MODELS[U.weapon]; if(!m || !g.rig) return;
+  const U=UNIT[kind], aw=(G&&G.era|0)>=1 && MODELS[({club:'aw_sword', spear:'aw_spear'})[kind]], m=aw||MODELS[U.weapon]; if(!m || !g.rig) return;   // V1.3: ab der Antike Kurzschwert und Eisenspeer
+  const wl = aw && kind==='club' ? .62 : U.wlen;
   const sk=g.children[0], s=sk.scale.x, bb=m.geo.boundingBox, L=bb.max.y-bb.min.y;
   const w=new T.Mesh(m.geo, m.mat); w.castShadow=true;
-  const k=U.wlen/L/s; w.scale.setScalar(k);
+  const k=wl/L/s; w.scale.setScalar(k);
   if(kind==='bow'){ g.bowK=k; g.bowL=L; g.bowS=s; g.weapon=w; setBowSlot(g,false); if(g.club) g.club.visible=false; return; }
   else { const grip = kind==='spear' ? .35 : .12; w.rotation.set(kind==='spear'?.15:1.25,0,0);
     // Griffpunkt der Waffe genau in die Hand legen (Verschiebung in gedrehter Richtung)
@@ -1072,7 +1073,8 @@ function setBowSlot(g, inHand){
 function makeSoldier(kind, color){
   const antC = kind==='chief' && (G&&G.era|0)>=1 && MODELS.antchief;   // V1.3: Feldherr ab der Antike
   const own = antC || ((kind==='chief'||kind==='shaman'||kind==='healer') && MODELS[kind]);   // V1.02: eigene Modelle für Anführer und Heiler (Skelett automatisch)
-  const key = antC ? 'antchief' : own ? kind : MODELS.warrior ? 'warrior' : (Math.random()<.5?'cavem':'cavef');
+  const antK = (G&&G.era|0)>=1 && ({club:'antleg', spear:'anthop', bow:'antbow'})[kind];   // V1.3: Antike – Legionär (Schwertkämpfer), Hoplit, Bogenschütze
+  const key = antC ? 'antchief' : own ? kind : (antK && MODELS[antK]) ? antK : MODELS.warrior ? 'warrior' : (Math.random()<.5?'cavem':'cavef');
   const g = makeRigged(key, (kind==='chief'?1.55:1.45)*HUMAN, color); if(!g) return makeWorker(color);   // V2.95: Krieger genauso groß wie Bürger
   g.rig.hips.userData.y0 = g.rig.hips.position.y; g.userData.key=key;
   if(own && g.club) g.club.visible=false;
@@ -4442,7 +4444,8 @@ function loadModels(gfx){
 const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'baeuerin', antf3:'roemerin', antf4:'griechin',
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
   a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
-  a_galley:'galeere', a_rowboat:'fischerboot', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen' };   /* V1.3: TRELLIS-Modelle */
+  a_galley:'galeere', a_rowboat:'fischerboot', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen',
+  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer' };   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
@@ -4486,7 +4489,8 @@ function antSwap(){ if((G.era|0)<1) return; loadAntike().then(()=>{ if(!G || !G.
   // V1.3: auch die Menschen bekommen ihr Antike-Aussehen (Bürger, Kinder, Feldherr)
   for(const u of G.units){ if(u.dead || u.antM || !u.mesh) continue; const k=(u.mesh.userData||{}).key||'';
     if((u.kind==='worker'||u.kind==='kid') && /^cave/.test(k)){ G.nextSex=u.sex; if(u.kind==='kid') G.nextKid=true; swapUnitMesh(u, makeWorker(COLORS[u.owner])); u.antM=true; }
-    else if(u.kind==='chief' && k==='chief' && MODELS.antchief){ swapUnitMesh(u, makeSoldier('chief', COLORS[u.owner])); u.antM=true; } }
+    else if(u.kind==='chief' && k==='chief' && MODELS.antchief){ swapUnitMesh(u, makeSoldier('chief', COLORS[u.owner])); u.antM=true; }
+    else if(({club:'antleg', spear:'anthop', bow:'antbow'})[u.kind] && !/^ant/.test(k) && MODELS[({club:'antleg', spear:'anthop', bow:'antbow'})[u.kind]]){ swapUnitMesh(u, makeSoldier(u.kind, COLORS[u.owner])); u.antM=true; } }   // V1.3: Krieger werden Legionäre, Hopliten, Antike-Bogenschützen
   try{ drawPanel(); }catch(_){} }); }
 // V1.3: Modell einer Einheit austauschen (Lage, Größe, Sichtbarkeit bleiben)
 function swapUnitMesh(u, nm){ const old=u.mesh; if(!old || !nm) return;
