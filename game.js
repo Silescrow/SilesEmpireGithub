@@ -67,6 +67,8 @@ const BUILD = {
   shrine:{name:'Heiligtum', size:4, cost:{wood:20, stone:150}, time:50, hp:900},                   // Ort zum Beten: Schamane (Glaubensfigur), macht froher
   torch: {name:'Fackel', size:1, cost:{wood:10}, time:5, hp:80},
   townhall:{name:'Rathaus', size:5, cost:{wood:200, stone:250, gold:100}, time:70, hp:2500},   // V1.3 Antike: Steuern, Bürger im Gebiet +25 %, Grenzschutz
+  farm:  {name:'Bauernhof', size:5, cost:{wood:150}, time:40, hp:900, drop:['food']},              // V1.3 Antike: Felder nur in seiner Nähe, Sammelstelle für Getreide
+  field: {name:'Feld', size:7, cost:{wood:60}, time:12, hp:150},                                   // V1.3 Antike: Getreide wächst (gesät → grün → reif → Stoppeln)
   arena: {name:'Arena', size:7, cost:{wood:150, stone:400, gold:150}, time:90, hp:2200},          // V1.3 Antike: Spiele – Volk froher                                     // V2.58: Kronenstab mit Flamme – nachts ein warmer Lichtkreis
 };
 /* ---------- Forschung (wie Empire Earth 2): drei Bereiche, je 4 Forschungen pro Epoche.
@@ -123,13 +125,13 @@ function setEra(e){ G.era=e; G.age=e+1; G.epoch=e; eraNames(e); if(e>=1) antSwap
 const MINE_CAP = 50;   // V1.02: 50 Arbeiter je Steinbruch / Goldmine (vorher 20)
 const UNLOCK = { townhall:'muenzen', arena:'diplomatie', goldmine:'pick', ironmine:'pick', fisher:'trap', forester:'axe', goldhut:'pick', pen:'tame', tower:'fire', shrine:'cave', market:'council' };
 // V2.66: manche Gebäude brauchen erst ein anderes (Goldmine → Goldsucherhütte, Steinbruch → Steinmetz)
-const REQB = { goldmine:'goldhut', quarry:'mason', ironmine:'mason' };
+const REQB = { goldmine:'goldhut', quarry:'mason', ironmine:'mason', field:'farm' };
 const MINE_TYPE = {quarry:'stone', goldmine:'gold', ironmine:'metal'}, isMineK = k => !!MINE_TYPE[k], MINE_OF = {stone:'quarry', gold:'goldmine', metal:'ironmine'};
 const DEPW = { stone:{n:'Steinfelsen', der:'Der nächste Steinfelsen', ein:'einen Steinfelsen', m:'Steinbruch', em:'einen Steinbruch', leer:'der Steinbruch ist leer', ic:'🪨', col:0xcfcfcf},
   gold:{n:'Golderz', der:'Das nächste Golderz', ein:'Golderz', m:'Goldmine', em:'eine Goldmine', leer:'die Goldmine ist leer', ic:'⛏', col:0xffd24a},
   metal:{n:'Eisenerz', der:'Das nächste Eisenerz', ein:'Eisenerz', m:'Eisenmine', em:'eine Eisenmine', leer:'die Eisenmine ist leer', ic:'⚒', col:0xd8dde4} };   // V1.2
 const hasB = (o,k) => G.builds.some(b=>b.owner===o && b.kind===k && !b.dead);
-const ERA_B = { townhall:1, arena:1 };   // V1.3: Gebäude erst ab dieser Epoche
+const ERA_B = { townhall:1, arena:1, farm:1, field:1 };   // V1.3: Gebäude erst ab dieser Epoche
 const eraOK = k => ((G&&G.era)|0) >= (ERA_B[k]|0);
 const isUnlocked = (o,kind) => eraOK(kind) && (!UNLOCK[kind] || hasTech(o, UNLOCK[kind])) && (!REQB[kind] || hasB(o,REQB[kind]));
 const lockWhy = k => UNLOCK[k] && !hasTech(0,UNLOCK[k]) ? TECH[UNLOCK[k]].n : REQB[k] && !hasB(0,REQB[k]) ? 'erst '+BUILD[REQB[k]].name : '';
@@ -297,7 +299,7 @@ function saveGame(split){
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{}), tax:p.tax, ...(p.warBoost?{warBoost:1}:{}), happy:p.happy!=null?Math.round(p.happy):undefined})),
       adip:G.adip||undefined, aw:G.allWar?1:undefined, of:G.offers&&G.offers.length?G.offers.map(f=>({...f,t0:Math.round(f.t0-G.t)})):undefined, bd:G.bids&&G.bids.length?G.bids.map(b=>({...b,t:Math.round(b.t-G.t)})):undefined, dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0), gr:d.grudge>G.t?Math.round(d.grudge-G.t):undefined, bt:d.betray||undefined}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
-        q:(b.queue||[]).length?b.queue.slice():undefined, qt:(b.queue||[]).length?r1(b.qT||0):undefined, pd:b.pend&&Object.keys(b.pend).length?{...b.pend}:undefined, rk:b.rk||undefined, rp:b.rk?r1(b.rp||0):undefined, w:b.wallId||undefined, seg:b.seg||undefined, bt:boatsOf(b)||undefined, ml:b.mineR&&b.mineR.alive?Math.round(b.mineR.amt):undefined, mq:b.mineQ!=null?+b.mineQ.toFixed(3):undefined, mx:b.mineMax||undefined})),
+        q:(b.queue||[]).length?b.queue.slice():undefined, qt:(b.queue||[]).length?r1(b.qT||0):undefined, pd:b.pend&&Object.keys(b.pend).length?{...b.pend}:undefined, rk:b.rk||undefined, rp:b.rk?r1(b.rp||0):undefined, fs:b.kind==='field'?[b.fst||'sown',r1(b.ft||0),b.fieldR?Math.round(b.fieldR.amt):0]:undefined, w:b.wallId||undefined, seg:b.seg||undefined, bt:boatsOf(b)||undefined, ml:b.mineR&&b.mineR.alive?Math.round(b.mineR.amt):undefined, mq:b.mineQ!=null?+b.mineQ.toFixed(3):undefined, mx:b.mineMax||undefined})),
       sp:(G.spawned||[]).filter(s=>G.res.some(r=>r.alive && r.x===s.x && r.z===s.z)), rs:G.respawn&&G.respawn.length?G.respawn.map(e=>({type:e.type,x:r1(e.x),z:r1(e.z),t:Math.round(e.t)})):undefined,
       d0:G.dep0||undefined, kn:G.res.filter(r=>isDep(r)&&r.kn0).map(r=>resKey(r.x,r.z)), fm:1, fm2:1,
       bt:(G.boats||[]).filter(bt=>!bt.dead && bt.hut && liveB.indexOf(bt.hut)>=0).map(bt=>({h:liveB.indexOf(bt.hut), hp:Math.round(bt.hp), ty:bt.type, cr:bt.crew||undefined})),   // V1.05: Flöße speichern
@@ -329,7 +331,7 @@ function applySave(sv){
     if(s.seg && s.k==='tower'){ b = addWallTower(s.o, s.seg, s.w, s.b>=1); maxW=Math.max(maxW,s.w|0); if(s.b<1) b.built=s.b; }
     else if(s.seg){ b = addWall(s.o, s.seg, s.seg.ang, s.w, s.k==='road'); maxW=Math.max(maxW,s.w|0); if(s.b>=1) finishBuilding(b); else b.built=s.b; }
     else { b = addBuilding(s.k, s.o, s.x, s.z, s.b>=1); if(s.b<1){ b.built=s.b; b.mesh.scale.y=.25+.75*s.b; } if(b.kind==='tc' && b.built>=1){ claimRegion(b); const p=G.players[b.owner]; if(!p.tc) p.tc=b; } }
-    made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.qt) b.qT=s.qt; if(s.pd) b.pend={...s.pd};   /* V4.04: Ausbildung läuft nach dem Laden weiter (Fortschritt + Vorgemerktes) */ if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; } if(s.ml!=null) b.mineLeft=s.ml; if(s.mq!=null) b.mineQ=s.mq; if(s.mx) b.mineMax=s.mx; if(!sv.bt) for(let i=0;i<(s.bt|0);i++) spawnBoat(b);   /* V1.0: neue Spielstände speichern Flöße mit Art und Paddler (sv.bt) */
+    made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.qt) b.qT=s.qt; if(s.pd) b.pend={...s.pd};   /* V4.04: Ausbildung läuft nach dem Laden weiter (Fortschritt + Vorgemerktes) */ if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; } if(s.fs){ b.fst=s.fs[0]; b.ft=s.fs[1]; b.fAmt=s.fs[2]; if(b.fieldR){ b.fieldR.amt=b.fst==='ripe'?b.fAmt:0; fieldLook(b); } } if(s.ml!=null) b.mineLeft=s.ml; if(s.mq!=null) b.mineQ=s.mq; if(s.mx) b.mineMax=s.mx; if(!sv.bt) for(let i=0;i<(s.bt|0);i++) spawnBoat(b);   /* V1.0: neue Spielstände speichern Flöße mit Art und Paddler (sv.bt) */
   }
   WALL_ID = Math.max(WALL_ID, maxW+1);
   if(sv.bt) for(const s of sv.bt){ const h=made[s.h]; if(h && !h.dead && h.built>=1){ const bt=spawnBoat(h, s.ty||'fish', s.cr||null); if(bt && s.hp) bt.hp=s.hp; } }   // V1.05
@@ -734,7 +736,7 @@ function drawPanel(){
 }
 /* V2.94: Baumenü mit 4 Reitern – auch ohne Auswahl über den Bauen-Knopf (Hammer) unten links */
 const BTABS=[['wohnen','Wohnen','ui/bd_wohnen.png'],['wirt','Wirtschaft','ui/tab_eco.png'],['mil','Militär','ui/tab_mil.png'],['weg','Wege & Licht','ui/ic_fackel.png']];
-const BTAB_OF={tc:'wohnen',house:'wohnen',store:'wohnen',shrine:'wohnen',townhall:'wohnen',arena:'wohnen',lumber:'wirt',hunter:'wirt',fisher:'wirt',forester:'wirt',pen:'wirt',market:'wirt',mason:'wirt',quarry:'wirt',goldhut:'wirt',goldmine:'wirt',ironmine:'wirt',elder:'wirt',   /* V1.2: 4 Reiter; Wirtschaft blättert (6 je Seite) */barracks:'mil',tower:'mil',wall:'mil',road:'weg',torch:'weg'};
+const BTAB_OF={farm:'wirt',field:'wirt',tc:'wohnen',house:'wohnen',store:'wohnen',shrine:'wohnen',townhall:'wohnen',arena:'wohnen',lumber:'wirt',hunter:'wirt',fisher:'wirt',forester:'wirt',pen:'wirt',market:'wirt',mason:'wirt',quarry:'wirt',goldhut:'wirt',goldmine:'wirt',ironmine:'wirt',elder:'wirt',   /* V1.2: 4 Reiter; Wirtschaft blättert (6 je Seite) */barracks:'mil',tower:'mil',wall:'mil',road:'weg',torch:'weg'};
 function tutTab(){ const S=(G.tut|0)<TUT.length && TUT[G.tut|0]; return S && S.hi ? BTAB_OF[S.hi] : null; }
 function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
   h += `<button class="pclose" data-a="bback" aria-label="Baumenü schließen">✕</button>`;
@@ -761,13 +763,15 @@ function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
     tower:()=>`<button class="ab" data-a="b-tower"><span class="ai"><img class="ic" src="ui/bm_tower.png" alt=""></span>Wachturm<span class="ac">${costText(bcost(0,'tower'))}</span></button>`,
     wall:()=>`<button class="ab" data-a="b-wall"><span class="ai"><img class="ic" src="ui/bm_wall.png" alt=""></span>Mauer<span class="ac">${costText(bcost(0,'wall'))}/Stück</span></button>`,
     road:()=>`<button class="ab" data-a="b-road"><span class="ai"><img class="ic" src="ui/bm_road.png" alt=""></span>Weg<span class="ac"><span class="c ok">${ICON.stone}1</span>/3 m</span></button>`,
+    farm:()=>`<button class="ab" data-a="b-farm"><span class="ai"><img class="ic" src="ui/an_farm.png" alt=""></span>Bauernhof<span class="fx">${SPECIAL_INFO.farm.short}</span><span class="ac">${costText(bcost(0,'farm'))}</span></button>`,
+    field:()=>`<button class="ab" data-a="b-field"><span class="ai"><img class="ic" src="ui/an_field.png" alt=""></span>Feld<span class="fx">${SPECIAL_INFO.field.short}</span><span class="ac">${costText(bcost(0,'field'))}</span></button>`,
     townhall:()=>`<button class="ab" data-a="b-townhall"><span class="ai"><img class="ic" src="ui/an_townhall.png" alt=""></span>Rathaus<span class="fx">${SPECIAL_INFO.townhall.short}</span><span class="ac">${costText(bcost(0,'townhall'))}</span></button>`,
     arena:()=>`<button class="ab" data-a="b-arena"><span class="ai"><img class="ic" src="ui/an_arena.png" alt=""></span>Arena<span class="fx">${SPECIAL_INFO.arena.short}</span><span class="ac">${costText(bcost(0,'arena'))}</span></button>`,
     torch:()=>`<button class="ab" data-a="b-torch"><span class="ai"><img class="ic" src="ui/bm_torch.png" alt=""></span>${BUILD.torch.name}<span class="fx">${SPECIAL_INFO.torch.short}</span><span class="ac">${costText(bcost(0,'torch'))}</span></button>`,
   };
   // V4.02: feste, sinnvolle Reihenfolge (Wichtigstes zuerst), Gesperrtes ans Ende
   /* V1.1: Reihenfolge wie im Spielverlauf – zuerst was man von Anfang an braucht (Holzfäller …), dann was die Forschung freischaltet, in Reihenfolge der Forschungen. Bleibt fest (nichts rutscht beim Freischalten). */
-  const ORD=['house','store','tc', 'lumber','hunter','mason','quarry','elder', 'barracks','wall', 'road','torch',
+  const ORD=['house','store','tc', 'lumber','farm','field','hunter','mason','quarry','elder', 'barracks','wall', 'road','torch',
     'forester', 'goldhut','goldmine','ironmine', 'fisher', 'shrine', 'market', 'tower', 'pen', 'townhall', 'arena'];   // Steinaxt → Hartsteinhacke → Fallen → Höhlenmalerei → Stammesrat → Feuer hüten → Tierzähmung
   const ks=ORD.filter(k=>B[k] && BTAB_OF[k]===tab && eraOK(k)), ok=k=>isUnlocked(0,k) && !tutLocked(k);
   /* V2.13: Wirtschaft in Seiten zu 6 Karten (eine Reihe), ‹ › links und rechts; andere Reiter wie bisher */
@@ -1383,6 +1387,7 @@ function destroyBuilding(b){ rbDel(b); wallUninst(b);
   if(b.seg && b.kind!=='road') G.wallVer=(G.wallVer||0)+1;
   b.dead=true; b.hp=0; const i=G.builds.indexOf(b); if(i>=0) G.builds.splice(i,1);
   if(b.mineR && b.mineR.alive && b.mineR.amt>0 && !G.noVein) (G.respawn||(G.respawn=[])).push({type:b.mineR.type, x:b.x, z:b.z, t:G.t+180+G.rand()*120});   // zerstörte Mine: Vorkommen taucht woanders neu auf
+  if(b.fieldR){ b.fieldR.alive=false; b.fieldR.amt=0; }
   if(b.mineR){ b.mineR.alive=false; b.mineR.amt=0; const v=(G.veins||[]).find(v=>v.used===b); if(v){ v.used=null; G.scene.add(v.mesh); } }
   for(const k of b.cells) if(k>=0) G.grid[k]=0;
   const p=G.players[b.owner], d=BUILD[b.kind];
@@ -4403,7 +4408,7 @@ function loadModels(gfx){
 const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'baeuerin', antf3:'roemerin', antf4:'griechin',
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
   a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
-  a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen' };   /* V1.3: TRELLIS-Modelle */
+  a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen' };   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
@@ -4413,8 +4418,9 @@ function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((win
 const ANT_KIND = { tc:[['a_tc'],6.4], house:[['a_house','a_house2'],3.7], barracks:[['a_barr'],4.6], tower:[['a_tower'],3.0], elder:[['a_library'],5.4], shrine:[['a_temple'],4.2],
   lumber:[['a_lumber'],4.0], mason:[['a_mason'],4.2], goldmine:[['a_goldmine'],4.4], hunter:[['a_hunter'],4.0], fisher:[['a_fisher'],4.2], market:[['a_market'],4.4],
   forester:[['a_forester'],4.2], goldhut:[['a_goldhut'],3.6], store:[['a_store'],4.3], pen:[['a_pen'],5.2], quarry:[['a_quarry'],4.6],
-  townhall:[['a_townhall'],7.4], arena:[['a_arena'],10.5], ironmine:[['a_goldmine'],4.4] };   // V1.3
+  farm:[['a_farm'],5.6], townhall:[['a_townhall'],7.4], arena:[['a_arena'],10.5], ironmine:[['a_goldmine'],4.4] };   // V1.3
 function makeAnt(kind, color, owner, seed){
+  if(kind==='field') return makeField();
   const e=ANT_KIND[kind]; if(!e || (G.era|0)<1) return null;
   const k=e[0][((seed==null?((owner|0)*3+G.builds.length):seed)>>>0)%e[0].length]; if(!MODELS[k]) return null;
   const g=new T.Group(), m=modelMesh(k, e[1]); g.add(m);
@@ -5204,6 +5210,7 @@ function spawnWorker(owner,x,z,kind){
   return u;
 }
 function footprint(kind,x,z){
+  if(kind==='field'){ const s=BUILD.field.size, x0=Math.round((x-s/2)/s)*s, z0=Math.round((z-s/2)/s)*s, cells=[]; for(let j=0;j<s;j++) for(let i=0;i<s;i++) cells.push(cellIdx(x0+i+.5,z0+j+.5)); return {cells, cx:x0+s/2, cz:z0+s/2}; }   // V1.3: Felder rasten aneinander ein
   if(kind==='torch') return {cells:[cellIdx(x,z)], cx:x, cz:z};   // V2.89: Fackeln genau dort, wo sie hingehören (nicht aufs Raster gerundet) – z. B. am Wegrand
   const s = BUILD[kind].size, cells=[];
   const x0 = Math.round(x - s/2), z0 = Math.round(z - s/2);
@@ -5244,7 +5251,7 @@ function addBuilding(kind, owner, x, z, done){
   let hy = 0; for(const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]]) hy += getH(fp.cx+dx*d.size/2*.8, fp.cz+dz*d.size/2*.8);
   m.position.set(fp.cx, kind==='fisher' ? Math.max(hy/5-.05, WATER_Y+.35) : hy/5-.05, fp.cz);   // V1.05: Fischerhütte steht auf Stelzen über dem Wasser
   G.scene.add(m);
-  for(const k of fp.cells) if(k>=0) G.grid[k]=1;
+  for(const k of fp.cells) if(k>=0) G.grid[k]=kind==='field'?2:1;   // V1.3: über Felder kann man laufen
   const ring = new T.Mesh(new T.RingGeometry(d.size*.62, d.size*.7, 32), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.85, depthWrite:false}));
   ring.rotation.x = -Math.PI/2; ring.position.set(fp.cx, m.position.y+.08, fp.cz); ring.visible=false; G.scene.add(ring);
   const b = {mineQ:mQ!=null?mQ:undefined, mineMax:mMax||undefined, antM:!!am, kind, owner, x:fp.cx, z:fp.cz, size:d.size, mesh:m, ring, cells:fp.cells, built:done?1:0, hp:done?d.hp:1, queue:[], qT:0, slow:!done && kind!=='tc' && kind!=='road' && G.reg && !friendlyLand(owner,fp.cx,fp.cz)};
@@ -5679,6 +5686,8 @@ const SPECIAL_INFO = {
   fisher:{short:'Fischer', long:'Steht an der Küste. Baut Fischerflöße (fischen, +25 % Nahrung) und Handelsflöße (Ware übers Wasser). Je Floß paddelt ein Bürger.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
   pen:{short:'+30 Nahrung · Ochsen', long:'Die Tiere im Gehege liefern von selbst Nahrung: 30 pro Minute, ohne Bürger. Hier werden auch die Ochsen gezüchtet.', stat:b=>'bisher '+Math.floor(b.bonus||0)+' Nahrung geliefert'},
   torch:{short:'Licht in der Nacht', long:'Brennt Tag und Nacht. Nachts wirft die Fackel einen warmen Lichtkreis auf den Boden – schön an Wegen, Toren, Mauern und vor den Hütten.', stat:b=>(G.dn&&G.dn.night>.05)?'leuchtet gerade':'leuchtet, sobald es dunkel wird'},
+  farm:{short:'Felder in der Nähe', long:'Bauernhof mit Scheune: Felder kann man nur in seiner Nähe anlegen. Bauern bringen das Getreide hierher.', stat:b=>'Felder: '+G.builds.filter(f=>f.kind==='field'&&!f.dead&&f.owner===b.owner&&Math.hypot(f.x-b.x,f.z-b.z)<FIELD_R).length},
+  field:{short:'Getreide · immer wieder', long:'Ein Feld wird nie leer: gesät, grün, reif, geerntet – dann wird neu gesät. Bis zu 4 Bauern arbeiten auf einem Feld. Felder rasten aneinander ein.', stat:b=>FIELD_ST[b.fst||'sown']},
   townhall:{short:'Steuern · Bürger +25 %', long:'Bringt alle 30 Sekunden Steuern in Gold (je mehr Bürger im Gebiet, desto mehr). Bürger im selben Gebiet sammeln 25 % schneller. Solange das Rathaus steht, kann kein Feind dein Gebiet übernehmen.', stat:b=>'Steuern: '+thTax(b)+' Gold alle 30 s'},
   arena:{short:'Spiele · Volk froher', long:'In der Arena finden Spiele statt. Dein Volk ist froher – eine Arena reicht für 60 Leute.', stat:b=>'Spiele für 60 Leute'},
   shrine:{short:'Ort zum Beten', long:'Bildet den '+'Schamanen aus (bekehrt Feinde, segnet Krieger). Macht dein Volk froher – ein Heiligtum reicht für 40 Leute.', stat:b=>'Platz zum Beten für 40 Leute'},
@@ -5854,7 +5863,7 @@ function updateWorker(u,dt){
       break; }
     case 'gather': {
       let r = u.target;
-      if(!r || !r.alive || r.amt<=0){
+      if(!r || !r.alive || (r.amt<=0 && !r.field)){
         r = nextSame(u, 14);
         if(r){ cmdGather(u,r); } else { u.state = u.carry.amt>0 ? 'drop' : 'idle'; u.path=null; }
         break;
@@ -5862,11 +5871,11 @@ function updateWorker(u,dt){
       if(r.fish ? near(u,r.gx,r.gz,1.1) : (reach(u,r.x,r.z,r.r+.85+(u.wkR===r?1:0)) || (u.gSl && near(u,u.gSl[0],u.gSl[1],u.wkR===r?1.5:.75)))){ u.stuckN=0; u.wkR=r;   /* V1.03: wer schon arbeitet, hört nicht wegen eines kleinen Schubsers auf (sonst dreht er sich hin und her) */
         u.path=null; u.working=true; { let df=Math.atan2(r.x-u.x,r.z-u.z)-u.face; df=Math.atan2(Math.sin(df),Math.cos(df)); u.face+=Math.abs(df)<=6*dt?df:Math.sign(df)*6*dt; }   /* V1.03: sanft zum Rohstoff drehen */
         u.hitT=(u.hitT||0)+dt; if(u.hitT>1.05){ u.hitT=0; sfxAt(r.kind==='wood'?'chop':r.kind==='stone'?'stone':r.kind==='gold'?'gold':r.kind==='metal'?'stone':'berry', u.x,u.z,.8); }
-        const amount = Math.min(r.amt, dt*(r.kind==='wood'?1:r.kind==='food'?1.15:.8)*gatherRate*gatherMul(u.owner,r.kind)*thMul(u)*(r.mine&&r.q!=null?mineSpeed(r.q):1));
+        const amount = (r.field && r.field.fst!=='ripe') ? 0 : Math.min(r.amt, dt*(r.kind==='wood'?1:r.kind==='food'?1.15:.8)*gatherRate*gatherMul(u.owner,r.kind)*thMul(u)*(r.mine&&r.q!=null?mineSpeed(r.q):1));
         r.amt -= amount; u.carry.type=r.kind; u.carry.amt += amount; u.lastSrc=srcType(r);
         if(r.deer) r.mesh.scale.setScalar(.5+.5*r.amt/r.max);
-        if(r.amt<=0) removeRes(r);
-        if(u.carry.amt>=carryCap(u)){ u.state='drop'; u.path=null; }
+        if(r.amt<=0 && !(r.field && r.field.fst!=='ripe')) removeRes(r);
+        if(u.carry.amt>=carryCap(u) || (r.field && r.field.fst!=='ripe' && u.carry.amt>=1)){ u.state='drop'; u.path=null; }
       } else {
         if(!u.path || u.pi>=u.path.length){ u.repath-=dt; if(u.repath<=0){ u.repath=1;
           // kommt nicht ran (rundum zugestellt): nach ein paar Versuchen den nächsten gleichen Rohstoff nehmen
@@ -5996,6 +6005,7 @@ function autoJob(u){
   if(r) cmdGather(u,r);
 }
 function removeRes(r){
+  if(r.field){ fieldHarvested(r.field); return; }   // V1.3: Feld wird nie leer – Stoppeln, dann neu säen
   const was=r.alive; r.alive=false; G.scene.remove(r.mesh);
   // V2.65: leere Vorkommen tauchen woanders neu auf (3–5 Minuten später, 40–150 m entfernt); leere Mine stürzt ein
   if(was && r.fish && !r.virt && !G.noFell) (G.fishRe||(G.fishRe=[])).push({x:r.x, z:r.z, deep:!!r.deep, t:G.t+150+G.rand()*150});   // V1.1: Schwarm wächst in der Nähe nach
@@ -6059,6 +6069,49 @@ function happyTarget(o){ const p=G.players[o]; let t=66;   /* V1.04: alles erfü
   t += TAX_HAPPY[p.tax==null?1:p.tax];
   if(p.joy && G.t<p.joy.t) t+=p.joy.v;
   return clamp(t,0,100); }
+// V1.3: Felder (Antike) – flach, ohne Zaun, rasten aneinander ein; Halme wiegen sich im Wind; bei Grafik Niedrig nur die Fläche
+const FIELD_R = 26, FIELD_T = {sown:15, green:25, stubble:6}, FIELD_ST = {sown:'Frisch gesät', green:'Wächst', ripe:'Reif – wird geerntet', stubble:'Abgeerntet – wird neu gesät'};
+const FIELD_U = {uTime:{value:0}}; let FIELD_TEX=null, FIELD_MAT=null;
+function fieldTextures(){ if(FIELD_TEX) return FIELD_TEX; const mk=(fn,w=256,h=256)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); fn(x,w,h); const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.wrapS=t.wrapT=T.RepeatWrapping; t.anisotropy=4; return t; };
+  const rnd=(()=>{ let a=12345; return ()=>((a=(a*1103515245+12345)&0x7fffffff)/0x7fffffff); })();
+  const ground=(base,row,dots,dark)=>(x,w,h)=>{ x.fillStyle=base; x.fillRect(0,0,w,h);
+    for(let i=0;i<4000;i++){ const v=rnd(); x.fillStyle=v<.5?dark:'rgba(255,255,255,.06)'; x.fillRect(rnd()*w,rnd()*h,2,2); }
+    for(let y=0;y<h;y+=16){ x.fillStyle=row; x.fillRect(0,y+10,w,4); }
+    if(dots) for(let i=0;i<2600;i++){ const y=Math.floor(rnd()*16)*16+2+rnd()*8; x.fillStyle=dots[(rnd()*dots.length)|0]; x.fillRect(rnd()*w,y,2+rnd()*2,2+rnd()*3); } };
+  FIELD_TEX={ sown:mk(ground('#6e4b2c','rgba(40,24,10,.55)',null,'rgba(30,18,8,.35)')),
+    green:mk(ground('#5d4a2a','rgba(40,24,10,.5)',['#5f9a35','#78b043','#4c8a2c'],'rgba(30,18,8,.3)')),
+    ripe:mk(ground('#b8913a','rgba(110,80,25,.45)',['#e2c264','#d7ad45','#f0d27a','#c99a32'],'rgba(90,60,20,.25)')),
+    stubble:mk(ground('#a8905a','rgba(90,70,35,.45)',['#cdb67c','#bba468'],'rgba(70,55,30,.3)')),
+    stalk:mk((x,w,h)=>{ x.clearRect(0,0,w,h); for(let i=0;i<9;i++){ const bx=8+rnd()*(w-16), lean=(rnd()-.5)*14, top=18+rnd()*30;
+        x.strokeStyle='#efe6c8'; x.lineWidth=2.2; x.beginPath(); x.moveTo(bx,h); x.quadraticCurveTo(bx+lean*.3,h*.5,bx+lean,top+16); x.stroke();
+        x.fillStyle='#fff3cf'; for(let k=0;k<7;k++){ x.beginPath(); x.ellipse(bx+lean+((k%2)?3:-3),top+18-k*4.2,2.6,4.2,(k%2?.4:-.4),0,7); x.fill(); } } },64,128) };
+  FIELD_TEX.stalk.wrapS=FIELD_TEX.stalk.wrapT=T.ClampToEdgeWrapping; return FIELD_TEX; }
+function fieldStalkMat(col){ const m=new T.MeshLambertMaterial({map:fieldTextures().stalk, color:col, alphaTest:.45, side:T.DoubleSide});
+  m.onBeforeCompile=sh=>{ sh.uniforms.uTime=FIELD_U.uTime; sh.vertexShader='uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  float ph = instanceMatrix[3].x*.7 + instanceMatrix[3].z*.5; transformed.x += sin(uTime*1.8+ph)*.07*position.y; transformed.z += cos(uTime*1.4+ph)*.04*position.y;'); };
+  m.customProgramCacheKey=()=>'fieldStalk'+col; return m; }
+function makeField(){ const s=BUILD.field.size, g=new T.Group(), tx=fieldTextures();
+  const gm=new T.MeshLambertMaterial({map:tx.sown}); const pl=new T.Mesh(new T.PlaneGeometry(s-.15,s-.15,10,10), gm); pl.rotation.x=-Math.PI/2; pl.position.y=.04; pl.receiveShadow=true; g.add(pl); g.ground=pl;
+  if(((window.EE&&EE.S&&EE.S.gfx)|0)>0){ FIELD_MAT=FIELD_MAT||{green:fieldStalkMat(0x7fb84a), ripe:fieldStalkMat(0xdcb04c), stubble:fieldStalkMat(0xc0a46c)};
+    const geo=new T.PlaneGeometry(.55,1,1,2); geo.translate(0,.5,0); const g2=geo.clone(); g2.rotateY(Math.PI/2); const gg=mergeGeos([geo,g2]);
+    const n=14, im=new T.InstancedMesh(gg, FIELD_MAT.green, n*n), M=new T.Matrix4(), q=new T.Quaternion(), e=new T.Euler(); let i=0;
+    for(let j=0;j<n;j++) for(let k=0;k<n;k++){ const x=-s/2+.4+(k+.5)*(s-.8)/n+(Math.random()-.5)*.25, z=-s/2+.4+(j+.5)*(s-.8)/n+(Math.random()-.5)*.25; e.set(0,Math.random()*3.14,0); q.setFromEuler(e); M.compose(new T.Vector3(x,0,z),q,new T.Vector3(1,1,1)); im.setMatrixAt(i++,M); }
+    im.frustumCulled=true; im.castShadow=false; im.visible=false; g.add(im); g.stalks=im; }
+  g.isField=true; return g; }
+function mergeGeos(list){ const P=[],N=[],U=[],I=[]; let o=0; for(const g of list){ const p=g.attributes.position, n=g.attributes.normal, u=g.attributes.uv; for(let i=0;i<p.count;i++){ P.push(p.getX(i),p.getY(i),p.getZ(i)); N.push(n.getX(i),n.getY(i),n.getZ(i)); U.push(u.getX(i),u.getY(i)); } const ix=g.index.array; for(const v of ix) I.push(v+o); o+=p.count; }
+  const out=new T.BufferGeometry(); out.setAttribute('position',new T.Float32BufferAttribute(P,3)); out.setAttribute('normal',new T.Float32BufferAttribute(N,3)); out.setAttribute('uv',new T.Float32BufferAttribute(U,2)); out.setIndex(I); return out; }
+// Feld schmiegt sich an den Boden (sonst verschwindet es teilweise im Hang)
+function fieldFit(b){ const m=b.mesh; if(!m || !m.ground || m.fitted) return; m.updateMatrixWorld(true); const h0=getH(b.x,b.z), v=new T.Vector3(), inv=new T.Matrix4().copy(m.matrixWorld).invert();
+  const pos=m.ground.geometry.attributes.position; for(let i=0;i<pos.count;i++){ v.set(pos.getX(i),pos.getY(i),0); m.ground.localToWorld(v); const y=getH(v.x,v.z); const w=new T.Vector3(v.x,y+.05,v.z).applyMatrix4(inv); pos.setZ(i, w.y-m.ground.position.y); } pos.needsUpdate=true; m.ground.geometry.computeVertexNormals();
+  if(m.stalks){ const M=new T.Matrix4(), p=new T.Vector3(), q=new T.Quaternion(), sc=new T.Vector3(); m.sBase=[]; for(let i=0;i<m.stalks.count;i++){ m.stalks.getMatrixAt(i,M); M.decompose(p,q,sc); const wv=p.clone().applyMatrix4(m.matrixWorld); p.y=getH(wv.x,wv.z)-h0; m.sBase.push([p.clone(),q.clone()]); } }
+  m.fitted=true; }
+function fieldLook(b){ const m=b.mesh; if(!m || !m.ground) return; fieldFit(b); const st=b.fst||'sown', tx=fieldTextures(); m.ground.material.map=tx[st]; m.ground.material.needsUpdate=true;
+  if(m.stalks){ const h=st==='ripe'?.95:st==='green'?.45:st==='stubble'?.14:0; m.stalks.visible=h>0; if(h>0){ m.stalks.material=FIELD_MAT[st==='ripe'?'ripe':st==='green'?'green':'stubble']; if(m.sBase){ const M=new T.Matrix4(), sc=new T.Vector3(1,h,1); m.sBase.forEach(([p,q],i)=>{ M.compose(p,q,sc); m.stalks.setMatrixAt(i,M); }); m.stalks.instanceMatrix.needsUpdate=true; m.stalks.computeBoundingSphere&&m.stalks.computeBoundingSphere(); } } } }
+function fieldRes(b){ const A=Math.round(250*harvK()); const r={type:'field', kind:'food', amt:0, max:A, x:b.x, z:b.z, mesh:new T.Group(), alive:true, r:b.size*.5-.6, field:b, cap:4};
+  G.res.push(r); b.fieldR=r; b.fst=b.fst||'sown'; b.ft=b.ft||0; if(b.fst==='ripe') r.amt=b.fAmt!=null?b.fAmt:A; fieldLook(b); return r; }
+function fieldHarvested(b){ if(!b || b.dead) return; b.fst='stubble'; b.ft=0; if(b.fieldR) b.fieldR.amt=0; fieldLook(b); }
+function fieldTick(b,dt){ if(!b.fieldR) fieldRes(b);
+  if(!b.farmInit){ b.farmInit=1; G.units.filter(u=>u.owner===b.owner && !u.dead && u.kind==='worker' && !u.inside && (u.state==='idle'||u.site===b) && Math.hypot(u.x-b.x,u.z-b.z)<b.size+2).slice(0,2).forEach(u=>cmdGather(u,b.fieldR)); }   /* die Erbauer werden gleich Bauern */ const st=b.fst||'sown'; if(st==='ripe') return; b.ft=(b.ft||0)+dt;
+  if(b.ft>=FIELD_T[st]){ b.ft=0; b.fst = st==='stubble'?'sown' : st==='sown'?'green' : 'ripe'; if(b.fst==='ripe') b.fieldR.amt=b.fieldR.max; fieldLook(b); if(G.selB===b) drawPanelSoon(); } }
 // V1.3: Rathaus – Steuern alle 30 s (1 Gold je 2 Bürger im Gebiet, mind. 5), Bürger im Gebiet +25 %, Grenzschutz (regionCheck)
 function thTax(b){ const id=b.region!=null&&b.region>=0?b.region:regionAt(b.x,b.z); let n=0; for(const u of G.units) if(u.owner===b.owner && !u.dead && u.kind==='worker'){ if(u.thT==null || G.t-u.thT>2){ u.thT=G.t; u.thR=regionAt(u.x,u.z); } if(u.thR===id) n++; } return Math.max(5, Math.round(n/2)); }
 function townhallTick(dt){ G.thUp=(G.thUp||0)-dt; if(G.thUp<=0){ G.thUp=2; G.thReg=new Set(); for(const b of G.builds) if(b.kind==='townhall' && b.built>=1 && !b.dead){ if(b.region==null||b.region<0) b.region=regionAt(b.x,b.z); G.thReg.add(b.region+':'+b.owner); } }
@@ -6248,6 +6301,7 @@ function finishBuilding(b){
   const d = BUILD[b.kind];
   b.built=1; b.hp=d.hp; b.mesh.scale.y=1;
   if(isMineK(b.kind) && !b.mineR) mineRes(b);
+  if(b.kind==='field' && !b.fieldR) fieldRes(b);
   if(b.kind==='road'){ G.roadAny=true; for(const k of b.roadCells) G.road[k]=1; b.mesh.traverse(o=>{ if(o.isMesh) o.material.opacity=1; }); rbAdd(b); }
   else b.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material.transparent && o.material.opacity<.6){ o.material.opacity=1; o.material.transparent=false; } });
   if(b.kind==='torch') rbAdd(b);   // V4.10: Fackelstäbe zusammenfassen
@@ -6340,6 +6394,7 @@ function updateStorePiles(b){   // V3.27: hieß wie updatePiles() weiter unten u
 }
 function removePiles(b){ if(b.piles){ for(const t in b.piles) G.scene.remove(b.piles[t]); b.piles=null; } }
 function updateBuilding(b,dt){
+  if(b.kind==='field'){ if(b.built>=1) fieldTick(b,dt); return; }
   if((b.kind==='wall'||b.kind==='road') && b.built>=1 && !b.ageT && (!b.queue||!b.queue.length) && b.hp>=BUILD[b.kind].hp){ if(b.bar && b.bar.visible) b.bar.visible=false; return; }   // V1.1 Leistung: fertige, heile Mauern/Wege brauchen nichts pro Bild (bei 2000+ Mauerstücken spürbar)
   if(b.ageT>0){ b.ageT-=dt; if(b.ageT<=0){ b.ageT=0; if(b.owner===0){ setEra(b.ageTo||((G.era|0)+1)); EE.toast('🎉 Willkommen in der '+ERA_NAMES[G.era]+'!'); EE.sfx('fanfare',.7); } } }
   // Rohstoffe: im Stadtzentrum unsichtbar, im Lager wachsen die Vorräte sichtbar IM Gebäude (V1.59)
@@ -6424,6 +6479,7 @@ function aiHelpers(p, tc, workers){ p.hlpT=(p.hlpT||10)-1.5; if(p.hlpT>0) return
   // Heiler: Heiligtum nach Höhlenmalerei, Schamane nach Heilkräutern – vor allem im Krieg
   if(hasTech(p.id,'cave') && G.t>480 && !mine('shrine').length) aiPlace(p,'shrine',tc.x,tc.z,7,14,free,1);
   if((G.era|0)>=1 && hasTech(p.id,'muenzen') && !mine('townhall').length) aiPlace(p,'townhall',tc.x,tc.z,9,18,free,1);   // V1.3
+  if((G.era|0)>=1){ const fm=mine('farm'); if(!fm.length) aiPlace(p,'farm',tc.x,tc.z,10,20,free,1); else if(mine('field').length<4 && p.res.wood>=120) aiPlace(p,'field',fm[0].x,fm[0].z,5,16,free,1); }   // V1.3: KI legt Felder an
   if(unitOK(p.id,'healer')){ const kh=mine('barracks').find(b=>b.built>=1);   // KI: ein Heiler je Kriegerhütte
     if(kh && G.units.filter(u=>u.owner===p.id && !u.dead && u.kind==='healer').length<Math.min(2,healerCap(p.id)) && !kh.queue.includes('healer') && canPay(p,UNIT.healer.cost)){ pay(p,UNIT.healer.cost); kh.queue.push('healer'); } }
   { const sh=mine('shrine').find(b=>b.built>=1);
@@ -6800,7 +6856,7 @@ const STORE_PER=[1000,1400,2000,2600,3200,4000,5000,6000,7000,8000];   // V2.2: 
 function storeCap(o){ const p=G.players[o]; if(!p) return 1e9; const tk=Math.floor(G.t*2); if(p.capAt===tk && p.capV) return p.capV;
   // V1.01: Stadtzentrum fasst 1000, jedes Lager 3000 je Rohstoff (spätere Epochen entsprechend mehr)
   /* V1.6: feste Werte für alle Epochen – Stadtzentrum 1000, Lager 10.000, Hütten/Werkstätten 250 je Rohstoff */
-  const CAP={tc:1000,bigtc:1000,store:10000,lumber:250,hunter:250,fisher:250,mason:250,goldhut:250}; let c=0;
+  const CAP={tc:1000,bigtc:1000,store:10000,lumber:250,hunter:250,fisher:250,mason:250,goldhut:250,farm:250}; let c=0;
   for(const b of G.builds) if(b.owner===o && !b.dead && b.built>=1 && CAP[b.kind]) c+=CAP[b.kind]*((b.kind==='tc'||b.kind==='bigtc'||b.kind==='store')&&hasTech(o,'vorrat')?1.5:1);   // V1.3: Vorratshaltung
   p.capAt=tk; p.capV=Math.max(1000,c); return p.capV; }
 let fullToastT=0;
@@ -6969,7 +7025,7 @@ function update(dt){
   G.tutT=(G.tutT||0)-dt; if(G.tutT<0){ G.tutT=.25; updateTut(); }
   if(!G.tutNote && G.tut===0 && G.t>4){ G.tutNote=1; EE.toast('💡 Das Tutorial kannst du jederzeit ausschalten: „Ausschalten“ oder Einstellungen → Tutorial'); }
   G.nbT=(G.nbT||0)-dt; if(G.nbT<0){ G.nbT=2; updateNeedB(); surrenderTick(); regionCheck(); for(const b of G.builds) if(b.kind==='elder' && !b.dead && elders(b).length) helpersOut(b); }   // V1.1: Älteste gibt es nicht mehr – alte Spielstände: Leute aus der Forschungshütte holen
-  heroTick(dt); foodTick(dt); townhallTick(dt);
+  heroTick(dt); foodTick(dt); townhallTick(dt); FIELD_U.uTime.value=G.t;
   G.knT=(G.knT||0)-dt; if(G.knT<0){ G.knT=1; knowTick(); prospectTick(); }   /* V1.03 */
   G.mineT=(G.mineT||0)-dt; if(G.mineT<0){ G.mineT=2; for(const b of G.builds) if(isMineK(b.kind) && b.built>=1 && !b.dead && !b.mineR) mineRes(b); updateRespawn(); updateHappy(2); qPendTick(); specialistTick(); }   // V2.74: kein automatisches Nachbilden mehr – nur was du bestätigst
   G.pileT=(G.pileT||0)-dt; if(G.pileT<0){ G.pileT=1.5; updatePiles(); }
@@ -8604,6 +8660,7 @@ function terrCheck(owner, kind, x, z){
   if(kind==='goldmine' && !depositAt(x,z,'gold') && !veinAt(x,z,'gold')) return 'Goldmine nur direkt auf ein Golderz setzen';
   if(kind==='ironmine' && !depositAt(x,z,'metal') && !veinAt(x,z,'metal')) return 'Eisenmine nur direkt auf ein Eisenerz setzen';
   const id=regionAt(x,z), o=regOwner(id);
+  if(kind==='field' && !G.builds.some(b=>b.kind==='farm' && b.owner===owner && !b.dead && Math.hypot(b.x-x,b.z-z)<FIELD_R)) return 'Felder nur in der Nähe eines Bauernhofs';   // V1.3
   if(kind==='townhall' && id>=0 && G.builds.some(b=>b.kind==='townhall' && !b.dead && b.owner===owner && (b.region!=null&&b.region>=0?b.region:regionAt(b.x,b.z))===id)) return 'In diesem Gebiet steht schon ein Rathaus (1 je Gebiet)';   // V1.3
   if(kind==='tc'){
     if(id<0) return 'Hier kann man kein Gebiet gründen';
