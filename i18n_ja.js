@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzung ja (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['ja']={
+"Wohnhaus": "住居",
+"Kaserne": "兵舎",
+"Bibliothek": "図書館",
+"Feuerschale": "火鉢",
 "Alles erforscht": "すべて研究済み",
 "Forschung öffnen": "研究を開く",
 "Bekehren": "改宗させる",

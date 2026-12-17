@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzung pl (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['pl']={
+"Wohnhaus": "Dom",
+"Kaserne": "Koszary",
+"Bibliothek": "Biblioteka",
+"Feuerschale": "Kosz ogniowy",
 "Alles erforscht": "Wszystko zbadane",
 "Forschung öffnen": "Otwórz badania",
 "Bekehren": "Nawróć",

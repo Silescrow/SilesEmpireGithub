@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzung ru (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['ru']={
+"Wohnhaus": "Жилой дом",
+"Kaserne": "Казарма",
+"Bibliothek": "Библиотека",
+"Feuerschale": "Жаровня",
 "Alles erforscht": "Всё изучено",
 "Forschung öffnen": "Открыть исследования",
 "Bekehren": "Обратить",

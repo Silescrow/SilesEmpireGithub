@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzung es (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['es']={
+"Wohnhaus": "Casa",
+"Kaserne": "Cuartel",
+"Bibliothek": "Biblioteca",
+"Feuerschale": "Brasero",
 "Alles erforscht": "Todo investigado",
 "Forschung öffnen": "Abrir investigación",
 "Bekehren": "Convertir",

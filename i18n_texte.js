@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzungen (Deutsch → [Englisch, Türkisch]). Neue Texte hier ergänzen – der Test meldet fehlende. */
 window.EE_TEXTE = {
+"Wohnhaus": ["House", "Ev"],
+"Kaserne": ["Barracks", "Kışla"],
+"Bibliothek": ["Library", "Kütüphane"],
+"Feuerschale": ["Fire bowl", "Ateş kâsesi"],
 "Eisen": ["Iron", "Demir"],
 "Eisenerz": ["Iron ore", "Demir cevheri"],
 "Eisenmine": ["Iron mine", "Demir madeni"],

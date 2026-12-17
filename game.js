@@ -87,7 +87,8 @@ const TECH = {
 const AGE_NEED = 6;
 /* V4.31: Jede Epoche hat ihre eigenen Icons – Bilder der Steinzeit werden automatisch gegen die der aktuellen Epoche getauscht */
 const EP_IMG = { 1:{ 'ui/res_nahrung.png':'ui/an_nahrung.png', 'ui/res_holz.png':'ui/an_holz.png', 'ui/res_stein.png':'ui/an_stein.png', 'ui/ic_barren.png':'ui/an_gold.png',
-  'ui/res_bevoelkerung.png':'ui/an_bevoelkerung.png', 'ui/ic_bauer.png':'ui/an_bauer.png', 'ui/ic_krieger.png':'ui/an_soldat.png', 'ui/ic_kind.png':'ui/an_kind.png' } };
+  'ui/res_bevoelkerung.png':'ui/an_bevoelkerung.png', 'ui/ic_bauer.png':'ui/an_bauer.png', 'ui/ic_krieger.png':'ui/an_soldat.png', 'ui/ic_kind.png':'ui/an_kind.png', 'ui/res_eisen.png':'ui/an_eisen.png',
+  'ui/bm_tc.png':'ui/an_bm_tc.png', 'ui/bm_house.png':'ui/an_bm_house.png', 'ui/bm_store.png':'ui/an_bm_store.png', 'ui/bm_elder.png':'ui/an_bm_elder.png', 'ui/bm_barracks.png':'ui/an_bm_barracks.png', 'ui/bm_tower.png':'ui/an_bm_tower.png', 'ui/bm_shrine.png':'ui/an_bm_shrine.png', 'ui/bm_lumber.png':'ui/an_bm_lumber.png', 'ui/bm_mason.png':'ui/an_bm_mason.png', 'ui/bm_quarry.png':'ui/an_bm_quarry.png', 'ui/bm_goldmine.png':'ui/an_bm_goldmine.png', 'ui/bm_ironmine.png':'ui/an_bm_ironmine.png', 'ui/bm_forester.png':'ui/an_bm_forester.png', 'ui/bm_hunter.png':'ui/an_bm_hunter.png', 'ui/bm_fisher.png':'ui/an_bm_fisher.png', 'ui/bm_pen.png':'ui/an_bm_pen.png', 'ui/bm_market.png':'ui/an_bm_market.png', 'ui/bm_goldhut.png':'ui/an_bm_goldhut.png', 'ui/bm_torch.png':'ui/an_bm_torch.png', 'ui/bm_road.png':'ui/an_bm_road.png' } };   /* V1.3: Antike-Baumenü-Bilder + Eisen */
 const epMap = () => { const e=(G&&G.era)|0; let m=null; for(const k in EP_IMG) if(+k<=e) m=EP_IMG[k]; return m; };
 function epFix(root){ const m=epMap(); if(!m || !root || !root.querySelectorAll) return;
   const fx=(el,at)=>{ const v=el.getAttribute(at); if(v && m[v]) el.setAttribute(at,m[v]); };
@@ -98,7 +99,9 @@ const ERA_OPEN = [true, false, false, false, false, false, false, false, false, 
 const ERA_NAMES = ['Steinzeit','Antike','Mittelalter','Neuzeit','Industriezeit','Erster Weltkrieg','Zweiter Weltkrieg','Kalter Krieg','Moderne','Zukunft'];
 const AGE_COST = e => ({food:800*e, wood:600*e, stone:400*e, gold:200*e});
 const AGE_TIME = 60;
-function setEra(e){ G.era=e; G.age=e+1; G.epoch=e; if(e>=1) antSwap();
+const ERA_BN = {1:{house:'Wohnhaus', barracks:'Kaserne', shrine:'Tempel', elder:'Bibliothek', torch:'Feuerschale'}}, BN0={};   // V1.3: Gebäude heißen je Epoche anders
+function eraNames(e){ for(const k in BUILD){ if(BN0[k]==null) BN0[k]=BUILD[k].name; let n=BN0[k]; for(const q in ERA_BN) if(+q<=e && ERA_BN[q][k]) n=ERA_BN[q][k]; BUILD[k].name=n; } }
+function setEra(e){ G.era=e; G.age=e+1; G.epoch=e; eraNames(e); if(e>=1) antSwap();
   for(let i=1;i<=10;i++){ $('#game').classList.remove('ep'+i); document.documentElement.classList.remove('ep'+i); } $('#game').classList.add('ep'+(e+1),'epx'); document.documentElement.classList.add('ep'+Math.min(10,e+1));
   const et=document.getElementById('eraT'); if(et) et.textContent=ERA_NAMES[e]; epFix(document.body); try{ updateHUD(); drawPanel(); }catch(_){} }
    // so viele Forschungen der Epoche braucht man zum Aufsteigen
@@ -201,6 +204,7 @@ async function start(sv){
   const gfx = S.gfx|0;
   G = { mapI, tt5: !sv, jrest: sv && sv.jrest ? sv.jrest : undefined, jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, hexR: sv ? (sv.hexR|0) : 1, cR: sv ? (sv.cR|0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false||S.tut===0?99:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
         players:[], sel:[], selB:null, place:null, running:true, raf:0, msgT:0 };
+  eraNames(G.era|0);   /* V1.3: Gebäudenamen der Epoche */
   G.rand = rng(G.seed);
   [civ, ...others.slice(0,foes)].forEach((c,i)=>{ const pk=sv?null:pickOf[c[0]], dS=S.diff|0;
     const diff = i===0 ? 1 : sv ? ((sv.pd&&sv.pd[i])??Math.min(2,dS)) : (pk && pk!=='a' && pk!=='f' && pk!=='n') ? pk-1 : dS===3 ? (Math.random()*3|0) : pk==='a' ? 1 : Math.min(2,dS);
@@ -718,9 +722,9 @@ function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
   h += `<!--BG-->`;   // V4.02: Baukarten als Raster, 6 pro Reihe
   const B={
     tc:()=>`<button class="ab" data-a="b-tc"><span class="ai"><img class="ic" src="ui/bm_tc.png" alt=""></span>Stadtzentrum<span class="ac">${costText(bcost(0,'tc'))}</span></button>`,
-    house:()=>`<button class="ab" data-a="b-house"><span class="ai"><img class="ic" src="ui/bm_house.png" alt=""></span>Hütte<span class="ac">${costText(bcost(0,'house'))}</span></button>`,
+    house:()=>`<button class="ab" data-a="b-house"><span class="ai"><img class="ic" src="ui/bm_house.png" alt=""></span>${BUILD.house.name}<span class="ac">${costText(bcost(0,'house'))}</span></button>`,
     store:()=>`<button class="ab" data-a="b-store"><span class="ai"><img class="ic" src="ui/bm_store.png" alt=""></span>Lager<span class="ac">${costText(bcost(0,'store'))}</span></button>`,
-    shrine:()=>`<button class="ab" data-a="b-shrine"><span class="ai"><img class="ic" src="ui/bm_shrine.png" alt=""></span>Heiligtum<span class="fx">${SPECIAL_INFO.shrine.short}</span><span class="ac">${costText(bcost(0,'shrine'))}</span></button>`,
+    shrine:()=>`<button class="ab" data-a="b-shrine"><span class="ai"><img class="ic" src="ui/bm_shrine.png" alt=""></span>${BUILD.shrine.name}<span class="fx">${SPECIAL_INFO.shrine.short}</span><span class="ac">${costText(bcost(0,'shrine'))}</span></button>`,
     lumber:()=>`<button class="ab" data-a="b-lumber"><span class="ai"><img class="ic" src="ui/bm_lumber.png" alt=""></span>Holzfäller<span class="fx">${SPECIAL_INFO.lumber.short}</span><span class="ac">${costText(bcost(0,'lumber'))}</span></button>`,
     mason:()=>`<button class="ab" data-a="b-mason"><span class="ai"><img class="ic" src="ui/bm_mason.png" alt=""></span>Steinmetz<span class="fx">${SPECIAL_INFO.mason.short}</span><span class="ac">${costText(bcost(0,'mason'))}</span></button>`,
     quarry:()=>`<button class="ab" data-a="b-quarry"><span class="ai"><img class="ic" src="ui/bm_quarry.png" alt=""></span>Steinbruch<span class="fx">auf Steinfelsen · ${mineAmt('quarry')} Stein</span><span class="ac">${costText(bcost(0,'quarry'))}</span></button>`,
@@ -732,12 +736,12 @@ function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
     ironmine:()=>`<button class="ab" data-a="b-ironmine"><span class="ai"><img class="ic" src="ui/bm_ironmine.png" alt=""></span>Eisenmine<span class="fx">auf Eisenerz · ${mineAmt('ironmine')} Eisen</span><span class="ac">${costText(bcost(0,'ironmine'))}</span></button>`,
     pen:()=>`<button class="ab" data-a="b-pen"><span class="ai"><img class="ic" src="ui/bm_pen.png" alt=""></span>Viehgehege<span class="fx">${SPECIAL_INFO.pen.short}</span><span class="ac">${costText(bcost(0,'pen'))}</span></button>`,
     market:()=>`<button class="ab" data-a="b-market"><span class="ai"><img class="ic" src="ui/bm_market.png" alt=""></span>Marktplatz<span class="ac">${costText(bcost(0,'market'))}</span></button>`,
-    elder:()=>`<button class="ab" data-a="b-elder"><span class="ai"><img class="ic" src="ui/bm_elder.png" alt=""></span>Forschungshütte<span class="ac">${costText(bcost(0,'elder'))}</span></button>`,
-    barracks:()=>`<button class="ab" data-a="b-barracks"><span class="ai"><img class="ic" src="ui/bm_barracks.png" alt=""></span>Kriegerhütte<span class="ac">${costText(bcost(0,'barracks'))}</span></button>`,
+    elder:()=>`<button class="ab" data-a="b-elder"><span class="ai"><img class="ic" src="ui/bm_elder.png" alt=""></span>${BUILD.elder.name}<span class="ac">${costText(bcost(0,'elder'))}</span></button>`,
+    barracks:()=>`<button class="ab" data-a="b-barracks"><span class="ai"><img class="ic" src="ui/bm_barracks.png" alt=""></span>${BUILD.barracks.name}<span class="ac">${costText(bcost(0,'barracks'))}</span></button>`,
     tower:()=>`<button class="ab" data-a="b-tower"><span class="ai"><img class="ic" src="ui/bm_tower.png" alt=""></span>Wachturm<span class="ac">${costText(bcost(0,'tower'))}</span></button>`,
     wall:()=>`<button class="ab" data-a="b-wall"><span class="ai"><img class="ic" src="ui/bm_wall.png" alt=""></span>Mauer<span class="ac">${costText(bcost(0,'wall'))}/Stück</span></button>`,
     road:()=>`<button class="ab" data-a="b-road"><span class="ai"><img class="ic" src="ui/bm_road.png" alt=""></span>Weg<span class="ac"><span class="c ok">${ICON.stone}1</span>/3 m</span></button>`,
-    torch:()=>`<button class="ab" data-a="b-torch"><span class="ai"><img class="ic" src="ui/bm_torch.png" alt=""></span>Fackel<span class="fx">${SPECIAL_INFO.torch.short}</span><span class="ac">${costText(bcost(0,'torch'))}</span></button>`,
+    torch:()=>`<button class="ab" data-a="b-torch"><span class="ai"><img class="ic" src="ui/bm_torch.png" alt=""></span>${BUILD.torch.name}<span class="fx">${SPECIAL_INFO.torch.short}</span><span class="ac">${costText(bcost(0,'torch'))}</span></button>`,
   };
   // V4.02: feste, sinnvolle Reihenfolge (Wichtigstes zuerst), Gesperrtes ans Ende
   /* V1.1: Reihenfolge wie im Spielverlauf – zuerst was man von Anfang an braucht (Holzfäller …), dann was die Forschung freischaltet, in Reihenfolge der Forschungen. Bleibt fest (nichts rutscht beim Freischalten). */
@@ -871,6 +875,7 @@ function updateAge(u,dt){
 }
 function growUp(u){
   u.kind='worker'; u.age=0; u.hp=u.maxHp=UNIT.worker.hp; setStage(u,null); u.stage=null;
+  if(/^antkid|^cave/.test((u.mesh.userData||{}).key||'') && (G.era|0)>=1 && MODELS.antm){ G.nextSex=u.sex; swapUnitMesh(u, makeWorker(COLORS[u.owner])); }   // V1.3: Kind wird erwachsen → Bürger-Modell
   const old=u.home; u.home=null; u.moveOut=true; u.oldHome=old;
   const nh = findHome(u, occupancy(), old);
   if(nh){ u.home=nh; cmdMove(u, nh.x+(G.rand()-.5)*3, nh.z+nh.size*.5+1.2); }
@@ -1035,8 +1040,9 @@ function setBowSlot(g, inHand){
   else { const ws=g.bowK*g.bowS; w.scale.setScalar(ws); w.rotation.set(...BOW_T.back.r); w.position.set(...BOW_T.back.p).add(mid.applyEuler(w.rotation).multiplyScalar(-ws)); g.add(w); }
 }
 function makeSoldier(kind, color){
-  const own = (kind==='chief'||kind==='shaman'||kind==='healer') && MODELS[kind];   // V1.02: eigene Modelle für Anführer und Heiler (Skelett automatisch)
-  const key = own ? kind : MODELS.warrior ? 'warrior' : (Math.random()<.5?'cavem':'cavef');
+  const antC = kind==='chief' && (G&&G.era|0)>=1 && MODELS.antchief;   // V1.3: Feldherr ab der Antike
+  const own = antC || ((kind==='chief'||kind==='shaman'||kind==='healer') && MODELS[kind]);   // V1.02: eigene Modelle für Anführer und Heiler (Skelett automatisch)
+  const key = antC ? 'antchief' : own ? kind : MODELS.warrior ? 'warrior' : (Math.random()<.5?'cavem':'cavef');
   const g = makeRigged(key, (kind==='chief'?1.55:1.45)*HUMAN, color); if(!g) return makeWorker(color);   // V2.95: Krieger genauso groß wie Bürger
   g.rig.hips.userData.y0 = g.rig.hips.position.y; g.userData.key=key;
   if(own && g.club) g.club.visible=false;
@@ -3727,6 +3733,8 @@ function makeWorker(color){
   geos();
   const sx = G && G.nextSex; if(G) G.nextSex=null;
   const an=(G&&G.era|0)>=1 && MODELS.antm && MODELS.antf, fem = sx==='f' ? true : sx==='m' ? false : Math.random()<.5;   // V4.31: ab der Antike Antike-Bauern
+  const kid = G && G.nextKid; if(G) G.nextKid=false;
+  if(kid && an && MODELS.antkid_m && MODELS.antkid_f){ const kk=fem?'antkid_f':'antkid_m', g=makeRigged(kk, 1.38*HUMAN, color); if(g){ g.rig.hips.userData.y0=g.rig.hips.position.y; g.userData.key=kk; if(g.club) g.club.visible=false; return g; } }   // V1.3: eigene Kinder ab der Antike
   const key = an ? (()=>{ const l=(fem?['antf','antf2','antf3','antf4']:['antm','antm2']).filter(k=>MODELS[k]); return l[(Math.random()*l.length)|0]; })() : (fem ? 'cavef' : 'cavem');
   if(MODELS[key]){ const g = makeRigged(key, (an?1.38:1.45)*HUMAN, color); if(g){ g.rig.hips.userData.y0 = g.rig.hips.position.y; g.userData.key=key; return g; } }
   const g = new T.Group();
@@ -4370,14 +4378,15 @@ function loadModels(gfx){
 /* V4.33: ANTIKE – Modelle werden erst geladen, wenn ein Volk die Antike erreicht (oder das Spiel dort beginnt) */
 const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'baeuerin', antf3:'roemerin', antf4:'griechin',
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
-  a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch' };
+  a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
+  a_library:'bibliothek', a_brazier:'feuerschale', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen' };   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
   const low=((window.EE&&EE.S&&EE.S.gfx)|0)===0;   // Grafik „Niedrig“: schlanke Fassung, sonst volle Qualität wie die Steinzeit
   antReady=Promise.all(Object.entries(ANT_FILES).map(([k,f])=>fetch('models/antike/'+(low?'niedrig/':'')+f+'.glb').then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(parseGLB).then(m=>{ MODELS[k]=m; }).catch(()=>{})));
   return antReady; }
-const ANT_KIND = { tc:[['a_tc'],6.4], house:[['a_house','a_house2'],3.7], barracks:[['a_barr'],4.6], tower:[['a_tower'],3.0], elder:[['a_temple'],4.8], shrine:[['a_temple'],4.2],
+const ANT_KIND = { tc:[['a_tc'],6.4], house:[['a_house','a_house2'],3.7], barracks:[['a_barr'],4.6], tower:[['a_tower'],3.0], elder:[['a_library'],5.4], shrine:[['a_temple'],4.2],
   lumber:[['a_lumber'],4.0], mason:[['a_mason'],4.2], goldmine:[['a_goldmine'],4.4], hunter:[['a_hunter'],4.0], fisher:[['a_fisher'],4.2], market:[['a_market'],4.4],
   forester:[['a_forester'],4.2], goldhut:[['a_goldhut'],3.6], store:[['a_store'],4.3], pen:[['a_pen'],5.2], quarry:[['a_quarry'],4.6] };
 function makeAnt(kind, color, owner, seed){
@@ -4400,7 +4409,19 @@ function antSwap(){ if((G.era|0)<1) return; loadAntike().then(()=>{ if(!G || !G.
     if(old.fireFx && old.fireFx.light && old.fireFx.light.parent) old.fireFx.light.parent.remove(old.fireFx.light);
     for(const k of ['doors','open']) if(old[k]!==undefined && nm[k]===undefined) nm[k]=old[k];
     nm.userData=old.userData; b.mesh=nm; b.antM=true; }
+  // V1.3: Fackeln werden zu Feuerschalen
+  if(MODELS.a_brazier) for(const b of G.builds){ if(b.dead || b.antM || b.kind!=='torch' || !b.mesh) continue; const old=b.mesh, nm=makeTorch();
+    nm.position.copy(old.position); nm.rotation.copy(old.rotation); nm.scale.copy(old.scale); const par=old.parent||G.scene; par.remove(old); par.add(nm); nm.userData=old.userData; b.mesh=nm; b.antM=true;
+    if(b.rb!=null){ rbDel(b); rbAdd(b); } }
+  // V1.3: auch die Menschen bekommen ihr Antike-Aussehen (Bürger, Kinder, Feldherr)
+  for(const u of G.units){ if(u.dead || u.antM || !u.mesh) continue; const k=(u.mesh.userData||{}).key||'';
+    if((u.kind==='worker'||u.kind==='kid') && /^cave/.test(k)){ G.nextSex=u.sex; if(u.kind==='kid') G.nextKid=true; swapUnitMesh(u, makeWorker(COLORS[u.owner])); u.antM=true; }
+    else if(u.kind==='chief' && k==='chief' && MODELS.antchief){ swapUnitMesh(u, makeSoldier('chief', COLORS[u.owner])); u.antM=true; } }
   try{ drawPanel(); }catch(_){} }); }
+// V1.3: Modell einer Einheit austauschen (Lage, Größe, Sichtbarkeit bleiben)
+function swapUnitMesh(u, nm){ const old=u.mesh; if(!old || !nm) return;
+  nm.position.copy(old.position); nm.rotation.copy(old.rotation); nm.scale.copy(old.scale); nm.visible=old.visible;
+  const par=old.parent||G.scene; par.remove(old); par.add(nm); u.mesh=nm; }
 function modelMesh(k, width){
   const m = MODELS[k]; const bb = m.geo.boundingBox;
   const s = width / Math.max(bb.max.x-bb.min.x, bb.max.z-bb.min.z);
@@ -4851,8 +4872,9 @@ function makeTorch(){
   geos();
   const g = new T.Group();
   // V2.91: Steinzeit-Fackel – Holzstab mit umwickeltem Kopf, leicht schräg in den Boden gesteckt
-  if(MODELS.torchSt){ const m=modelByHeight('torchSt', TORCH_H); m.rotation.z=.06; g.add(m); } else if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
-  const fx = new T.Group(); fx.visible=false; /* V4.08: nur noch Ankerpunkt – die Flamme zeichnet das gemeinsame Fackel-Punkte-Objekt */ /* V3.00: Schein orange statt weiß */ fx.traverse(o=>{ o.renderOrder=6; }); /* V3.05: Flamme nach dem Weg zeichnen, sonst verdeckt der Weg sie */ fx.position.y=TORCH_H-.06; if(MODELS.torchSt) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
+  const brz=(G&&G.era|0)>=1 && MODELS.a_brazier;   // V1.3: Antike = Feuerschale aus Bronze
+  if(brz) g.add(modelByHeight('a_brazier', TORCH_H)); else if(MODELS.torchSt){ const m=modelByHeight('torchSt', TORCH_H); m.rotation.z=.06; g.add(m); } else if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
+  const fx = new T.Group(); fx.visible=false; /* V4.08: nur noch Ankerpunkt – die Flamme zeichnet das gemeinsame Fackel-Punkte-Objekt */ /* V3.00: Schein orange statt weiß */ fx.traverse(o=>{ o.renderOrder=6; }); /* V3.05: Flamme nach dem Weg zeichnen, sonst verdeckt der Weg sie */ fx.position.y=brz?TORCH_H+.08:TORCH_H-.06; if(MODELS.torchSt && !brz) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
   return g;
 }
 /* V4.08: Alle Fackelflammen in EINEM Zeichenaufruf (ein Punkte-Objekt mit Flammen-Shader) statt 5–14 Sprites pro Fackel */
@@ -5138,13 +5160,14 @@ function pickName(o, sx){ const N=window.EE_NAMEN; if(!N) return ''; const c=G.p
   return L[(G.rand()*L.length)|0]; }
 function spawnWorker(owner,x,z,kind){
   kind = kind||'worker';
+  if(kind==='kid') G.nextKid=true;
   const m = (kind==='worker'||kind==='kid'||(kind==='healer'&&!MODELS.healer)) ? makeWorker(COLORS[owner]) : kind==='ox' ? (makeDeer('ox')||makeWorker(COLORS[owner])) : makeSoldier(kind, COLORS[owner]);
   G.nextSex=null; m.position.set(x,getH(x,z),z);
   G.scene.add(m);
   const ring = new T.Mesh(GEO.ring, new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.6, depthWrite:false}));
   ring.visible=false; G.scene.add(ring);
   const U = UNIT[kind];
-  const sx0 = (m.userData.key==='cavef'||/^antf/.test(m.userData.key||''))?'f':'m', nm0=G.nextName||pickName(owner, sx0); G.nextName=null;   // V1.0: jeder Mensch hat einen Vornamen passend zur Herkunft
+  const sx0 = (m.userData.key==='cavef'||/^antf/.test(m.userData.key||'')||m.userData.key==='antkid_f')?'f':'m', nm0=G.nextName||pickName(owner, sx0); G.nextName=null;   // V1.0: jeder Mensch hat einen Vornamen passend zur Herkunft
   const u = {kind, name:kind==='ox'?undefined:nm0, hp:U.hp, maxHp:U.hp, cd:0, sex:sx0, owner, x, z, mesh:m, ring, state:'idle', path:null, pi:0, carry:{type:null,amt:0},
              target:null, site:null, speed:U.speed, phase:Math.random()*6, face:0, repath:0, gt:0, lastType:null};
   if(kind==='worker') u.age = G.rand()*AGE_OLD*.45;          // Erwachsene starten verschieden alt

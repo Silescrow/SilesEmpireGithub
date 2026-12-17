@@ -1,5 +1,9 @@
 /* Siles Empire · Übersetzung zh (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['zh']={
+"Wohnhaus": "住宅",
+"Kaserne": "兵营",
+"Bibliothek": "图书馆",
+"Feuerschale": "火盆",
 "Alles erforscht": "全部研究完成",
 "Forschung öffnen": "打开研究",
 "Bekehren": "感化",
