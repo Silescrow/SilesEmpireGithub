@@ -1078,12 +1078,15 @@ function makeMounted(kind, color){   // V1.5: Reiter = ein Modell (Reiter + Pfer
   const m=MODELS[kind==='hspear'?'antrs':'antrb']; if(!m) return null;
   const key=kind==='hspear'?'antrs':'antrb'; if(!m.geo.boundingBox) m.geo.computeBoundingBox();
   const g=new T.Group(), bb=m.geo.boundingBox, s=1.95*HUMAN/(bb.max.y-bb.min.y);
-  // V1.6: Pferd mit Skelett (wie die Tiere: buildQuadRig) – die Beine laufen im Galopp mit
-  let body=makeAnimal(key, 1.95*HUMAN, {legTop:.33, band:.13, rad:.13}); if(body && body.quad) body.quad.amp=.42; if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } g.add(body);
+  let body;
+  if(m.skin){ const sk=buildSkinned(m); body=new T.Group(); body.add(sk.root); body.scale.setScalar(s); body.position.y=-bb.min.y*s; g.anim=sk; }   // V1.8: Meshy-Reiter mit echter Gang-/Renn-Animation
+  else { // V1.6: Pferd mit Skelett (wie die Tiere: buildQuadRig) – die Beine laufen im Galopp mit
+  body=makeAnimal(key, 1.95*HUMAN, {legTop:.33, band:.13, rad:.13}); if(body && body.quad) body.quad.amp=.42; if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } }
+  g.add(body);
   const L=(bb.max.z-bb.min.z)*s, H=(bb.max.y-bb.min.y)*s, W=(bb.max.x-bb.min.x)*s, cm=mat(color);
   for(const sx of [-1,1]){ const d=new T.Mesh(GEO.box, cm); d.scale.set(.02, H*.1, L*.17); d.position.set(sx*W*.2, H*.45, -L*.05); g.add(d); }   // Satteldecke links/rechts
-  if(kind==='hbow' && MODELS.w_bow){ const w=new T.Mesh(MODELS.w_bow.geo, MODELS.w_bow.mat); if(!MODELS.w_bow.geo.boundingBox) MODELS.w_bow.geo.computeBoundingBox(); const wb=MODELS.w_bow.geo.boundingBox, k=.95/(wb.max.y-wb.min.y);
-    w.scale.setScalar(k); w.rotation.set(0,0,.35); w.position.set(W*.3, H*.66, L*.04); g.add(w); }
+  if(kind==='hbow' && !m.skin && MODELS.w_bow){ const w=new T.Mesh(MODELS.w_bow.geo, MODELS.w_bow.mat); if(!MODELS.w_bow.geo.boundingBox) MODELS.w_bow.geo.computeBoundingBox(); const wb=MODELS.w_bow.geo.boundingBox, k=.95/(wb.max.y-wb.min.y);
+    w.scale.setScalar(k); w.rotation.set(0,0,-.35); w.position.set(-W*.3, H*.66, L*.04); g.add(w); }   // V1.8: Bogen auf der anderen Seite (linke Hand)
   g.body=body; g.mounted=true; g.load=new T.Object3D(); g.load.visible=false; g.userData.key=kind; return g;
 }
 function makeSoldier(kind, color){
@@ -4439,6 +4442,43 @@ function parseGLB(buf){
   }
   return texP.then(()=>({geo, mat}));
 }
+/* V1.8: Modelle MIT Skelett und Animationen (Meshy „animate“: Reiter mit Gehen/Rennen) – eigener kleiner glTF-Leser für Haut, Knochen und Bewegungen */
+function parseSkinGLB(buf){
+  const dv=new DataView(buf), jl=dv.getUint32(12,true), j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bo=20+jl+8;
+  const acc=i=>{ const a=j.accessors[i], bv=j.bufferViews[a.bufferView], n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type], C={5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5121:Uint8Array}[a.componentType];
+    const off=bo+(bv.byteOffset||0)+(a.byteOffset||0); return new C(buf.slice(off, off+a.count*n*C.BYTES_PER_ELEMENT)); };
+  const mi=j.nodes.findIndex(n=>n.mesh!=null), pr=j.meshes[j.nodes[mi].mesh].primitives[0], at=pr.attributes, geo=new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(acc(at.POSITION),3));
+  if(at.NORMAL!=null) geo.setAttribute('normal', new T.BufferAttribute(acc(at.NORMAL),3));
+  if(at.TEXCOORD_0!=null) geo.setAttribute('uv', new T.BufferAttribute(acc(at.TEXCOORD_0),2));
+  geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(Uint16Array.from(acc(at.JOINTS_0)),4));
+  geo.setAttribute('skinWeight', new T.BufferAttribute(Float32Array.from(acc(at.WEIGHTS_0)),4));
+  const ix=acc(pr.indices); geo.setIndex(new T.BufferAttribute(ix instanceof Uint8Array?Uint16Array.from(ix):ix,1));
+  if(at.NORMAL==null) geo.computeVertexNormals(); geo.computeBoundingBox();
+  const sk=j.skins[j.nodes[mi].skin], nm=i=>T.PropertyBinding.sanitizeNodeName(j.nodes[i].name||('k'+i));
+  const tpl={skin:true, geo, nodes:j.nodes.map((n,i)=>({name:nm(i), t:n.translation, r:n.rotation, s:n.scale, ch:n.children||[], joint:sk.joints.includes(i)})),
+    roots:(j.scenes[j.scene||0]||j.scenes[0]).nodes, mi, joints:sk.joints, ibm:acc(sk.inverseBindMatrices), clips:{}};
+  for(const a of j.animations||[]){ const tr=[];
+    for(const c of a.channels){ const sm=a.samplers[c.sampler], path={translation:'position', rotation:'quaternion', scale:'scale'}[c.target.path]; if(!path) continue;
+      const K=path==='quaternion'?T.QuaternionKeyframeTrack:T.VectorKeyframeTrack; tr.push(new K(nm(c.target.node)+'.'+path, Array.from(acc(sm.input)), Array.from(acc(sm.output)))); }
+    tpl.clips[(a.name||'').toLowerCase()]=new T.AnimationClip(a.name, -1, tr); }
+  const mat=new T.MeshLambertMaterial({side:T.DoubleSide}); tpl.mat=mat;
+  const m0=j.materials&&j.materials[pr.material||0], ti=m0&&m0.pbrMetallicRoughness&&m0.pbrMetallicRoughness.baseColorTexture;
+  if(!ti) return Promise.resolve(tpl);
+  const im=j.images[j.textures[ti.index].source], bv=j.bufferViews[im.bufferView], blob=new Blob([new Uint8Array(buf, bo+(bv.byteOffset||0), bv.byteLength)],{type:im.mimeType||'image/jpeg'});
+  return new Promise(res=>{ const img=new Image(); img.onload=()=>{ const t=new T.Texture(img); t.flipY=false; t.colorSpace=T.SRGBColorSpace; t.anisotropy=TEX_Q().an; t.needsUpdate=true; mat.map=t; mat.needsUpdate=true; res(tpl); }; img.onerror=()=>res(tpl); img.src=URL.createObjectURL(blob); });
+}
+function buildSkinned(tp){   // eigene Knochen je Einheit, gemeinsame Form und Bewegungen
+  const ob=tp.nodes.map((n,i)=>{ const o = n.joint ? new T.Bone() : i===tp.mi ? null : new T.Object3D(); if(!o) return null; o.name=n.name;
+    if(n.t) o.position.fromArray(n.t); if(n.r) o.quaternion.fromArray(n.r); if(n.s) o.scale.fromArray(n.s); return o; });
+  const mesh=new T.SkinnedMesh(tp.geo, tp.mat); mesh.castShadow=!G||G.gfx>=2; mesh.frustumCulled=false; ob[tp.mi]=mesh; const n0=tp.nodes[tp.mi]; if(n0.t) mesh.position.fromArray(n0.t); if(n0.r) mesh.quaternion.fromArray(n0.r); if(n0.s) mesh.scale.fromArray(n0.s);
+  tp.nodes.forEach((n,i)=>n.ch.forEach(c=>{ if(ob[i]&&ob[c]) ob[i].add(ob[c]); }));
+  const root=new T.Group(); tp.roots.forEach(r=>root.add(ob[r])); root.updateMatrixWorld(true);
+  const bones=tp.joints.map(i=>ob[i]), inv=tp.joints.map((_,k)=>new T.Matrix4().fromArray(tp.ibm, k*16));
+  const skel=new T.Skeleton(bones, inv); mesh.bind(skel, mesh.matrixWorld);
+  const mixer=new T.AnimationMixer(root), acts={}; for(const k in tp.clips) acts[k]=mixer.clipAction(tp.clips[k]);
+  return {root, mesh, skel, mixer, acts};
+}
 // Grafik „Niedrig“: Gebäude in einfacher Fassung (models/niedrig/), ab „Mittel“ volle Qualität
 const MODEL_LOW = new Set(['torSt','ore','aurochs','ox','tent2','hutskull','market','fishrack','bushes','blooms','lioness','lion2','cheetah','turtle','dog1','dog2','dog3','cat','shark1','shark2','sheep','wolf','lion','elephant','croc','antelope','bank','banner','barr1','barr2','barr3','barrikade','bigtc','bird','cavef','cavem','dolphin','fellgestell','fence','fire','fish','horse','house','leiter','palisade','rabbit','store','store2','store3','tc','tent','thron','tower','trog','warrior','werkzeuge']);   // Niedrig = einfache Fassung, sonst HD-Texturen (V1.78)
 let modelsLow = null, modelsTex = null;
@@ -4473,8 +4513,9 @@ let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
   const low=((window.EE&&EE.S&&EE.S.gfx)|0)===0;   // Grafik „Niedrig“: schlanke Fassung, sonst volle Qualität wie die Steinzeit
   const antGet=u=>fetch(u).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); });   // V1.7: PC-Fassung (.exe) lädt auch die Antike als Original-Modelle aus models_hd/antike/, sonst die normalen
-  antReady=Promise.all(Object.entries(ANT_FILES).map(([k,f])=>(SE_HD && !low ? antGet('models_hd/antike/'+f+'.glb').catch(()=>antGet('models/antike/'+f+'.glb')) : antGet('models/antike/'+(low?'niedrig/':'')+f+'.glb')).then(parseGLB).then(m=>{ MODELS[k]=m; }).catch(()=>{})));
+  antReady=Promise.all(Object.entries(ANT_FILES).map(([k,f])=>(SE_HD && !low ? antGet('models_hd/antike/'+f+'.glb').catch(()=>antGet('models/antike/'+f+'.glb')) : antGet('models/antike/'+(low?'niedrig/':'')+f+'.glb')).then(b=>SKIN_KEYS.has(k)?parseSkinGLB(b):parseGLB(b)).then(m=>{ MODELS[k]=m; }).catch(()=>{})));
   return antReady; }
+const SKIN_KEYS=new Set(['antrs','antrb']);   // V1.8: Reiter mit echtem Skelett + Animation
 const ANT_KIND = { tc:[['a_tc'],6.4], house:[['a_house','a_house2'],3.7], barracks:[['a_barr'],4.6], tower:[['a_tower'],3.0], elder:[['a_library'],5.4], shrine:[['a_temple'],4.2],
   lumber:[['a_lumber'],4.0], mason:[['a_mason'],4.2], goldmine:[['a_goldmine'],4.4], hunter:[['a_hunter'],4.0], fisher:[['a_harbor'],4.8], market:[['a_market'],4.4],
   forester:[['a_forester'],4.2], goldhut:[['a_goldhut'],3.6], store:[['a_store'],4.3], pen:[['a_pen'],5.2], quarry:[['a_quarry'],4.6],
@@ -6009,7 +6050,11 @@ function updateWorker(u,dt){
   if(m.isRigged && u.kind==='worker') fishSpear(m, u.working && u.state==='gather' && u.target && u.target.fish);
   if(m.isRigged){ const shoot = u.working && UNIT[u.kind] && UNIT[u.kind].ranged; if(m.bowK) setBowSlot(m, shoot); if(!G.farView && m.visible) poseRig(m, u.moving?'walk':shoot?'shoot':u.working?'work':'idle', shoot ? 1-clamp(u.cd/UNIT[u.kind].cd,0,1) : u.phase); if(u.stoop && m.rig && m.rig.spine){ m.rig.spine.rotation.x+=u.stoop; m.rig.neck && (m.rig.neck.rotation.x-=u.stoop*.5); } }
   else if(m.mounted){ const b=u.moving?Math.abs(Math.sin(u.phase*.7)):0; m.body.position.y=(m.body.userData.y0??(m.body.userData.y0=m.body.position.y))+b*.07; m.body.rotation.x=u.moving?Math.sin(u.phase*.7)*.035:0;   // V1.5: Reiter wippen im Galopp
-    if(m.body.quad && !G.farView && m.visible) poseAnimal(m.body, u.moving?'move':'idle', u.phase); }   // V1.6: Pferdebeine bewegen sich
+    if(m.body.quad && !G.farView && m.visible) poseAnimal(m.body, u.moving?'move':'idle', u.phase);   // V1.6: Pferdebeine bewegen sich
+    if(m.anim){ const A=m.anim, want=u.moving?(A.acts.running?'running':'walking'):null;   // V1.8: echte Animation – Rennen beim Reiten, im Stand Grundhaltung (gerade Beine)
+      if(want!==A.cur){ A.mixer.stopAllAction(); if(want) A.acts[want].reset().play(); else A.skel.pose(); A.cur=want; }
+      m.body.position.y=m.body.userData.y0; m.body.rotation.x=0;
+      if(want && m.visible && !G.farView) A.mixer.update(dt*clamp((u.speed||3)/3.9,.6,1.3)); } }
   else {
   const sw = u.moving ? Math.sin(u.phase)*.7 : 0;
   m.legs[0].rotation.x = sw; m.legs[1].rotation.x = -sw;
