@@ -7245,6 +7245,9 @@ window.EE_TEXTE = {
 "🐴 Alle Pferde sind schon verplant – züchte mehr im Viehgehege": ["🐴 All horses are already assigned – breed more in the cattle pen", "🐴 Tüm atlar zaten ayrıldı – ağılda daha fazla yetiştir"],
 "nicht möglich: zu wenig Pferde": ["not possible: not enough horses", "mümkün değil: yeterli at yok"],
 "🐴 Das Viehgehege ist voll – 4 Pferde pro Gehege, baue ein weiteres": ["🐴 The cattle pen is full – 4 horses per pen, build another one", "🐴 Ağıl dolu – ağıl başına 4 at, bir tane daha inşa et"],
+"Pferdestall": ["Horse stable", "At ahırı"],
+"Pferde züchten · bis 12": ["Breed horses · up to 12", "At yetiştir · 12'ye kadar"],
+"Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.": ["Horses are bred and saddled in the horse stable. Up to 12 horses have their place here – every rider's horse comes from here.", "At ahırında atlar yetiştirilir ve eyerlenir. Burada 12 ata kadar yer var – her süvarinin atı buradan gelir."],
 "nicht möglich: zu wenig Rohstoffe": [
 "not possible: not enough resources",
 "mümkün değil: kaynak yetersiz"

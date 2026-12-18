@@ -69,6 +69,7 @@ const BUILD = {
   townhall:{name:'Rathaus', size:5, cost:{wood:200, stone:250, gold:100}, time:70, hp:2500},   // V1.3 Antike: Steuern, Bürger im Gebiet +25 %, Grenzschutz
   farm:  {name:'Bauernhof', size:5, cost:{wood:150}, time:40, hp:900, drop:['food']},              // V1.3 Antike: Felder nur in seiner Nähe, Sammelstelle für Getreide
   field: {name:'Feld', size:7, cost:{wood:60}, time:12, hp:150},                                   // V1.3 Antike: Getreide wächst (gesät → grün → reif → Stoppeln)
+  stable:{name:'Pferdestall', size:10, cost:{wood:220, stone:60}, time:50, hp:1400},              // V2.2 Antike: 2 × 2 Kacheln, Pferde züchten (bis 12)
   arena: {name:'Arena', size:7, cost:{wood:150, stone:400, gold:150}, time:90, hp:2200},          // V1.3 Antike: Spiele – Volk froher                                     // V2.58: Kronenstab mit Flamme – nachts ein warmer Lichtkreis
 };
 /* ---------- Forschung (wie Empire Earth 2): drei Bereiche, je 4 Forschungen pro Epoche.
@@ -116,6 +117,12 @@ const ERA_OPEN = [true, false, false, false, false, false, false, false, false, 
 const ERA_NAMES = ['Steinzeit','Antike','Mittelalter','Neuzeit','Industriezeit','Erster Weltkrieg','Zweiter Weltkrieg','Kalter Krieg','Moderne','Zukunft'];
 const AGE_COST = e => ({food:800*e, wood:600*e, stone:400*e, gold:200*e});
 const AGE_TIME = 60;
+/* V2.2: Kachelsystem – das Land ist in Kacheln (5 × 5 m) eingeteilt. Normale Gebäude belegen 1 Kachel, große 2 × 2 Kacheln (so viel wie 4 Häuser).
+   Mauern, Tore, Wege und Fackeln werden frei gezogen; Hafen/Fischerhütte (Küste) und Minen/Steinbruch (auf dem Vorkommen) stehen frei, wo die Rohstoffe sind. */
+const KACHEL=5, TILE2=new Set(['tc','stable']), NO_TILE=new Set(['wall','gate','road','torch','fisher','goldmine','ironmine','quarry','arena','townhall','farm','field']);   // Arena, Rathaus, Bauernhof, Feld: entscheidet Erdal noch
+function tileN(k){ return NO_TILE.has(k) ? 0 : TILE2.has(k) ? 2 : 1; }
+function tileSnap(k,x,z){ const n=tileN(k); if(!n || (G && G.noSnap)) return [x,z];
+  return n===1 ? [(Math.floor(x/KACHEL)+.5)*KACHEL, (Math.floor(z/KACHEL)+.5)*KACHEL] : [Math.round(x/KACHEL)*KACHEL, Math.round(z/KACHEL)*KACHEL]; }
 const ERA_BN = {1:{house:'Wohnhaus', barracks:'Kaserne', shrine:'Tempel', elder:'Bibliothek', torch:'Feuerschale', fisher:'Hafen'}}, BN0={};   // V1.3: Gebäude heißen je Epoche anders
 function eraNames(e){ for(const k in BUILD){ if(BN0[k]==null) BN0[k]=BUILD[k].name; let n=BN0[k]; for(const q in ERA_BN) if(+q<=e && ERA_BN[q][k]) n=ERA_BN[q][k]; BUILD[k].name=n; } }
 function setEra(e){ G.era=e; G.age=e+1; G.epoch=e; eraNames(e); if(e>=1) antSwap();
@@ -132,7 +139,7 @@ const DEPW = { stone:{n:'Steinfelsen', der:'Der nächste Steinfelsen', ein:'eine
   gold:{n:'Golderz', der:'Das nächste Golderz', ein:'Golderz', m:'Goldmine', em:'eine Goldmine', leer:'die Goldmine ist leer', ic:'⛏', col:0xffd24a},
   metal:{n:'Eisenerz', der:'Das nächste Eisenerz', ein:'Eisenerz', m:'Eisenmine', em:'eine Eisenmine', leer:'die Eisenmine ist leer', ic:'⚒', col:0xd8dde4} };   // V1.2
 const hasB = (o,k) => G.builds.some(b=>b.owner===o && b.kind===k && !b.dead);
-const ERA_B = { townhall:1, arena:1, farm:1, field:1 };   // V1.3: Gebäude erst ab dieser Epoche
+const ERA_B = { townhall:1, arena:1, farm:1, field:1, stable:1 };   // V1.3: Gebäude erst ab dieser Epoche
 const eraOK = k => ((G&&G.era)|0) >= (ERA_B[k]|0);
 const isUnlocked = (o,kind) => eraOK(kind) && (!UNLOCK[kind] || hasTech(o, UNLOCK[kind])) && (!REQB[kind] || hasB(o,REQB[kind]));
 const lockWhy = k => UNLOCK[k] && !hasTech(0,UNLOCK[k]) ? TECH[UNLOCK[k]].n : REQB[k] && !hasB(0,REQB[k]) ? 'erst '+BUILD[REQB[k]].name : '';
@@ -328,6 +335,7 @@ function applySave(sv){
   if(sv.sp){ G.spawned=[]; for(const s of sv.sp){ if(freeCell(s.x,s.z)){ addRes(s.t,s.x,s.z); G.spawned.push(s); } } }   // V2.65: neu aufgetauchte Vorkommen
   if(sv.rs) G.respawn=sv.rs.map(e=>({...e}));
   let maxW = 0; const made=[];
+  G.noSnap=1;   // V2.2: gespeicherte Gebäude bleiben genau, wo sie stehen (auch alte Spielstände ohne Kacheln)
   for(const s of sv.builds){
     let b;
     if(s.seg && s.k==='tower'){ b = addWallTower(s.o, s.seg, s.w, s.b>=1); maxW=Math.max(maxW,s.w|0); if(s.b<1) b.built=s.b; }
@@ -335,6 +343,7 @@ function applySave(sv){
     else { b = addBuilding(s.k, s.o, s.x, s.z, s.b>=1); if(s.b<1){ b.built=s.b; b.mesh.scale.y=.25+.75*s.b; } if(b.kind==='tc' && b.built>=1){ claimRegion(b); const p=G.players[b.owner]; if(!p.tc) p.tc=b; } }
     made.push(b); b.hp = s.hp; b.slow = !!s.s; if(s.r) b.recv=s.r; if(s.q) b.queue = s.q.slice(); if(s.qt) b.qT=s.qt; if(s.pd) b.pend={...s.pd};   /* V4.04: Ausbildung läuft nach dem Laden weiter (Fortschritt + Vorgemerktes) */ if(s.rk && TECH[s.rk]){ b.rk=s.rk; b.rp=s.rp||0; } if(s.fs){ b.fst=s.fs[0]; b.ft=s.fs[1]; b.fAmt=s.fs[2]; if(b.fieldR){ b.fieldR.amt=b.fst==='ripe'?b.fAmt:0; fieldLook(b); } } if(s.ml!=null) b.mineLeft=s.ml; if(s.mq!=null) b.mineQ=s.mq; if(s.mx) b.mineMax=s.mx; if(!sv.bt) for(let i=0;i<(s.bt|0);i++) spawnBoat(b);   /* V1.0: neue Spielstände speichern Flöße mit Art und Paddler (sv.bt) */
   }
+  G.noSnap=0;
   WALL_ID = Math.max(WALL_ID, maxW+1);
   if(sv.bt) for(const s of sv.bt){ const h=made[s.h]; if(h && !h.dead && h.built>=1){ const bt=spawnBoat(h, s.ty||'fish', s.cr||null); if(bt && s.hp) bt.hp=s.hp; } }   // V1.05
   if(sv.rf) for(const e of sv.rf){ const p=G.players[e.o]; if(p && e.r in p.res) p.res[e.r]+=e.a; }
@@ -658,7 +667,7 @@ function drawPanel(){
       h += `<button class="ab" data-a="crewin"><span class="ai">${swordSVG()}</span>Krieger rein<span class="ac">${c}/${TOWER_MAX}</span></button>`;
       if(c) h += `<button class="ab" data-a="crewout"><span class="ai">${ICON.pop}</span>Alle raus<span class="ac">${c}</span></button>`;
       h += `<div class="info hint"><small>Tipp: Krieger auswählen und auf den Turm tippen</small></div>`; }
-    if(b.owner===0 && b.built>=1 && b.kind==='pen'){ const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }
+    if(b.owner===0 && b.built>=1 && (b.kind==='pen'||b.kind==='stable')){ const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }
     if(b.owner===0 && b.built>=1 && b.kind==='shrine'){ const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }   // V1.01: Heiler ausbilden   // V2.1: Ochsen züchten
     if(b.owner===0 && b.built>=1 && b.kind==='barracks'){
       const q=b.queue.length;
@@ -738,7 +747,7 @@ function drawPanel(){
 }
 /* V2.94: Baumenü mit 4 Reitern – auch ohne Auswahl über den Bauen-Knopf (Hammer) unten links */
 const BTABS=[['wohnen','Wohnen','ui/bd_wohnen.png'],['wirt','Wirtschaft','ui/tab_eco.png'],['mil','Militär','ui/tab_mil.png'],['weg','Wege & Licht','ui/ic_fackel.png']];
-const BTAB_OF={farm:'wirt',field:'wirt',tc:'wohnen',house:'wohnen',store:'wohnen',shrine:'wohnen',townhall:'wohnen',arena:'wohnen',lumber:'wirt',hunter:'wirt',fisher:'wirt',forester:'wirt',pen:'wirt',market:'wirt',mason:'wirt',quarry:'wirt',goldhut:'wirt',goldmine:'wirt',ironmine:'wirt',elder:'wirt',   /* V1.2: 4 Reiter; Wirtschaft blättert (6 je Seite) */barracks:'mil',tower:'mil',wall:'mil',road:'weg',torch:'weg'};
+const BTAB_OF={stable:'wirt',farm:'wirt',field:'wirt',tc:'wohnen',house:'wohnen',store:'wohnen',shrine:'wohnen',townhall:'wohnen',arena:'wohnen',lumber:'wirt',hunter:'wirt',fisher:'wirt',forester:'wirt',pen:'wirt',market:'wirt',mason:'wirt',quarry:'wirt',goldhut:'wirt',goldmine:'wirt',ironmine:'wirt',elder:'wirt',   /* V1.2: 4 Reiter; Wirtschaft blättert (6 je Seite) */barracks:'mil',tower:'mil',wall:'mil',road:'weg',torch:'weg'};
 function tutTab(){ const S=(G.tut|0)<TUT.length && TUT[G.tut|0]; return S && S.hi ? BTAB_OF[S.hi] : null; }
 function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
   h += `<button class="pclose" data-a="bback" aria-label="Baumenü schließen">✕</button>`;
@@ -758,6 +767,7 @@ function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
     goldhut:()=>`<button class="ab" data-a="b-goldhut"><span class="ai"><img class="ic" src="ui/bm_goldhut.png" alt=""></span>Goldsucher<span class="fx">${SPECIAL_INFO.goldhut.short}</span><span class="ac">${costText(bcost(0,'goldhut'))}</span></button>`,
     goldmine:()=>`<button class="ab" data-a="b-goldmine"><span class="ai"><img class="ic" src="ui/bm_goldmine.png" alt=""></span>Goldmine<span class="fx">auf Golderz · ${mineAmt('goldmine')} Gold</span><span class="ac">${costText(bcost(0,'goldmine'))}</span></button>`,
     ironmine:()=>`<button class="ab" data-a="b-ironmine"><span class="ai"><img class="ic" src="ui/bm_ironmine.png" alt=""></span>Eisenmine<span class="fx">auf Eisenerz · ${mineAmt('ironmine')} Eisen</span><span class="ac">${costText(bcost(0,'ironmine'))}</span></button>`,
+    stable:()=>`<button class="ab" data-a="b-stable"><span class="ai"><img class="ic" src="ui/an_pferdestall.png" alt=""></span>Pferdestall<span class="fx">${SPECIAL_INFO.stable.short}</span><span class="ac">${costText(bcost(0,'stable'))}</span></button>`,
     pen:()=>`<button class="ab" data-a="b-pen"><span class="ai"><img class="ic" src="ui/bm_pen.png" alt=""></span>Viehgehege<span class="fx">${SPECIAL_INFO.pen.short}</span><span class="ac">${costText(bcost(0,'pen'))}</span></button>`,
     market:()=>`<button class="ab" data-a="b-market"><span class="ai"><img class="ic" src="ui/bm_market.png" alt=""></span>Marktplatz<span class="ac">${costText(bcost(0,'market'))}</span></button>`,
     elder:()=>`<button class="ab" data-a="b-elder"><span class="ai"><img class="ic" src="ui/bm_elder.png" alt=""></span>${BUILD.elder.name}<span class="ac">${costText(bcost(0,'elder'))}</span></button>`,
@@ -774,7 +784,7 @@ function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
   // V4.02: feste, sinnvolle Reihenfolge (Wichtigstes zuerst), Gesperrtes ans Ende
   /* V1.1: Reihenfolge wie im Spielverlauf – zuerst was man von Anfang an braucht (Holzfäller …), dann was die Forschung freischaltet, in Reihenfolge der Forschungen. Bleibt fest (nichts rutscht beim Freischalten). */
   const ORD=['house','store','tc', 'lumber','farm','field','hunter','mason','quarry','elder', 'barracks','wall', 'road','torch',
-    'forester', 'goldhut','goldmine','ironmine', 'fisher', 'shrine', 'market', 'tower', 'pen', 'townhall', 'arena'];   // Steinaxt → Hartsteinhacke → Fallen → Höhlenmalerei → Stammesrat → Feuer hüten → Tierzähmung
+    'forester', 'goldhut','goldmine','ironmine', 'fisher', 'shrine', 'market', 'tower', 'pen', 'stable', 'townhall', 'arena'];   // Steinaxt → Hartsteinhacke → Fallen → Höhlenmalerei → Stammesrat → Feuer hüten → Tierzähmung
   const ks=ORD.filter(k=>B[k] && BTAB_OF[k]===tab && eraOK(k)), ok=k=>isUnlocked(0,k) && !tutLocked(k);
   /* V2.13: Wirtschaft in Seiten zu 6 Karten (eine Reihe), ‹ › links und rechts; andere Reiter wie bisher */
   const list=ks.map(k=>B[k]());
@@ -4136,6 +4146,7 @@ function makeHorse(key, height, o){
 }
 // Gangarten: Galopp (Reiter) und Schritt (Pferde im Gehege). off = Zeitpunkt, an dem der Huf aufsetzt; duty = Anteil am Boden
 const HGAIT = {
+  trot:  {off:[0,.5,.5,0], duty:.42, Af:[.4,.4,.42,.42], Ab:[.4,.4,.36,.36], K:[1.1,1.1,1,1], F:[.85,.85,.75,.75], fs:.2, bob:.04, pitch:.03, neck:.08},   // V2.2: Trab (diagonale Beinpaare)
   gallop:{off:[.52,.42,.12,0], duty:.36, Af:[.5,.5,.55,.55], Ab:[.5,.5,.42,.42], K:[1.35,1.35,1.2,1.2], F:[1,1,.9,.9], fs:.25, bob:.06, pitch:.07, neck:.16},
   walk:  {off:[.25,.75,0,.5], duty:.62, Af:[.32,.32,.3,.3], Ab:[.3,.3,.32,.32], K:[.9,.9,.7,.7], F:[.7,.7,.6,.6], fs:.12, bob:.015, pitch:.02, neck:.06}
 };
@@ -4466,14 +4477,14 @@ function oxAuto(u){ if(u.manualT && G.t-u.manualT<90) return false; const c=oxPi
 function makePenHorse(sad){   // V1.9: Pferd aus dem Backup („pferd braun“), automatisches Vierbeiner-Skelett: grasen, Kopf heben, langsam gehen
   const g=makeHorse(sad && MODELS.anthorse2 ? 'anthorse2' : 'anthorse', 1.55*HUMAN, {legTop:.42, band:.2, mid:.03, rad:.06, gait:'walk'}); if(!g) return makeWorker(0x8a5a2b);   /* V2.1: echtes Pferde-Skelett */ g.userData.key='anthorse'; return g; }
 const HORSE_READY=25;   // V2.1: so lange (s) wird ein neues Pferd im Gehege gesattelt, erst dann kann es geritten werden
-function penOf(u){ if(u.home && !u.home.dead && u.home.kind==='pen') return u.home; let best=null, bd=1e9; for(const b of G.builds){ if(b.owner!==u.owner||b.kind!=='pen'||b.dead||b.built<1) continue; const d=Math.hypot(b.x-u.x,b.z-u.z); if(d<bd){ bd=d; best=b; } } return u.home=best; }
+function penOf(u){ if(u.home && !u.home.dead && (u.home.kind==='stable'||u.home.kind==='pen')) return u.home; let best=null, bd=1e9; for(const k of ['stable','pen']){ for(const b of G.builds){ if(b.owner!==u.owner||b.kind!==k||b.dead||b.built<1) continue; const d=Math.hypot(b.x-u.x,b.z-u.z); if(d<bd){ bd=d; best=b; } } if(best) break; } return u.home=best; }
 function updateHorse(u,dt){   // bleibt im Gehege: kleine Runden, oft grasen
   let m=u.mesh; const b=penOf(u); u.moving=false;
   u.age=(u.age||0)+dt; if(!u.ready && u.age>=HORSE_READY){ u.ready=true;   // V2.1: fertig gesattelt → Modell mit Sattel
     if(MODELS.anthorse2){ const nm=makePenHorse(true); nm.position.copy(m.position); nm.rotation.y=m.rotation.y; nm.visible=m.visible; G.scene.remove(m); G.scene.add(nm); u.mesh=m=nm; } }
   if(u.state==='led' && u.leadTo){ const t=u.leadTo, d=Math.hypot(t.x-u.x,t.z-u.z); if(d>1.2){ const st=Math.min(d,UNIT.horse.speed*1.6*dt); u.x+=(t.x-u.x)/d*st; u.z+=(t.z-u.z)/d*st; u.face=Math.atan2(t.x-u.x,t.z-u.z); u.moving=true; } }
-  else if(b){ const sl=horseSlot(u,b), lz=b.z+(sl-1.5)*b.size*.155;   // V2.1: jedes Pferd hat seinen eigenen Platz (4 nebeneinander), so überlappt nichts
-    if(!u.wt || Math.abs(u.wt.z-lz)>.01) u.wt={x:b.x+(G.rand()-.5)*b.size*.3, z:lz, wait:2+G.rand()*6};
+  else if(b){ const sl=horseSlot(u,b), sp=b.kind==='stable'?stableSpot(b,sl):[b.x, b.z+(sl-1.5)*b.size*.155];   // V2.1/V2.2: jedes Pferd hat seinen eigenen Platz, so überlappt nichts
+    const wx=b.kind==='stable'?.35:b.size*.15; if(!u.wt || Math.abs(u.wt.z-sp[1])>.01) u.wt={x:sp[0]+(G.rand()-.5)*2*wx, z:sp[1], wait:2+G.rand()*6};
     const d=Math.hypot(u.wt.x-u.x,u.wt.z-u.z);
     if(d>.25){ const st=Math.min(d,UNIT.horse.speed*.45*dt); u.x+=(u.wt.x-u.x)/d*st; u.z+=(u.wt.z-u.z)/d*st; u.face=Math.atan2(u.wt.x-u.x,u.wt.z-u.z); u.moving=true; }
     else if((u.wt.wait-=dt)<0) u.wt=null; }
@@ -4481,11 +4492,14 @@ function updateHorse(u,dt){   // bleibt im Gehege: kleine Runden, oft grasen
   u.phase=(u.phase||0)+dt*(u.moving?5:1); if(m.quad && m.visible && !G.farView) poseAnimal(m, u.moving?'move':(u.wt && u.wt.wait<4)?'graze':'idle', u.phase);
   u.ring.position.set(u.x, m.position.y+.06, u.z); u.ring.scale.setScalar(1.6); updateBar(u);
 }
-const HORSE_PEN=4;   // V2.1: so viele Pferde passen in ein Viehgehege
+const HORSE_PEN=4, HORSE_STABLE=12;   // V2.1: Viehgehege (alt) 4 · V2.2: Pferdestall 12
+function horsesIn(b){ return G.units.filter(v=>!v.dead && v.kind==='horse' && v.slotPen===b).length; }
 function horseSlot(u,b){ if(u.slot!=null && u.slotPen===b) return u.slot;
   const used=new Set(G.units.filter(v=>v!==u && !v.dead && v.kind==='horse' && v.slotPen===b && v.slot!=null).map(v=>v.slot));
-  let s=0; while(used.has(s) && s<HORSE_PEN-1) s++; u.slot=s; u.slotPen=b; return s; }
-function horseRoom(o){ const pens=G.builds.filter(b=>b.owner===o&&!b.dead&&b.kind==='pen'&&b.built>=1).length, q=G.builds.filter(b=>b.owner===o&&!b.dead&&b.queue).reduce((a,b)=>a+b.queue.filter(k=>k==='horse').length,0);
+  const N=b.kind==='stable'?HORSE_STABLE:HORSE_PEN; let s=0; while(used.has(s) && s<N-1) s++; u.slot=s; u.slotPen=b; return s; }
+// V2.2: Plätze im Pferdestall – 6 Reihen × 2, auf dem offenen Hof (die Hütte steht hinten links)
+function stableSpot(b,s){ const W=ANT_KIND.stable[1]/1.9, c=s%3, r=(s/3)|0; return [b.x+(c-1)*.5*W, b.z+(-.05+r*.22)*W]; }   // 3 Spalten × 4 Reihen
+function horseRoom(o){ const pens=G.builds.filter(b=>b.owner===o&&!b.dead&&b.kind==='stable'&&b.built>=1).length*(HORSE_STABLE/HORSE_PEN), q=G.builds.filter(b=>b.owner===o&&!b.dead&&b.queue).reduce((a,b)=>a+b.queue.filter(k=>k==='horse').length,0);
   return Math.max(0, pens*HORSE_PEN - horsesOf(o,true).length - q); }
 function horsesOf(o,all){ return G.units.filter(u=>u.owner===o && !u.dead && u.kind==='horse' && u.state!=='led' && (all || u.ready)); }
 function updateOx(u,dt){
@@ -4668,7 +4682,7 @@ const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'ba
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
   a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
   a_galley:'galeere', a_rowboat:'fischerboot', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen',
-  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_fuchs', anthorse2:'pferd_sattel' };   /* V2.1: Pferd ohne Sattel (frisch gezüchtet) und mit Sattel (reitbereit) */   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
+  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_fuchs', anthorse2:'pferd_sattel', a_stable:'pferdestall' };   /* V2.1: Pferd ohne Sattel (frisch gezüchtet) und mit Sattel (reitbereit) */   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
@@ -4680,7 +4694,7 @@ const SKIN_KEYS=new Set([]);   // V1.8 Reiter mit Meshy-Skelett – V2.0 wieder 
 const ANT_KIND = { tc:[['a_tc'],6.4], house:[['a_house','a_house2'],3.7], barracks:[['a_barr'],4.6], tower:[['a_tower'],3.0], elder:[['a_library'],5.4], shrine:[['a_temple'],4.2],
   lumber:[['a_lumber'],4.0], mason:[['a_mason'],4.2], goldmine:[['a_goldmine'],4.4], hunter:[['a_hunter'],4.0], fisher:[['a_harbor'],4.8], market:[['a_market'],4.4],
   forester:[['a_forester'],4.2], goldhut:[['a_goldhut'],3.6], store:[['a_store'],4.3], pen:[['a_pen'],5.2], quarry:[['a_quarry'],4.6],
-  farm:[['a_farm'],5.6], townhall:[['a_townhall'],7.4], arena:[['a_arena'],10.5], ironmine:[['a_goldmine'],4.4] };   // V1.3
+  farm:[['a_farm'],5.6], townhall:[['a_townhall'],7.4], arena:[['a_arena'],10.5], ironmine:[['a_goldmine'],4.4], stable:[['a_stable'],9.6] };   // V1.3
 function makeAnt(kind, color, owner, seed){
   if(kind==='field') return makeField();
   const e=ANT_KIND[kind]; if(!e || (G.era|0)<1) return null;
@@ -5476,6 +5490,7 @@ function spawnWorker(owner,x,z,kind){
   return u;
 }
 function footprint(kind,x,z){
+  [x,z]=tileSnap(kind,x,z);   // V2.2: auf Kacheln einrasten
   if(kind==='field'){ const s=BUILD.field.size, x0=Math.round((x-s/2)/s)*s, z0=Math.round((z-s/2)/s)*s, cells=[]; for(let j=0;j<s;j++) for(let i=0;i<s;i++) cells.push(cellIdx(x0+i+.5,z0+j+.5)); return {cells, cx:x0+s/2, cz:z0+s/2}; }   // V1.3: Felder rasten aneinander ein
   if(kind==='torch') return {cells:[cellIdx(x,z)], cx:x, cz:z};   // V2.89: Fackeln genau dort, wo sie hingehören (nicht aufs Raster gerundet) – z. B. am Wegrand
   const s = BUILD[kind].size, cells=[];
@@ -5850,7 +5865,8 @@ function qPendTick(){ const p=G.players[0], done=[];
   if(done.length){ EE.toast('⏳→✓ Vorgemerkt, jetzt gestartet: '+done.join(', ')); updateHUD(); if(G.selB) drawPanelSoon(); } }
 function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,pic,extra)=>({k, name, pic, cost:qCost(k), o:qOrd(b,k), inQ:qn(k), w:(b.pend&&b.pend[k])||0, m:'qo-'+k+'-m', p:'qo-'+k+'-p', pop:!isBoatK(k), ...extra});
   if(b.kind==='tc') return [it('worker','Bürger',unitPic({owner:0,kind:'worker',sex:'m'}))];
-  if(b.kind==='pen') return [it('ox','Ochse','<img class="ic" src="ui/ic_ochse.png" alt="">')].concat(((G.era|0)>=1 && MODELS.anthorse) ? [it('horse','Pferd','<img class="ic" src="ui/an_f_pferdezucht.png" alt="">')] : []);   // V1.9: ab der Antike auch Pferde   // V2.1: Ochsen kommen aus dem Viehgehege
+  if(b.kind==='stable') return MODELS.anthorse ? [it('horse','Pferd','<img class="ic" src="ui/an_f_pferdezucht.png" alt="">')] : [];   // V2.2: Pferde nur noch im Pferdestall
+  if(b.kind==='pen') return [it('ox','Ochse','<img class="ic" src="ui/ic_ochse.png" alt="">')];   // V1.9: ab der Antike auch Pferde   // V2.1: Ochsen kommen aus dem Viehgehege
   if(b.kind==='barracks') return ['spear','club','bow','hspear','hbow','healer'].filter(k=>unitOK(0,k)).map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1}),{pop:false, mil:true, farmer:true}));
   if(b.kind==='shrine') return [it('shaman',UNIT.shaman.name,unitPic({owner:0,kind:'shaman',hp:1,maxHp:1}),{pop:false, mil:true, farmer:true})];
   const out=[]; const j=b.kind==='fisher'?null:JOB_OF_B[b.kind]; if(j){ /* V1.05: Fischerhütte – nur noch Flöße */ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
@@ -5951,6 +5967,7 @@ const SPECIAL_INFO = {
   mason:{short:'Steinhauer', long:'Bildet Steinhauer aus – nur sie bauen Stein ab. Der Steinmetz verarbeitet den Stein: +20 % bei jeder Abgabe.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Stein extra'},
   hunter:{short:'Jäger', long:'Bildet Jäger aus – nur sie jagen Tiere. Fleisch hier abgegeben bringt +15 % Nahrung.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
   fisher:{short:'Fischer', long:'Steht an der Küste. Baut Fischerflöße (fischen, +25 % Nahrung) und Handelsflöße (Ware übers Wasser). Je Floß paddelt ein Bürger.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
+  stable:{short:'Pferde züchten · bis 12', long:'Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.', stat:b=>horsesIn(b)+' von '+HORSE_STABLE+' Pferden'},
   pen:{short:'+30 Nahrung · Ochsen', long:'Die Tiere im Gehege liefern von selbst Nahrung: 30 pro Minute, ohne Bürger. Hier werden auch die Ochsen gezüchtet.', stat:b=>'bisher '+Math.floor(b.bonus||0)+' Nahrung geliefert'},
   torch:{short:'Licht in der Nacht', long:'Brennt Tag und Nacht. Nachts wirft die Fackel einen warmen Lichtkreis auf den Boden – schön an Wegen, Toren, Mauern und vor den Hütten.', stat:b=>(G.dn&&G.dn.night>.05)?'leuchtet gerade':'leuchtet, sobald es dunkel wird'},
   farm:{short:'Felder in der Nähe', long:'Bauernhof mit Scheune: Felder kann man nur in seiner Nähe anlegen. Bauern bringen das Getreide hierher.', stat:b=>'Felder: '+G.builds.filter(f=>f.kind==='field'&&!f.dead&&f.owner===b.owner&&Math.hypot(f.x-b.x,f.z-b.z)<FIELD_R).length},
@@ -5982,7 +5999,9 @@ function followPath(u,dt){
   if(!u.path || u.pi>=u.path.length) return true;
   const [tx,tz] = u.path[u.pi];
   const dx=tx-u.x, dz=tz-u.z, d=Math.hypot(dx,dz);
-  const ck = cellIdx(u.x,u.z), step = u.speed*dt*(ck>=0 && G.road[ck] ? 1.5 : 1)*(hasTech(u.owner,'pferdezucht')?1.1:1);
+  let gk=1; if(u.mounted){ const L=u.path[u.path.length-1], E=(u.target && u.target.x!=null) ? u.target : u.state==='move' && u.goal ? u.goal : {x:L[0],z:L[1]}, rem=Math.hypot(E.x-u.x,E.z-u.z);   // Ziel = Befehlsziel (nicht nur das Wegstück)   // V2.2: Reiter fahren von selbst hoch und bremsen vor dem Ziel – Trab → Galopp → Trab
+    if(G.t-(u.lastMv??-9)>.6) u.acc=0; u.lastMv=G.t; u.acc=Math.min(1,(u.acc||0)+dt/3.5); gk=.5+.7*Math.min(u.acc, clamp(rem/7,.3,1)); u.gk=gk; }
+  const ck = cellIdx(u.x,u.z), step = u.speed*gk*dt*(ck>=0 && G.road[ck] ? 1.5 : 1)*(hasTech(u.owner,'pferdezucht')?1.1:1);
   // Tore: eigene und Verbündete gehen durch, Feinde bleiben vor dem geschlossenen Tor stehen (und greifen es an)
   if(G.gateAt){ const nk=cellIdx(u.x+dx/d*Math.max(step,.35), u.z+dz/d*Math.max(step,.35)), gt=nk>=0 && nk!==ck ? G.gateAt[nk] : null;
     if(gt && alive(gt) && gt.built>=1 && hostile(gt.owner,u.owner)){ u.path=null; u.moving=false;
@@ -6212,8 +6231,11 @@ function updateWorker(u,dt){
   u.phase += dt*(u.moving?8.5*Math.min(1.2,(u.speed||2.2)/(3.1*WALK_K)):u.working?6:2);
   if(m.isRigged && u.kind==='worker') fishSpear(m, u.working && u.state==='gather' && u.target && u.target.fish);
   if(m.isRigged){ const shoot = u.working && UNIT[u.kind] && UNIT[u.kind].ranged; if(m.bowK) setBowSlot(m, shoot); if(!G.farView && m.visible) poseRig(m, u.moving?'walk':shoot?'shoot':u.working?'work':'idle', shoot ? 1-clamp(u.cd/UNIT[u.kind].cd,0,1) : u.phase); if(u.stoop && m.rig && m.rig.spine){ m.rig.spine.rotation.x+=u.stoop; m.rig.neck && (m.rig.neck.rotation.x-=u.stoop*.5); } }
-  else if(m.mounted){ const b=(u.moving && !(m.body.quad && m.body.quad.horse))?Math.abs(Math.sin(u.phase*.7)):0; m.body.position.y=(m.body.userData.y0??(m.body.userData.y0=m.body.position.y))+b*.07; m.body.rotation.x=b?Math.sin(u.phase*.7)*.035:0;   // V1.5: Reiter wippen im Galopp
-    if(m.body.quad && !G.farView && m.visible) poseAnimal(m.body, u.moving?'move':'idle', u.phase);   // V1.6: Pferdebeine bewegen sich
+  else if(m.mounted){ u.mounted=true;
+    if(m.body.quad && m.body.quad.horse){ const gk=u.moving?(u.gk||.5):0, trot=gk<.8; m.body.quad.gait=trot?'trot':'gallop';   // V2.2: Gangart und Schrittfrequenz passend zum Tempo
+      u.hph=(u.hph||0)+dt*(u.moving ? 2*Math.PI*(u.speed*gk)/(trot?2.1:3.6) : 1); }
+    const b=(u.moving && !(m.body.quad && m.body.quad.horse))?Math.abs(Math.sin(u.phase*.7)):0; m.body.position.y=(m.body.userData.y0??(m.body.userData.y0=m.body.position.y))+b*.07; m.body.rotation.x=b?Math.sin(u.phase*.7)*.035:0;   // V1.5: Reiter wippen im Galopp
+    if(m.body.quad && !G.farView && m.visible) poseAnimal(m.body, u.moving?'move':'idle', m.body.quad.horse ? u.hph : u.phase);   // V1.6: Pferdebeine bewegen sich
     if(m.anim){ const A=m.anim, want=u.moving?(A.acts.running?'running':'walking'):null;   // V1.8: echte Animation – Rennen beim Reiten, im Stand Grundhaltung (gerade Beine)
       if(want!==A.cur){ A.mixer.stopAllAction(); if(want) A.acts[want].reset().play(); else A.skel.pose(); A.cur=want; }
       m.body.position.y=m.body.userData.y0; m.body.rotation.x=0;
@@ -6722,7 +6744,7 @@ function updateBuilding(b,dt){
     const a = G.rand()*6.28, x=b.x+Math.cos(a)*4.3, z=b.z+Math.sin(a)*4.3;
     const k = cellIdx(x,z); const NX=G.NX, NZ=G.NZ;
     let sx=x, sz=z; if(k<0||G.grid[k]){ const f=nearestFree(Math.floor(x+NX/2),Math.floor(z+NZ/2)); if(f>=0){ sx=f%NX-NX/2+.5; sz=((f/NX)|0)-NZ/2+.5; } }
-    if(qk==='horse'){ sx=b.x+(G.rand()-.5)*b.size*.3; sz=b.z+(G.rand()-.5)*b.size*.5; }   // V1.9: Fohlen steht gleich im Gehege
+    if(qk==='horse'){ const tmp={}; const sl=horseSlot(tmp,b); [sx,sz]=b.kind==='stable'?stableSpot(b,sl):[b.x,b.z]; }   // V1.9: Fohlen steht gleich im Gehege
     const job = qk.startsWith('j-') ? qk.slice(2) : null, u = spawnWorker(b.owner, sx, sz, job ? 'worker' : qk); if(qk==='horse') u.home=b;
     if(job){ u.job=job; u.home=b; u.auto=true; if(job==='jagd') attachWeapon(u.mesh,'bow'); }
     if(b.owner===0){ updateHUD(); EE.vib(15); EE.sfx('trained',.8); if(job) EE.toast(JOBS[job].name+' ausgebildet – '+(job==='forst'?'pflanzt Bäume':'geht an die Arbeit')); }
@@ -6753,7 +6775,10 @@ function aiHelpers(p, tc, workers){ p.hlpT=(p.hlpT||10)-1.5; if(p.hlpT>0) return
     if(!pens.length){ aiPlace(p,'pen',tc.x,tc.z,9,17,free,1); }
     else { const pen=pens.find(b=>b.built>=1), ox=G.units.filter(u=>u.owner===p.id && !u.dead && u.kind==='ox').length + (pen?pen.queue.filter(k=>k==='ox').length:0);
       if(pen && ox<Math.min(6,Math.floor(workers.length/6)) && canPay(p,UNIT.ox.cost) && p.pop<p.popCap){ pay(p,UNIT.ox.cost); pen.queue.push('ox'); }
-      if(pen && (G.era|0)>=1 && MODELS.anthorse && horsesOf(p.id,true).length+pen.queue.filter(k=>k==='horse').length<3 && horseRoom(p.id)>0 && canPay(p,UNIT.horse.cost)){ pay(p,UNIT.horse.cost); pen.queue.push('horse'); } } }   // V1.9: KI züchtet Pferde für Reiter
+      } }
+  if((G.era|0)>=1 && MODELS.anthorse && MODELS.a_stable){ const st=mine('stable'), sb=st.find(b=>b.built>=1);   // V2.2: KI baut einen Pferdestall und züchtet dort Pferde für Reiter
+    if(!st.length){ if(p.res.wood>=260) aiPlace(p,'stable',tc.x,tc.z,14,26,free,2); }
+    else if(sb && horsesOf(p.id,true).length+sb.queue.filter(k=>k==='horse').length<3 && horseRoom(p.id)>0 && canPay(p,UNIT.horse.cost)){ pay(p,UNIT.horse.cost); sb.queue.push('horse'); } }   // V1.9: KI züchtet Pferde für Reiter
   // Heiler: Heiligtum nach Höhlenmalerei, Schamane nach Heilkräutern – vor allem im Krieg
   if(hasTech(p.id,'cave') && G.t>480 && !mine('shrine').length) aiPlace(p,'shrine',tc.x,tc.z,7,14,free,1);
   if((G.era|0)>=1 && hasTech(p.id,'muenzen') && !mine('townhall').length) aiPlace(p,'townhall',tc.x,tc.z,9,18,free,1);   // V1.3
@@ -9202,6 +9227,7 @@ function updateRegionOverlay(){
   set(o.f,fp,fc); set(o.l,lp,lc);
 }
 function validPlace(kind,x,z,owner){
+  [x,z]=tileSnap(kind,x,z);
   if(terrCheck(owner|0, kind, x, z)) return false;
   const fp = footprint(kind,x,z);
   const onDep = isMineK(kind);   // Minen dürfen auf Felsen/Bäume (Feld 2) – die verschwinden darunter
@@ -9218,7 +9244,7 @@ function validPlace(kind,x,z,owner){
 }
 function startPlace(kind){
   const col = COLORS[0];
-  const ghost = kind==='house'?makeHouse(col,0):kind==='barracks'?makeBarracks(col,0):kind==='tower'?makeTower(col,0):kind==='market'?makeMarket(col,0):kind==='elder'?makeElder(col,0):kind==='lumber'?makeLumber(col,0) : isMineK(kind)?makeMine(kind) : kind==='goldhut'?makeGoldhut(col,0) : kind==='forester'?makeForester(col,0):kind==='mason'?makeMason(col,0):kind==='hunter'?makeHunter(col,0):kind==='fisher'?makeFisher(col,0):kind==='pen'?makePen(col,0):kind==='shrine'?makeShrine(col,0):kind==='torch'?makeTorch():makeStore(col,0);
+  const ghost = makeAnt(kind,col,0,0) || (kind==='house'?makeHouse(col,0):kind==='barracks'?makeBarracks(col,0):kind==='tower'?makeTower(col,0):kind==='market'?makeMarket(col,0):kind==='elder'?makeElder(col,0):kind==='lumber'?makeLumber(col,0) : isMineK(kind)?makeMine(kind) : kind==='goldhut'?makeGoldhut(col,0) : kind==='forester'?makeForester(col,0):kind==='mason'?makeMason(col,0):kind==='hunter'?makeHunter(col,0):kind==='fisher'?makeFisher(col,0):kind==='pen'?makePen(col,0):kind==='shrine'?makeShrine(col,0):kind==='torch'?makeTorch():makeStore(col,0));
   ghost.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.6; o.castShadow=false; } });
   const pad = new T.Mesh(new T.PlaneGeometry(BUILD[kind].size,BUILD[kind].size), new T.MeshBasicMaterial({color:0x44ff66, transparent:true, opacity:.4, depthWrite:false}));
   pad.rotation.x=-Math.PI/2; G.scene.add(ghost); G.scene.add(pad);
@@ -9238,10 +9264,10 @@ function snapToRoad(pl){
 }
 function updateGhost(){
   if(G.place && G.place.row) return;   // Reihe: eigene Anzeige
-  const pl=G.place; pl.snapRoad=false; if(pl.kind!=='tc' && !pl.line) snapToRoad(pl);
+  const pl=G.place; pl.snapRoad=false; if(pl.kind!=='tc' && !pl.line && !tileN(pl.kind)) snapToRoad(pl);
   const fp=footprint(pl.kind,pl.x,pl.z);
   const y = getH(fp.cx,fp.cz);
-  pl.ghost.position.set(fp.cx,y,fp.cz); pl.pad.position.set(fp.cx,y+.1,fp.cz);
+  pl.ghost.position.set(fp.cx,y,fp.cz); pl.pad.position.set(fp.cx,y+.1,fp.cz); tileGrid(pl,fp);
   pl.ok = validPlace(pl.kind,pl.x,pl.z,0);
   pl.why = terrCheck(0, pl.kind, fp.cx, fp.cz);
   if(pl.kind==='tc') regionPreview(pl, regionAt(fp.cx,fp.cz), pl.ok);
@@ -9253,14 +9279,29 @@ function updateGhost(){
   $('#pOk').classList.toggle('dim', !pl.ok || !pay); $('#pOk').disabled = false;
 }
 // V3.76: Häuser in einer Reihe – gerade gezogen oder frei gemalt, gleicher Abstand, nur freie Plätze
+// V2.2: Kachelraster beim Bauen – feine Linien auf dem Boden rund um das Gebäude
+function tileGrid(pl,fp){
+  const n=tileN(pl.kind); if(!n){ if(pl.tg){ G.scene.remove(pl.tg); pl.tg.geometry.dispose(); pl.tg=null; } return; }
+  const key=Math.round(fp.cx)+','+Math.round(fp.cz); if(pl.tgKey===key && pl.tg) return; pl.tgKey=key;
+  if(pl.tg){ G.scene.remove(pl.tg); pl.tg.geometry.dispose(); }
+  const R=4, bx=Math.floor(fp.cx/KACHEL), bz=Math.floor(fp.cz/KACHEL), v=[], K=KACHEL, h=(x,z)=>Math.max(getH(x,z),WATER_Y)+.07;
+  for(let i=-R;i<=R+1;i++) for(let j=-R;j<=R;j++) for(let s=0;s<K;s++){ const X=(bx+i)*K, a=(bz+j)*K+s, Z=(bz+i)*K, c=(bx+j)*K+s;   // Linien längs z und längs x
+    v.push(X,h(X,a),a, X,h(X,a+1),a+1, c,h(c,Z),Z, c+1,h(c+1,Z),Z); }
+  const q=[], w=.06;   // jedes Linienstück als schmales Band (auf dem Handy sonst kaum zu sehen)
+  for(let i=0;i<v.length;i+=6){ const ax=v[i],ay=v[i+1],az=v[i+2],bx=v[i+3],by=v[i+4],bz=v[i+5], dx=bx-ax, dz=bz-az, l=Math.hypot(dx,dz)||1, nx=-dz/l*w, nz=dx/l*w;
+    q.push(ax-nx,ay,az-nz, bx-nx,by,bz-nz, bx+nx,by,bz+nz, ax-nx,ay,az-nz, bx+nx,by,bz+nz, ax+nx,ay,az+nz); }
+  const g=new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(q,3));
+  if(!G.tgMat) G.tgMat=new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.5, depthWrite:false, side:T.DoubleSide});
+  pl.tg=new T.Mesh(g, G.tgMat); pl.tg.renderOrder=2; G.scene.add(pl.tg);
+  const S=n*K/BUILD[pl.kind].size; pl.pad.scale.set(S,S,1); }
 function rowClear(pl){ if(!pl) return; if(pl.rowGh) for(const g of pl.rowGh) G.scene.remove(g); pl.rowGh=null; pl.rowPos=null; pl.row=null; if(pl.ghost) pl.ghost.visible=true; if(pl.pad) pl.pad.visible=true; }
 function rowUpdate(pl){
   if(pl.rowGh) for(const g of pl.rowGh) G.scene.remove(g); pl.rowGh=[]; pl.rowPos=[];
-  const P=pl.row.pts; if(P.length<2) return; const sz=BUILD[pl.kind].size||3, step=sz+1.2;
+  const P=pl.row.pts; if(P.length<2) return; const sz=BUILD[pl.kind].size||3, tn=tileN(pl.kind), step=tn?tn*KACHEL:sz+1.2;
   let total=0; for(let i=1;i<P.length;i++) total+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
   const at=d=>{ for(let k=1;k<P.length;k++){ const L=Math.hypot(P[k][0]-P[k-1][0],P[k][1]-P[k-1][1]); if(d<=L||k===P.length-1){ const t=L>0?Math.min(1,d/L):0; return [P[k-1][0]+(P[k][0]-P[k-1][0])*t, P[k-1][1]+(P[k][1]-P[k-1][1])*t]; } d-=L; } return P[0]; };
   const taken=[]; const n=Math.min(30, Math.floor(total/step)+1);
-  for(let k=0;k<n;k++){ const [x,z]=at(k*step); if(taken.some(q=>Math.hypot(q[0]-x,q[1]-z)<step*.9)) continue;
+  for(let k=0;k<n;k++){ const [x,z]=tileSnap(pl.kind,...at(k*step)); if(taken.some(q=>Math.hypot(q[0]-x,q[1]-z)<step*.9)) continue;
     if(!validPlace(pl.kind,x,z,0) || terrCheck(0,pl.kind,x,z)) continue; taken.push([x,z]);
     const fp=footprint(pl.kind,x,z), y=getH(fp.cx,fp.cz), gh=pl.ghost.clone(); gh.position.set(fp.cx,y,fp.cz); gh.visible=true; G.scene.add(gh); pl.rowGh.push(gh); pl.rowPos.push([x,z]); }
   pl.ghost.visible=false; pl.pad.visible=false;
@@ -9294,7 +9335,7 @@ function confirmPlace(){
   if(auto) autoBuildMsg(b, pl.workers.length);
   else if(pl.kind==='tc') EE.toast('Stadtzentrum wird gebaut – deine Bürger sind unterwegs');
   EE.sfx('place'); EE.vib(20);
-  if(multi){ pl.nB=(pl.nB||0)+1; const sz=BUILD[pl.kind].size||3, ox=pl.x, oz=pl.z;   // gleich das nächste daneben setzen (frei wählbar)
+  if(multi){ pl.nB=(pl.nB||0)+1; const tn=tileN(pl.kind), sz=tn?tn*KACHEL-1.2:(BUILD[pl.kind].size||3), ox=pl.x, oz=pl.z;   // gleich das nächste daneben setzen (frei wählbar)
     for(const [dx,dz] of [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){ pl.x=ox+dx*(sz+1.2); pl.z=oz+dz*(sz+1.2); updateGhost(); if(pl.ok) break; }
     $('#pTxt').textContent=pl.nB+' gesetzt – nächstes platzieren'; updateHUD(); return; }
   endPlace(); updateHUD(); if(auto){ G.buildMenu=false; drawPanel(); } else select(pl.workers,null);
@@ -9318,6 +9359,7 @@ function endPlace(){
   if(pl.ghosts) for(const gh of pl.ghosts) G.scene.remove(gh);
   if(pl.rowGh) for(const gh of pl.rowGh) G.scene.remove(gh);
   if(pl.regM){ G.scene.remove(pl.regM); pl.regM.geometry.dispose(); }
+  if(pl.tg){ G.scene.remove(pl.tg); pl.tg.geometry.dispose(); }
   G.place=null; G.costH=null; G.multiB=false; $('#pMulti').classList.remove('on');   /* V3.19: nach dem Bauen ist „Mehrere“ immer wieder aus */ $('#pCost').innerHTML=''; $('#placebar').classList.add('hidden'); $('#pGate').classList.add('hidden'); $('#pTxt').textContent='Gebäude mit dem Finger platzieren';
 }
 
