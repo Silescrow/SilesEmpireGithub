@@ -1191,15 +1191,25 @@ function damage(t, dmg, src){
 }
 // Blut: Spritzer bei Treffern und eine Lache am Boden, die langsam verblasst
 const BLOOD = {parts:[], pools:[]};
+// V2.3: realistischeres Blut – feine dunkle Tropfen fallen mit Schwerkraft und hinterlassen kleine Spritzer,
+// Lachen sind unregelmäßig mit weichem Rand, laufen langsam aus, werden dunkler und trocknen ein
+function bloodTex(seed){
+  const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); let r=seed*9301+49297; const rnd=()=>((r=(r*9301+49297)%233280)/233280);
+  for(let k=0;k<7;k++){ const a=rnd()*6.28, d=k?14+rnd()*22:0, px=64+Math.cos(a)*d, pz=64+Math.sin(a)*d, rad=k?12+rnd()*16:30;
+    const g=x.createRadialGradient(px,pz,0,px,pz,rad); g.addColorStop(0,'rgba(92,6,8,.95)'); g.addColorStop(.6,'rgba(78,4,6,.85)'); g.addColorStop(1,'rgba(60,2,4,0)'); x.fillStyle=g; x.beginPath(); x.arc(px,pz,rad,0,6.283); x.fill(); }
+  for(let k=0;k<10;k++){ const a=rnd()*6.28, d=36+rnd()*22, rad=1.5+rnd()*3.5; x.fillStyle='rgba(80,5,6,.9)'; x.beginPath(); x.arc(64+Math.cos(a)*d,64+Math.sin(a)*d,rad,0,6.283); x.fill(); }   // kleine Spritzer am Rand
+  const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace||t.colorSpace; return t; }
 function bloodFx(x,z,n,pool){
   if(!G || G.farView) return;
-  if(!BLOOD.geo){ BLOOD.geo=new T.IcosahedronGeometry(.05,0); BLOOD.mat=new T.MeshBasicMaterial({color:0x8a0b0b}); BLOOD.pgeo=new T.CircleGeometry(.5,10); BLOOD.pgeo.rotateX(-Math.PI/2); }
+  if(!BLOOD.geo){ BLOOD.geo=new T.SphereGeometry(.022,5,4); BLOOD.mat=new T.MeshLambertMaterial({color:0x6e0508}); BLOOD.pgeo=new T.PlaneGeometry(1,1); BLOOD.pgeo.rotateX(-Math.PI/2); BLOOD.tex=[1,2,3,4,5].map(bloodTex); }
   const y=getH(x,z);
-  for(let i=0;i<n && BLOOD.parts.length<80;i++){ const m=new T.Mesh(BLOOD.geo,BLOOD.mat); m.position.set(x,y+.9+G.rand()*.3,z); const s=.6+G.rand()*.9; m.scale.setScalar(s); G.scene.add(m);
-    const a=G.rand()*6.28, v=.8+G.rand()*1.6; BLOOD.parts.push({m, vx:Math.cos(a)*v, vz:Math.sin(a)*v, vy:1+G.rand()*1.8}); }
-  if(pool && BLOOD.pools.length<40){ const mat=new T.MeshBasicMaterial({color:0x5e0606, transparent:true, opacity:.85, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2});
-    const m=new T.Mesh(BLOOD.pgeo, mat); const s=pool*(.7+G.rand()*.5); m.scale.set(s,1,s*(.7+G.rand()*.5)); m.rotation.y=G.rand()*6.28; m.position.set(x+(G.rand()-.5)*.3,y+.03,z+(G.rand()-.5)*.3); G.scene.add(m); BLOOD.pools.push({m,t:0}); }
+  for(let i=0;i<n*2 && BLOOD.parts.length<120;i++){ const m=new T.Mesh(BLOOD.geo,BLOOD.mat); m.position.set(x+(G.rand()-.5)*.2,y+.8+G.rand()*.4,z+(G.rand()-.5)*.2); const s=.5+G.rand()*.9; m.scale.set(s,s*1.6,s); G.scene.add(m);
+    const a=G.rand()*6.28, v=.4+G.rand()*1.4; BLOOD.parts.push({m, vx:Math.cos(a)*v, vz:Math.sin(a)*v, vy:.4+G.rand()*1.6}); }
+  if(pool) bloodPool(x+(G.rand()-.5)*.3, z+(G.rand()-.5)*.3, pool*(.75+G.rand()*.4), true);
 }
+function bloodPool(x,z,size,grow){ if(BLOOD.pools.length>=60) return;
+  const mat=new T.MeshBasicMaterial({map:BLOOD.tex[(G.rand()*BLOOD.tex.length)|0], color:0xffffff, transparent:true, opacity:.9, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2});
+  const m=new T.Mesh(BLOOD.pgeo, mat); m.rotation.y=G.rand()*6.28; m.position.set(x,getH(x,z)+.03,z); m.scale.setScalar(grow?.05:size); G.scene.add(m); BLOOD.pools.push({m,t:0,size,grow}); }
 // Schwimm-Skelett automatisch: Knochenkette entlang des Körpers (Kopf → Schwanz), Gewichte nach Lage,
 // Bewegung als laufende Welle (Fisch: seitlich, Delfin: auf und ab)
 const SWIM_RIG = {};
@@ -1346,22 +1356,28 @@ function fishSpear(m, on){
 }
 function updateBlood(dt){
   for(let i=BLOOD.parts.length-1;i>=0;i--){ const p=BLOOD.parts[i], m=p.m; p.vy-=9.8*dt; m.position.x+=p.vx*dt; m.position.z+=p.vz*dt; m.position.y+=p.vy*dt;
-    if(m.position.y<getH(m.position.x,m.position.z)){ G.scene.remove(m); BLOOD.parts.splice(i,1); } }
-  for(let i=BLOOD.pools.length-1;i>=0;i--){ const p=BLOOD.pools[i]; p.t+=dt; if(p.t>20){ p.m.material.opacity=.85*(1-(p.t-20)/10); if(p.t>30){ G.scene.remove(p.m); p.m.material.dispose(); BLOOD.pools.splice(i,1); } } }
+    if(m.position.y<getH(m.position.x,m.position.z)){ if(G.rand()<.35) bloodPool(m.position.x,m.position.z,.08+G.rand()*.12,false); G.scene.remove(m); BLOOD.parts.splice(i,1); } }   // Tropfen hinterlassen kleine Spritzer
+  for(let i=BLOOD.pools.length-1;i>=0;i--){ const p=BLOOD.pools[i]; p.t+=dt;
+    if(p.grow && p.t<4){ const k=1-Math.pow(1-p.t/4,2); p.m.scale.setScalar(.05+(p.size-.05)*k); }   // Lache läuft langsam aus
+    const dry=Math.min(1,p.t/40); p.m.material.color.setRGB(1-.45*dry,1-.5*dry,1-.5*dry);   // trocknet dunkel ein
+    if(p.t>45){ p.m.material.opacity=.9*(1-(p.t-45)/15); if(p.t>60){ G.scene.remove(p.m); p.m.material.dispose(); BLOOD.pools.splice(i,1); } } }
 }
 function hit(u,t){
   const U=UNIT[u.kind]; const dmg = (t.size ? U.atk*U.bld : U.atk) * (.85+G.rand()*.3) * atkMul(u);
   if(U.ranged) shootArrow(u,t,dmg); else { damage(t,dmg,u); sfxAt('chop',u.x,u.z,.6); }
 }
 // V2.3: Reiter fällt vom Pferd – Modellteil löst sich, kippt seitlich herunter und bleibt kurz liegen (dead=1) bzw. steht wieder auf (dead=0)
-const CORPSE_T=30;   // V2.3: so lange (s) bleiben gefallene Reiter und Pferde liegen
+const CORPSE_T=50;   // V2.3: so lange (s) bleiben Gefallene liegen – sie verwesen dabei langsam, erst danach versinken sie
+// Verwesen: eigene Materialien (die Lebenden behalten ihre Farbe), Farbe wird langsam fahl, grau-braun und dunkel
+function decayOf(obj){ const L=[]; obj.traverse(o=>{ if(!o.isMesh) return; const ms=Array.isArray(o.material)?o.material:[o.material]; const cl=ms.map(mm=>{ const c=mm.clone(); L.push([c, c.color?c.color.clone():null]); return c; }); o.material=Array.isArray(o.material)?cl:cl[0]; });
+  return f=>{ f=Math.min(1,Math.max(0,f)); for(const [m,c0] of L) if(c0){ m.color.setRGB(c0.r*(1-f*.55)+.16*f, c0.g*(1-f*.6)+.13*f, c0.b*(1-f*.6)+.1*f); } }; }
 function riderFalls(body, dead){
   const rm=body.rider; if(!rm) return null; rm.updateWorldMatrix(true,false); G.scene.attach(rm); body.rider=null;
-  const side=G.rand()<.5?-1:1, q0=rm.quaternion.clone(), p0=rm.position.clone(), ax=new T.Vector3(0,0,1).applyQuaternion(body.getWorldQuaternion(new T.Quaternion())).normalize();
+  const dec=dead?decayOf(rm):null, side=G.rand()<.5?-1:1, q0=rm.quaternion.clone(), p0=rm.position.clone(), ax=new T.Vector3(0,0,1).applyQuaternion(body.getWorldQuaternion(new T.Quaternion())).normalize();
   const sideV=new T.Vector3(1,0,0).applyQuaternion(body.getWorldQuaternion(new T.Quaternion())).multiplyScalar(side), gy=getH(p0.x,p0.z); let t=0;
   const step=()=>{ if(!G) return; t+=.016; const k=Math.min(1,t/.7), e=k*k;
     rm.quaternion.copy(q0).premultiply(new T.Quaternion().setFromAxisAngle(ax, -side*e*1.5));
-    rm.position.copy(p0).addScaledVector(sideV, e*.9); rm.position.y=p0.y-(p0.y-gy)*e*.8 - (dead && t>CORPSE_T ? (t-CORPSE_T)*.25 : 0);   // tot: bleibt liegen, versinkt erst nach einer Weile
+    rm.position.copy(p0).addScaledVector(sideV, e*.9); rm.position.y=p0.y-(p0.y-gy)*e*.8 - (dead && t>CORPSE_T ? (t-CORPSE_T)*.25 : 0); if(dec) dec(t/CORPSE_T);   // tot: bleibt liegen, verwest, versinkt erst nach einer Weile
     if(t<(dead?CORPSE_T+3:.9)) requestAnimationFrame(step); else G.scene.remove(rm); }; step(); return rm; }
 // Pferd ohne Reiter: läuft in den eigenen Pferdestall, wenn dort Platz ist – sonst davon
 function freeHorse(u){
@@ -1370,17 +1386,18 @@ function freeHorse(u){
   const h=spawnWorker(u.owner, u.x, u.z, 'horse'); G.scene.remove(h.mesh); h.mesh=hg; h.ready=true; h.age=99; h.saddled=true; h.face=m.rotation.y;
   const st=G.builds.filter(b=>b.owner===u.owner && !b.dead && b.kind==='stable' && b.built>=1 && horsesIn(b)<HORSE_STABLE).sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))[0];
   if(st){ h.home=st; const sp=stableSpot(st,horseSlot(h,st)); h.state='flee'; h.leadTo={x:sp[0],z:sp[1]}; }
-  else { const a=u.face||0; h.state='flee'; h.gone=true; h.leadTo={x:u.x+Math.sin(a)*35, z:u.z+Math.cos(a)*35}; }
+  else { const tc=G.players[u.owner] && G.players[u.owner].tc, a=G.rand()*6.28;   // kein Platz im Stall: ins eigene Land zum Stadtzentrum, dort warten (geht in den Stall, sobald es einen gibt)
+    if(tc && !tc.dead){ h.state='flee'; h.leadTo={x:tc.x+Math.cos(a)*9, z:tc.z+Math.sin(a)*9}; } else { const f=u.face||0; h.state='flee'; h.gone=true; h.leadTo={x:u.x+Math.sin(f)*35, z:u.z+Math.cos(f)*35}; } }
   return h; }
 // Pferd stirbt: bricht zusammen, der Reiter fällt herunter und kämpft zu Fuß weiter
 function horseDown(u, src){
   const m=u.mesh, body=m && m.body; if(!body || !body.quad){ u.hpH=0; return; }
   u.hpH=0; u.mounted=false; bloodFx(u.x,u.z,8,.9);
   riderFalls(body, 0);
-  const corpse=m; corpse.mounted=false; let t=0; const roll=G.rand()<.5?-1:1, y0=corpse.position.y;
+  const corpse=m; corpse.mounted=false; const dec=decayOf(corpse); let t=0; const roll=G.rand()<.5?-1:1, y0=corpse.position.y;
   const die=()=>{ if(!G) return; t+=.016; const k=Math.min(1,t/1.1);
     if(body.quad.horse){ const B=body.quad.bones, r=body.quad.horse; for(const id of [r.LB[0][1],r.LB[1][1]]) B[id].rotation.x=Math.min(1.6,k*2.4); for(const id of [r.LB[0][0],r.LB[1][0]]) B[id].rotation.x=-.3*k; B[r.NB].rotation.x=.4*k; }
-    corpse.rotation.z=roll*Math.max(0,k*1.6-.15)*1.15; corpse.position.y=y0-k*.15-(t>CORPSE_T?(t-CORPSE_T)*.25:0);   // totes Pferd bleibt liegen
+    const e=Math.min(1,Math.max(0,(t-.35)/.8)), ee=e*e*(3-2*e); corpse.rotation.z=roll*ee*Math.PI/2; corpse.position.y=y0+ee*.34-(t>CORPSE_T?(t-CORPSE_T)*.25:0); dec(t/CORPSE_T);   // totes Pferd liegt auf der Seite und verwest
     if(t<CORPSE_T+3) requestAnimationFrame(die); else G.scene.remove(corpse); }; die();
   const nk=u.kind==='hbow'?'bow':'spear', U=UNIT[nk], nm=makeSoldier(nk, COLORS[u.owner]);   // zu Fuß weiter
   nm.position.set(u.x,getH(u.x,u.z),u.z); nm.rotation.y=m.rotation.y; nm.visible=false; G.scene.add(nm); setTimeout(()=>{ nm.visible=!G.farView; }, 850);
@@ -1396,8 +1413,9 @@ function killUnit(u, natural){
   if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); drawPanelSoon(); }
   u.ring.visible=false; if(u.bar) u.bar.visible=false;
   if(u.mounted && u.hpH>0 && u.mesh && u.mesh.body && u.mesh.body.quad && u.mesh.body.quad.horse){ riderFalls(u.mesh.body, 1); freeHorse(u); u.mesh=new T.Group(); G.scene.add(u.mesh); }   // V2.3: nur der Reiter fällt, das Pferd lebt weiter
-  const m=u.mesh, sl=natural?.35:1; let t=0; const fall=()=>{ if(!G) return; t+=.016*sl; m.rotation.x=-Math.min(1,t*2.2)*Math.PI/2; m.position.y = getH(u.x,u.z)+.12 - Math.max(0,t-1.6)*.6;
-    if(t<2.6) requestAnimationFrame(fall); else { G.scene.remove(m); G.scene.remove(u.ring); if(u.bar) G.scene.remove(u.bar); } }; fall();
+  const m=u.mesh, sl=natural?.35:1, side=G.rand()<.5?-1:1, lie=CORPSE_T*sl, dec=decayOf(m); let t=0; const fall=()=>{ if(!G) return; t+=.016*sl; const k=Math.min(1,t*2.2); dec(t/lie);   // V2.3: Gefallene kippen auf die Seite und bleiben liegen
+    m.rotation.z=side*k*k*Math.PI/2; m.position.y = getH(u.x,u.z)+.12*k - Math.max(0,t-lie)*.25;
+    if(t<lie+3) requestAnimationFrame(fall); else { G.scene.remove(m); G.scene.remove(u.ring); if(u.bar) G.scene.remove(u.bar); } }; fall();
   if(u.owner===0) updateHUD();
 }
 // Gebäude zerbrechen bei 0 Leben in Einzelteile: das Modell wird in Brocken zerlegt,
@@ -7192,6 +7210,13 @@ function boatHit(bt, dmg, src){ if(bt.dead) return; bt.hp-=dmg; if(bt.owner===0)
     if(bt.owner===0) EE.toast(L && L.ph!=='home' ? '💥 Floß versenkt – '+(L.ph==='back'&&L.back?(L.cb||0)+' '+RES_DE[L.back.r]:(L.cg||0)+' '+RES_DE[L.give.r])+' verloren' : '💥 Dein Floß wurde versenkt');
     else if(L && L.to===0 && L.ph!=='back' && L.ph!=='home') EE.toast('💥 Das Floß mit deiner Lieferung wurde versenkt');
     sfxAt('hit',bt.x,bt.z); removeBoat(bt); } }
+// V2.3: Boote fahren nie über Land – ist die gerade Linie nicht frei, suchen sie einen Wasserweg (um Halbinseln und Inseln herum)
+function boatTo(bt,tx,tz,dt){
+  const key=Math.round(tx)+','+Math.round(tz);
+  if(bt.toKey!==key){ bt.toKey=key; bt.toP=waterLine(bt.x,bt.z,tx,tz) ? null : waterPath(bt.x,bt.z,tx,tz); bt.toI=0; }
+  if(!bt.toP) return boatMove(bt,tx,tz,dt);
+  const P=bt.toP; if(bt.toI<P.length){ const t=P[bt.toI]; if(boatMove(bt,t.x,t.z,dt)) bt.toI++; return false; }
+  bt.toKey=null; return boatMove(bt,tx,tz,dt); }
 function boatPath(bt,dt){ const P=bt.path; if(!P||bt.pi>=P.length) return true; const t=P[bt.pi]; if(boatMove(bt,t.x,t.z,dt)) bt.pi++; return bt.pi>=P.length; }
 function raftTrip(bt,dt){ const L=bt.tr, F=L.F, P=G.players[L.from], Q=G.players[L.to], R=RES_DE[L.give.r];
   if(!boatPath(bt,dt)) return;
@@ -7369,11 +7394,11 @@ function updateBoats(dt){
     else if(bt.st==='mvf'){ bt.row=true; const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st='idle'; bt.hold=false; } else if(boatPath(bt,dt)){ bt.st=bt.sp&&Math.hypot(bt.sp.x-bt.x,bt.sp.z-bt.z)>.8?'go':'fish'; } }
     else if(bt.st==='idle'){ bt.wait-=dt; if(bt.wait<=0 && !bt.hold && bt.type!=='trade'){ bt.wait=3; const r=boatTarget(bt); if(r){ bt.t=r; bt.st='go'; } } }
     else if(bt.st==='go'){ const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st=bt.load>0?'back':'idle'; }
-      else if(boatMove(bt, bt.sp.x, bt.sp.z, dt)){ bt.st='fish'; } }
+      else if(boatTo(bt, bt.sp.x, bt.sp.z, dt)){ bt.st='fish'; bt.toKey=null; } }
     else if(bt.st==='fish'){ const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st=bt.load>0?'back':'idle'; }
       else { const a=Math.min(r.amt, dt*1.5*gatherMul(bt.owner,'food')*(hasTech(bt.owner,'ruder')?1.3:1)*(r.virt?.7:1)); r.amt-=a; bt.load+=a; if(r.amt<=0 && !r.virt) removeRes(r); if(bt.load>=BOAT.cap) bt.st='back';
         U.net.position.y=(U.raft?.15:.3)-.35*Math.max(0,Math.sin(G.t*1.6+bt.ph)); } }
-    else if(bt.st==='back'){ if(boatMove(bt, D.x, D.z, dt)){ const p=G.players[bt.owner], f=SPECIAL_BONUS.fisher.f, got=bt.load*f;
+    else if(bt.st==='back'){ if(boatTo(bt, D.x, D.z, dt)){ bt.toKey=null; const p=G.players[bt.owner], f=SPECIAL_BONUS.fisher.f, got=bt.load*f;
         p.res.food+=got; h.bonus=(h.bonus||0)+bt.load*(f-1); h.recv=h.recv||{}; h.recv.food=(h.recv.food||0)+got; h.boatFood=(h.boatFood||0)+got; bt.load=0; bt.st='idle'; bt.wait=.5;
         if(bt.owner===0){ updateHUD(); if(G.selB===h) drawPanelSoon(); } } }
     { const ls=bt.st+(bt.tr?bt.tr.ph:'')+(bt.hold?1:0)+Math.floor(bt.load/10); const isSel=G.selBoat===bt||(G.selBoats&&G.selBoats.includes(bt)); if(isSel && bt._ls!==ls){ bt._ls=ls; drawPanelSoon(); } }
