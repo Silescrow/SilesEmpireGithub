@@ -1083,7 +1083,7 @@ function makeMounted(kind, color){   // V1.5: Reiter = ein Modell (Reiter + Pfer
   let body;
   if(m.skin){ const sk=buildSkinned(m); body=new T.Group(); body.add(sk.root); body.scale.setScalar(s); body.position.y=-bb.min.y*s; g.anim=sk; }   // V1.8: Meshy-Reiter mit echter Gang-/Renn-Animation
   else { // V1.6: Pferd mit Skelett (wie die Tiere: buildQuadRig) – die Beine laufen im Galopp mit
-  body=makeAnimal(key, 1.95*HUMAN, {legTop:.32, band:.11, mid:.05, rad:.1}); if(body && body.quad) body.quad.amp=.42; if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } }
+  body=makeHorse(key, 1.95*HUMAN, {legTop:.32, band:.11, mid:.03, rad:.06, gait:'gallop'});   /* V2.1: Pferde-Skelett mit allen Gelenken */ if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } }
   g.add(body);
   const L=(bb.max.z-bb.min.z)*s, H=(bb.max.y-bb.min.y)*s, W=(bb.max.x-bb.min.x)*s, cm=mat(color);
   for(const sx of [-1,1]){ const d=new T.Mesh(GEO.box, cm); d.scale.set(.02, H*.1, L*.17); d.position.set(sx*W*.2, H*.45, -L*.05); g.add(d); }   // Satteldecke links/rechts
@@ -1680,9 +1680,11 @@ function action(a){
     EE.toast((rel.length?'✓ '+rel.join(', ')+(tot||pw.length?' · ':''):'')+(tot ? '✓ In der Warteschlange: '+parts.join(', ') : '')+(pw.length?(tot?' · ':'')+'⏳ vorgemerkt: '+pw.join(', ')+' – startet von selbst, sobald es geht (fehlt: '+P.why.join(' · ')+')':'')); EE.sfx(tot||rel.length?'confirm':'error',.5); EE.vib(15); updateHUD(); drawPanel(); return;
   } else if(a.startsWith('qok-')){ const b=G.selB, k=a.slice(4); if(!b) return; const o=qOrd(b,k); if(!o) return;
     if(isBoatK(k) && !boatDock(b)){ EE.toast('Kein Wasser in der Nähe'); return; }
-    const n=Math.min(o, qAfford(k)); const QT=new Set(); for(let i=0;i<n;i++){ pay(p,qCost(k)); QT.add(qPush(b,k)); } G.qo[b.id+':'+k]=0; if(QT.size>1) setTimeout(()=>EE.toast('⚒ Verteilt auf '+QT.size+' '+BUILD[b.kind].name+'n – sie bilden gleichzeitig aus'),1600);
+    if(k==='horse' && qRoom(k)<=0){ EE.toast('🐴 Das Viehgehege ist voll – 4 Pferde pro Gehege, baue ein weiteres'); EE.sfx('error',.5); return; }
+    const mt=UNIT[k]&&UNIT[k].mounted; if(mt && qRoom(k)<=0){ EE.toast(horsesOf(0,true).length ? '🐴 Alle Pferde sind schon verplant – züchte mehr im Viehgehege' : '🐴 Kein Pferd – züchte Pferde im Viehgehege'); EE.sfx('error',.5); return; }
+    const n=Math.min(o, qAfford(k), (mt||k==='horse')?qRoom(k):1e9); const QT=new Set();   /* V2.1: Reiter nur so viele wie Pferde */ for(let i=0;i<n;i++){ pay(p,qCost(k)); QT.add(qPush(b,k)); } G.qo[b.id+':'+k]=0; if(QT.size>1) setTimeout(()=>EE.toast('⚒ Verteilt auf '+QT.size+' '+BUILD[b.kind].name+'n – sie bilden gleichzeitig aus'),1600);
     const room=isBoatK(k)?99:qRoom(k)+n, wait=Math.max(0,n-room);
-    EE.toast(n ? '✓ '+n+' '+qName(k,n)+' in der Warteschlange'+(o>n?' · '+(o-n)+' nicht möglich: zu wenig Rohstoffe':'')+(wait?' · '+wait+(isSolK(k)?' warten auf Platz in der Kriegerhütte':' warten auf Platz in Hütten'):'') : 'Nicht genug Rohstoffe'); EE.sfx(n?'confirm':'error',.5); EE.vib(15); updateHUD(); drawPanel(); return;
+    EE.toast(n ? '✓ '+n+' '+qName(k,n)+' in der Warteschlange'+(o>n?' · '+(o-n)+(mt&&qAfford(k)>=o?' nicht möglich: zu wenig Pferde':' nicht möglich: zu wenig Rohstoffe'):'')+(wait?' · '+wait+(isSolK(k)?' warten auf Platz in der Kriegerhütte':' warten auf Platz in Hütten'):'') : 'Nicht genug Rohstoffe'); EE.sfx(n?'confirm':'error',.5); EE.vib(15); updateHUD(); drawPanel(); return;
   } else if(a==='boat'){ const b=G.selB; if(!b || b.kind!=='fisher') return; if(!boatDock(b)){ EE.toast('Kein Wasser in der Nähe'); return; }
     if(b.queue.length>=999){ EE.toast('Warteschlange voll'); return; }
     if(!canPay(p,BOAT.cost)){ EE.toast('Nicht genug Holz'); EE.sfx('error'); return; }
@@ -4039,6 +4041,135 @@ function buildQuadRig(key, o){   // V1.6: o = {legTop:Anteil der Höhe, band:Bei
   const g2=geo.clone(); g2.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinI,4)); g2.setAttribute('skinWeight',new T.Float32BufferAttribute(skinW,4)); g2.computeBoundingSphere();
   return QRIGS[key]={geo:g2, mat:m.mat, hips, neck, H, L, legTop};
 }
+// V2.1: Pferde-Skelett wie beim echten Pferd – je Bein Schulter/Hüfte, Knie/Sprunggelenk, Fessel, Huf; dazu Rumpf, Hals, Kopf, Schweif.
+// Beine werden von unten nach oben verfolgt (Mittellinie je Bein), die Gelenke sitzen in pferdetypischen Höhen.
+const HRIGS = {};
+const HFR = {knF:.64, knH:.70, fet:.16, cor:.065};
+function hSS(t){ t=t<0?0:t>1?1:t; return t*t*(3-2*t); }
+function hPct(a,q){ if(!a.length) return 0; const s=Float64Array.from(a).sort(); return s[Math.min(s.length-1,Math.max(0,Math.round(q*(s.length-1))))]; }
+function buildHorseRig(key, o){
+  const m=MODELS[key]; if(!m) return null;
+  const geo=m.geo; if(!geo.boundingBox) geo.computeBoundingBox();
+  const pos=geo.attributes.position, n=pos.count, bb=geo.boundingBox, y0=bb.min.y;
+  const X=new Float32Array(n), Y=new Float32Array(n), Z=new Float32Array(n);
+  for(let i=0;i<n;i++){ X[i]=pos.getX(i); Y[i]=pos.getY(i)-y0; Z[i]=pos.getZ(i); }
+  const H=bb.max.y-y0, L=bb.max.z-bb.min.z, LT=o.legTop*H;
+  // Mitte (links/rechts) aus den Hufen
+  const xs=[]; for(let i=0;i<n;i++) if(Y[i]<LT*.25) xs.push(X[i]);
+  const cx=(hPct(xs,.03)+hPct(xs,.97))/2;
+  const DX=new Float32Array(n); for(let i=0;i<n;i++) DX[i]=Math.abs(X[i]-cx);
+  const inLeg0=i=>DX[i]<o.band*L && DX[i]>o.mid*L;
+  const zs=[]; for(let i=0;i<n;i++) if(Y[i]<LT*.45 && inLeg0(i)) zs.push(Z[i]);
+  const zMid=(hPct(zs,.02)+hPct(zs,.98))/2;
+  const c=[];
+  for(let k=0;k<4;k++){ const ax=[], az=[]; for(let i=0;i<n;i++){ if(Y[i]<LT*.25 && inLeg0(i) && (Z[i]>zMid)===(k<2) && (X[i]<cx)===(k%2===0)){ ax.push(X[i]); az.push(Z[i]); } } c.push([hPct(ax,.5),hPct(az,.5)]); }
+  const zHB=Math.min(c[2][1],c[3][1]), zFB=Math.max(c[0][1],c[1][1]);
+  const inLeg=i=>inLeg0(i) && Z[i]>zHB-.07*L && Z[i]<zFB+.07*L;   // Schweif und Kopf sind keine Beine
+  const NS=40, top=LT*.92, step=top/NS;
+  const line=[[],[],[],[]], leg=new Int8Array(n).fill(-1);
+  const sl=[]; for(let s=0;s<=NS;s++) sl.push([]);
+  for(let i=0;i<n;i++){ if(!inLeg(i)) continue; const s=Math.round(Y[i]/step); if(s>=0 && s<=NS) sl[s].push(i); }
+  for(let s=0;s<=NS;s++){
+    const R=o.rad*L*(1+.5*s/NS), grp=[[],[],[],[]];
+    for(const i of sl[s]){ let bk=0, bd=1e9; for(let k=0;k<4;k++){ const d=Math.hypot(X[i]-c[k][0],(Z[i]-c[k][1])*.8); if(d<bd){ bd=d; bk=k; } } if(bd<R){ grp[bk].push(i); leg[i]=bk; } }
+    for(let k=0;k<4;k++){ const g=grp[k]; if(g.length>3){ const mx=hPct(g.map(i=>X[i]),.5), mz=hPct(g.map(i=>Z[i]),.5), lim=.008*L;
+      c[k][0]+=clamp(.4*(mx-c[k][0]),-lim,lim); c[k][1]+=clamp(.4*(mz-c[k][1]),-lim,lim); }
+      line[k][s]=[c[k][0],c[k][1]]; }
+  }
+  const sIdx=yy=>Math.min(NS,Math.max(0,Math.round(yy/step)));
+  // unten: jeden Punkt (außer Schweif) dem nächsten Bein zuordnen
+  for(let i=0;i<n;i++){ if(!(Y[i]<LT*.85 && Z[i]>zHB-.1*L)) continue; const s=sIdx(Y[i]); let bk=0, bd=1e9;
+    for(let k=0;k<4;k++){ const d=Math.hypot(X[i]-line[k][s][0],(Z[i]-line[k][s][1])*.8); if(d<bd){ bd=d; bk=k; } } if(bd<.14*L) leg[i]=bk; }
+  // oben: Übergang zum Körper
+  for(let i=0;i<n;i++){ if(!(Y[i]>=top && Y[i]<LT*1.25 && inLeg(i))) continue; let bk=0, bd=1e9;
+    for(let k=0;k<4;k++){ const d=Math.hypot(X[i]-line[k][NS][0],Z[i]-line[k][NS][1]); if(d<bd){ bd=d; bk=k; } } if(bd<o.rad*L*1.3) leg[i]=bk; }
+  // Schweif: schmal in der Mitte und hinter den Hinterbeinen
+  const isTail=new Uint8Array(n);
+  for(let i=0;i<n;i++){ const s=sIdx(Y[i]), hz=Math.min(line[2][s][1],line[3][s][1]); if(DX[i]<.04*L && Z[i]<hz-.05*L){ isTail[i]=1; leg[i]=-1; } }
+  // Gelenke
+  const J=[];
+  for(let k=0;k<4;k++){ const fore=k<2, ys=[LT*(fore?1.25:1.35), (fore?HFR.knF:HFR.knH)*LT, HFR.fet*LT, HFR.cor*LT];
+    J.push(ys.map(yy=>{ const p=line[k][sIdx(Math.min(yy,top))]; return new T.Vector3(p[0],yy,p[1]); })); }
+  const zc=[], zn=[]; for(let i=0;i<n;i++){ if(DX[i]<.12*L){ if(Y[i]>LT && Y[i]<LT*1.3) zc.push(Z[i]); if(Y[i]>LT*1.4) zn.push(Z[i]); } }
+  const zF=hPct(zc,.99), zN=hPct(zn,1);
+  const neck=new T.Vector3(cx,LT*1.55,zF-.06*L);
+  const hz=zN-.17*L, hy0=[]; for(let i=0;i<n;i++) if(DX[i]<.12*L && Math.abs(Z[i]-hz)<.03*L) hy0.push(Y[i]);
+  const head=new T.Vector3(cx,hPct(hy0,.9)-.06*L,hz);
+  const zB=Math.min(J[2][0].z,J[3][0].z), tz=zB-.1*L, ty=[]; for(let i=0;i<n;i++) if(DX[i]<.07*L && Z[i]<tz && Y[i]>LT*.5) ty.push(Y[i]);
+  const tail=new T.Vector3(cx, ty.length?hPct(ty,.95):LT*1.5, tz);
+  // Knochen: 0 Wurzel, 1 Rumpf, 2..17 Beine (je 4), Hals, Kopf, Schweif
+  const P=[new T.Vector3(), new T.Vector3(cx,LT*1.4,(zF+zB)/2)], par=[-1,0], LB=[];
+  for(let k=0;k<4;k++){ const ids=[]; for(let j=0;j<4;j++){ P.push(J[k][j]); par.push(j===0?1:P.length-2); ids.push(P.length-1); } LB.push(ids); }
+  P.push(neck); par.push(1); const NB=P.length-1; P.push(head); par.push(NB); const HB=P.length-1; P.push(tail); par.push(1); const TB=P.length-1;
+  // Gewichte
+  const skinI=new Uint16Array(n*4), skinW=new Float32Array(n*4), w=new Float32Array(P.length), h=.035*LT;
+  for(let i=0;i<n;i++){
+    w.fill(0); const x=X[i], y=Y[i], z=Z[i], dx=DX[i];
+    const wn=hSS((z-(neck.z-.02*L))/(.1*L))*hSS((y-LT*1.25)/(.12*L))*(dx<.11*L?1:0);
+    const wh=hSS((z-(head.z-.03*L))/(.06*L))*wn;
+    const wt=Math.max(hSS((tz-z)/(.05*L))*(dx<.08*L?1:0)*(y>LT*.4?1:0), isTail[i]*hSS((tz+.05*L-z)/(.05*L)));
+    w[1]=Math.max(0,1-wn-wt); w[NB]=wn-wh; w[HB]=wh; w[TB]=wt;
+    const k=leg[i];
+    if(k>=0){ const ids=LB[k], jk=J[k];
+      const ak=hSS((jk[1].y+h-y)/(2*h)), af=hSS((jk[2].y+h-y)/(2*h)), ac=hSS((jk[3].y+h-y)/(2*h));
+      const wl=hSS((LT*1.12-y)/(LT*.3));
+      for(let b=0;b<w.length;b++) w[b]*=1-wl;
+      w[ids[0]]+=wl*(1-ak); w[ids[1]]+=wl*(ak-af); w[ids[2]]+=wl*(af-ac); w[ids[3]]+=wl*ac; }
+    // die 4 stärksten
+    const top4=[]; for(let b=0;b<w.length;b++) if(w[b]>1e-4) top4.push(b); top4.sort((a,b)=>w[b]-w[a]); top4.length=Math.min(4,top4.length);
+    let sum=0; for(const b of top4) sum+=w[b]; if(sum<=0){ top4.length=0; top4.push(1); sum=w[1]=1; }
+    top4.forEach((b,j)=>{ skinI[i*4+j]=b; skinW[i*4+j]=w[b]/sum; });
+  }
+  const g2=geo.clone(); g2.translate(0,-y0,0);
+  g2.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinI,4)); g2.setAttribute('skinWeight',new T.Float32BufferAttribute(skinW,4)); g2.computeBoundingSphere();
+  return HRIGS[key]={geo:g2, mat:m.mat, P, par, LB, NB, HB, TB, H, L, LT};
+}
+function makeHorse(key, height, o){
+  const r=HRIGS[key]||buildHorseRig(key, o); if(!r) return null;
+  const bones=r.P.map((p,b)=>{ const bo=new T.Bone(); if(r.par[b]>=0) bo.position.copy(p).sub(r.P[r.par[b]]); else bo.position.copy(p); return bo; });
+  bones.forEach((bo,b)=>{ if(r.par[b]>=0) bones[r.par[b]].add(bo); });
+  const sk=new T.SkinnedMesh(r.geo, r.mat); sk.add(bones[0]); sk.bind(new T.Skeleton(bones));
+  sk.castShadow=!G || G.gfx>=2; sk.receiveShadow=true; sk.frustumCulled=false;
+  const inner=new T.Group(); inner.scale.setScalar(height/r.H); inner.add(sk);
+  const g=new T.Group(); g.add(inner); g.quad={horse:r, bones, inner, gait:o.gait||'walk'}; g.userData.deadY=.25;
+  return g;
+}
+// Gangarten: Galopp (Reiter) und Schritt (Pferde im Gehege). off = Zeitpunkt, an dem der Huf aufsetzt; duty = Anteil am Boden
+const HGAIT = {
+  gallop:{off:[.52,.42,.12,0], duty:.36, Af:[.5,.5,.55,.55], Ab:[.5,.5,.42,.42], K:[1.35,1.35,1.2,1.2], F:[1,1,.9,.9], fs:.25, bob:.06, pitch:.07, neck:.16},
+  walk:  {off:[.25,.75,0,.5], duty:.62, Af:[.32,.32,.3,.3], Ab:[.3,.3,.32,.32], K:[.9,.9,.7,.7], F:[.7,.7,.6,.6], fs:.12, bob:.015, pitch:.02, neck:.06}
+};
+const HREL=new Float32Array(32), HST=[0,0,0,0];
+function poseHorse(q, mode, ph){
+  const r=q.horse, B=q.bones, rel=HREL; rel.fill(0);
+  if(mode==='move'){
+    const g=HGAIT[q.gait]||HGAIT.walk, t=((ph/(2*Math.PI))%1+1)%1, tp=2*Math.PI*t;
+    rel[1]=g.pitch*Math.sin(tp+.6);
+    for(let k=0;k<4;k++){
+      const p=((t-g.off[k])%1+1)%1, du=g.duty, ids=r.LB[k]; let u,kn,fe,st;
+      if(p<du){ const s=p/du; u=-g.Af[k]+(g.Af[k]+g.Ab[k])*s; kn=0; fe=-g.fs*Math.sin(Math.PI*s); st=1; }
+      else { const s=(p-du)/(1-du), e=(1-Math.cos(Math.PI*s))/2; u=g.Ab[k]-(g.Ab[k]+g.Af[k])*e-.12*Math.sin(Math.PI*s);
+        kn=g.K[k]*Math.pow(Math.sin(Math.PI*Math.min(1,s*1.15)),1.3); fe=g.F[k]*Math.sin(Math.PI*Math.min(1,s*1.25)); st=0; }
+      rel[ids[0]]=u; rel[ids[1]]=kn; rel[ids[2]]=fe; rel[ids[3]]=st?-(u+kn+fe+rel[1]):.3*kn; HST[k]=st;
+    }
+    rel[r.NB]=-g.neck*Math.sin(tp+.6); rel[r.HB]=-.5*rel[r.NB]; rel[r.TB]=-.35-.15*Math.sin(tp);
+  } else {
+    const br=Math.sin(ph*.4);
+    rel[r.NB] = mode==='graze' ? .9+Math.sin(ph*2)*.04 : br*.05; rel[r.HB] = mode==='graze' ? .25 : -br*.03;
+    rel[r.TB] = -.08+Math.sin(ph*.7)*.06; HST[0]=HST[1]=HST[2]=HST[3]=1;
+  }
+  for(let b=1;b<B.length;b++) B[b].rotation.x=rel[b];
+  if(r.TB) B[r.TB].rotation.y = mode==='move' ? Math.sin(ph*.5)*.12 : Math.sin(ph*.9)*.15;
+  // Hufe auf den Boden: Vorwärtsrechnung in der Seitenansicht (alle Drehungen um x)
+  let lo=1e9, loAll=1e9;
+  const P=r.P, a=[0], py=[0], pz=[0];
+  const wy=new Array(B.length), wz=new Array(B.length), wa=new Array(B.length);
+  wy[0]=0; wz[0]=0; wa[0]=0;
+  for(let b=1;b<B.length;b++){ const p=r.par[b], dy=P[b].y-P[p].y, dz=P[b].z-P[p].z, A=wa[p], ca=Math.cos(A), sa=Math.sin(A);
+    wy[b]=wy[p]+dy*ca-dz*sa; wz[b]=wz[p]+dy*sa+dz*ca; wa[b]=A+rel[b]; }
+  for(let k=0;k<4;k++){ const c=r.LB[k][3], A=wa[c], dy=-P[c].y; const yy=wy[c]+dy*Math.cos(A); loAll=Math.min(loAll,yy); if(HST[k]) lo=Math.min(lo,yy); }
+  B[0].position.y = -(lo<1e8?lo:loAll);
+}
 function makeAnimal(key, height, o){
   const r=QRIGS[key]||buildQuadRig(key, o); if(!r) return null;
   const root=new T.Bone(); const bones=[root];
@@ -4052,6 +4183,7 @@ function makeAnimal(key, height, o){
 }
 function poseAnimal(m, mode, ph){
   const q=m.quad; if(!q) return;
+  if(q.horse){ poseHorse(q, mode, ph); return; }   // V2.1: echtes Pferde-Skelett
   if(q.hop){ // Hase: hüpfen
     const s=Math.abs(Math.sin(ph*.5)); q.inner.position.y = mode==='move' ? s*.12 : 0; q.inner.rotation.x = mode==='move' ? -Math.cos(ph*.5)*.25 : 0;
     q.inner.scale.y = q.inner.scale.x*(mode==='move' ? 1+.08*Math.sin(ph) : 1+.03*Math.sin(ph*.3)); return; }
@@ -4331,13 +4463,17 @@ function oxAuto(u){ if(u.manualT && G.t-u.manualT<90) return false; const c=oxPi
     if(w){ w.oxRes=w.target; w.fox=u; w.oxPh=0; w.oxGoal={x:tx,z:tz}; w.state='oxlead'; w.path=null; moveTo(w,u.x,u.z);
       u.caller=w; u.calledT=G.t; u.state='called'; u.path=null; u.siteGoal={x:tx,z:tz}; return true; } }
   u.goal={x:tx,z:tz,tries:0}; u.state='move'; u.path=null; moveTo(u,tx,tz); return true; }
-function makePenHorse(){   // V1.9: Pferd aus dem Backup („pferd braun“), automatisches Vierbeiner-Skelett: grasen, Kopf heben, langsam gehen
-  const g=makeAnimal('anthorse', 1.55*HUMAN, {legTop:.42, band:.2, rad:.14}); if(!g) return makeWorker(0x8a5a2b); g.quad.amp=.4; g.userData.key='anthorse'; return g; }
+function makePenHorse(sad){   // V1.9: Pferd aus dem Backup („pferd braun“), automatisches Vierbeiner-Skelett: grasen, Kopf heben, langsam gehen
+  const g=makeHorse(sad && MODELS.anthorse2 ? 'anthorse2' : 'anthorse', 1.55*HUMAN, {legTop:.42, band:.2, mid:.03, rad:.06, gait:'walk'}); if(!g) return makeWorker(0x8a5a2b);   /* V2.1: echtes Pferde-Skelett */ g.userData.key='anthorse'; return g; }
+const HORSE_READY=25;   // V2.1: so lange (s) wird ein neues Pferd im Gehege gesattelt, erst dann kann es geritten werden
 function penOf(u){ if(u.home && !u.home.dead && u.home.kind==='pen') return u.home; let best=null, bd=1e9; for(const b of G.builds){ if(b.owner!==u.owner||b.kind!=='pen'||b.dead||b.built<1) continue; const d=Math.hypot(b.x-u.x,b.z-u.z); if(d<bd){ bd=d; best=b; } } return u.home=best; }
 function updateHorse(u,dt){   // bleibt im Gehege: kleine Runden, oft grasen
-  const m=u.mesh, b=penOf(u); u.moving=false;
+  let m=u.mesh; const b=penOf(u); u.moving=false;
+  u.age=(u.age||0)+dt; if(!u.ready && u.age>=HORSE_READY){ u.ready=true;   // V2.1: fertig gesattelt → Modell mit Sattel
+    if(MODELS.anthorse2){ const nm=makePenHorse(true); nm.position.copy(m.position); nm.rotation.y=m.rotation.y; nm.visible=m.visible; G.scene.remove(m); G.scene.add(nm); u.mesh=m=nm; } }
   if(u.state==='led' && u.leadTo){ const t=u.leadTo, d=Math.hypot(t.x-u.x,t.z-u.z); if(d>1.2){ const st=Math.min(d,UNIT.horse.speed*1.6*dt); u.x+=(t.x-u.x)/d*st; u.z+=(t.z-u.z)/d*st; u.face=Math.atan2(t.x-u.x,t.z-u.z); u.moving=true; } }
-  else if(b){ const r=b.size*.32; if(!u.wt || Math.hypot(u.wt.x-b.x,u.wt.z-b.z)>r+.5) u.wt={x:b.x+(G.rand()-.5)*2*r, z:b.z+(G.rand()-.5)*2*r, wait:2+G.rand()*6};
+  else if(b){ const sl=horseSlot(u,b), lz=b.z+(sl-1.5)*b.size*.155;   // V2.1: jedes Pferd hat seinen eigenen Platz (4 nebeneinander), so überlappt nichts
+    if(!u.wt || Math.abs(u.wt.z-lz)>.01) u.wt={x:b.x+(G.rand()-.5)*b.size*.3, z:lz, wait:2+G.rand()*6};
     const d=Math.hypot(u.wt.x-u.x,u.wt.z-u.z);
     if(d>.25){ const st=Math.min(d,UNIT.horse.speed*.45*dt); u.x+=(u.wt.x-u.x)/d*st; u.z+=(u.wt.z-u.z)/d*st; u.face=Math.atan2(u.wt.x-u.x,u.wt.z-u.z); u.moving=true; }
     else if((u.wt.wait-=dt)<0) u.wt=null; }
@@ -4345,7 +4481,13 @@ function updateHorse(u,dt){   // bleibt im Gehege: kleine Runden, oft grasen
   u.phase=(u.phase||0)+dt*(u.moving?5:1); if(m.quad && m.visible && !G.farView) poseAnimal(m, u.moving?'move':(u.wt && u.wt.wait<4)?'graze':'idle', u.phase);
   u.ring.position.set(u.x, m.position.y+.06, u.z); u.ring.scale.setScalar(1.6); updateBar(u);
 }
-function horsesOf(o){ return G.units.filter(u=>u.owner===o && !u.dead && u.kind==='horse' && u.state!=='led'); }
+const HORSE_PEN=4;   // V2.1: so viele Pferde passen in ein Viehgehege
+function horseSlot(u,b){ if(u.slot!=null && u.slotPen===b) return u.slot;
+  const used=new Set(G.units.filter(v=>v!==u && !v.dead && v.kind==='horse' && v.slotPen===b && v.slot!=null).map(v=>v.slot));
+  let s=0; while(used.has(s) && s<HORSE_PEN-1) s++; u.slot=s; u.slotPen=b; return s; }
+function horseRoom(o){ const pens=G.builds.filter(b=>b.owner===o&&!b.dead&&b.kind==='pen'&&b.built>=1).length, q=G.builds.filter(b=>b.owner===o&&!b.dead&&b.queue).reduce((a,b)=>a+b.queue.filter(k=>k==='horse').length,0);
+  return Math.max(0, pens*HORSE_PEN - horsesOf(o,true).length - q); }
+function horsesOf(o,all){ return G.units.filter(u=>u.owner===o && !u.dead && u.kind==='horse' && u.state!=='led' && (all || u.ready)); }
 function updateOx(u,dt){
   const m=u.mesh, p=G.players[u.owner]; u.moving=false; if(!u.load) u.load={food:0,wood:0,stone:0,gold:0};
   if(u.state==='move'){ if(followPath(u,dt)){ const gl=u.goal; if(gl && Math.hypot(gl.x-u.x,gl.z-u.z)>2 && gl.tries++<40) moveTo(u,gl.x,gl.z); else { u.station={x:u.x,z:u.z}; u.state='wait'; u.idleLoadT=0; } } }
@@ -4526,7 +4668,7 @@ const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'ba
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
   a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
   a_galley:'galeere', a_rowboat:'fischerboot', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen',
-  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_braun' };   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
+  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_fuchs', anthorse2:'pferd_sattel' };   /* V2.1: Pferd ohne Sattel (frisch gezüchtet) und mit Sattel (reitbereit) */   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
@@ -5610,7 +5752,8 @@ const qCost = k => k==='worker' ? workerCost(0) : isBoatK(k) ? BOAT.cost : unitC
 const qName = (k,n) => k==='worker' ? (n===1?'Bürger':'Bürger') : k==='boat' ? (antShip()?(n===1?'Fischerboot':'Fischerboote'):(n===1?'Fischerfloß':'Fischerflöße')) : k==='tboat' ? (antShip()?(n===1?'Handelsschiff':'Handelsschiffe'):(n===1?'Handelsfloß':'Handelsflöße')) : k==='ox' ? (n===1?'Ochse':'Ochsen') : k==='bow'&&n!==1 ? 'Bogenschützen' : UNIT[k] ? UNIT[k].name : (()=>{ const J=JOBS[String(k).replace(/^j-/,'')]; return J ? (n===1?J.name:J.pl) : String(k); })();   // V4.18: auch Berufe (Holzfäller, Steinhauer …)
 const qOrd = (b,k) => (G.qo && G.qo[b.id+':'+k]) || 0;
 function qAfford(k){ const p=G.players[0], c=qCost(k); let n=1e9; for(const r in c) if(c[r]>0) n=Math.min(n, Math.floor((p.res[r]||0)/c[r])); return n===1e9?99:n; }
-function qRoom(k){ if(k==='horse') return 99; if(isSolK(k)) return milRoom(0); const p=G.players[0], qAll=G.builds.filter(o=>o.owner===0&&!o.dead&&o.queue).reduce((a,o)=>a+o.queue.filter(k=>!isBoatK(k)&&!k.startsWith('j-')&&!isSolK(k)&&k!=='horse').length,0); return Math.max(0,Math.min(p.popCap-p.pop-qAll, worldMax()-worldNow()-qAll)); }
+function mountedQueued(o){ return G.builds.filter(b=>b.owner===o&&!b.dead&&b.queue).reduce((a,b)=>a+b.queue.filter(k=>UNIT[k]&&UNIT[k].mounted).length,0); }
+function qRoom(k){ if(k==='horse') return horseRoom(0); if(UNIT[k] && UNIT[k].mounted) return Math.max(0,Math.min(milRoom(0), horsesOf(0,true).length-mountedQueued(0)));   /* V2.1: nur so viele Reiter wie Pferde da sind */ if(isSolK(k)) return milRoom(0); const p=G.players[0], qAll=G.builds.filter(o=>o.owner===0&&!o.dead&&o.queue).reduce((a,o)=>a+o.queue.filter(k=>!isBoatK(k)&&!k.startsWith('j-')&&!isSolK(k)&&k!=='horse').length,0); return Math.max(0,Math.min(p.popCap-p.pop-qAll, worldMax()-worldNow()-qAll)); }
 /* V3.16: Krieger werden aus freien Bürgern ausgebildet und wohnen in der Kriegerhütte (je Hütte 10 Plätze) – sie zählen nicht zur Bevölkerung der Hütten */
 const MIL_PER_B = 50;   // V1.01: 50 Krieger je Kriegerhütte (vorher 25)
 const isSolK = k => !!(k && UNIT[k] && k!=='worker' && k!=='kid' && k!=='ox' && k!=='horse');
@@ -6069,7 +6212,7 @@ function updateWorker(u,dt){
   u.phase += dt*(u.moving?8.5*Math.min(1.2,(u.speed||2.2)/(3.1*WALK_K)):u.working?6:2);
   if(m.isRigged && u.kind==='worker') fishSpear(m, u.working && u.state==='gather' && u.target && u.target.fish);
   if(m.isRigged){ const shoot = u.working && UNIT[u.kind] && UNIT[u.kind].ranged; if(m.bowK) setBowSlot(m, shoot); if(!G.farView && m.visible) poseRig(m, u.moving?'walk':shoot?'shoot':u.working?'work':'idle', shoot ? 1-clamp(u.cd/UNIT[u.kind].cd,0,1) : u.phase); if(u.stoop && m.rig && m.rig.spine){ m.rig.spine.rotation.x+=u.stoop; m.rig.neck && (m.rig.neck.rotation.x-=u.stoop*.5); } }
-  else if(m.mounted){ const b=u.moving?Math.abs(Math.sin(u.phase*.7)):0; m.body.position.y=(m.body.userData.y0??(m.body.userData.y0=m.body.position.y))+b*.07; m.body.rotation.x=u.moving?Math.sin(u.phase*.7)*.035:0;   // V1.5: Reiter wippen im Galopp
+  else if(m.mounted){ const b=(u.moving && !(m.body.quad && m.body.quad.horse))?Math.abs(Math.sin(u.phase*.7)):0; m.body.position.y=(m.body.userData.y0??(m.body.userData.y0=m.body.position.y))+b*.07; m.body.rotation.x=b?Math.sin(u.phase*.7)*.035:0;   // V1.5: Reiter wippen im Galopp
     if(m.body.quad && !G.farView && m.visible) poseAnimal(m.body, u.moving?'move':'idle', u.phase);   // V1.6: Pferdebeine bewegen sich
     if(m.anim){ const A=m.anim, want=u.moving?(A.acts.running?'running':'walking'):null;   // V1.8: echte Animation – Rennen beim Reiten, im Stand Grundhaltung (gerade Beine)
       if(want!==A.cur){ A.mixer.stopAllAction(); if(want) A.acts[want].reset().play(); else A.skel.pose(); A.cur=want; }
@@ -6560,7 +6703,7 @@ function updateBuilding(b,dt){
       if(!b.trs.length){ if(b.owner===0 && !b.warnF){ EE.toast(freeFarmers(b.owner).length?'Kein freier Mann – nur Männer werden Krieger':'Kein freier Bürger – die Krieger warten'); b.warnF=true; } return; } }
     b.warned=false; b.warnF=false;
     const f=b.trs.find(u=>u.inside===b); if(!f) return;   // erst wenn einer drinnen ist, läuft die Ausbildung
-    if(UNIT[b.queue[0]] && UNIT[b.queue[0]].mounted && !horsesOf(b.owner).length){ if(b.owner===0 && !b.warnH){ EE.toast('🐴 Kein Pferd – züchte Pferde im Viehgehege'); b.warnH=true; } return; } b.warnH=false;   // V1.9: Reiter brauchen ein Pferd
+    if(UNIT[b.queue[0]] && UNIT[b.queue[0]].mounted && !horsesOf(b.owner).length){ if(b.owner===0 && !b.warnH){ EE.toast(horsesOf(b.owner,true).length ? '🐴 Pferd wird noch gesattelt – gleich fertig' : '🐴 Kein Pferd – züchte Pferde im Viehgehege'); b.warnH=true; } return; } b.warnH=false;   // V1.9: Reiter brauchen ein Pferd
     b.qT += dt;
     if(b.qT>=UNIT[b.queue[0]].time){ const qk=b.queue.shift(); b.qT=0; b.trs=b.trs.filter(u=>u!==f); quietRemoveUnit(f); G.nextName=f.name; G.nextSex=f.sex;
       if(UNIT[qk].mounted){ const hs=horsesOf(b.owner).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)); if(hs[0]){ quietRemoveUnit(hs[0]); if(b.owner===0) updateHUD(); } }   // das Pferd wird zum Reitpferd
@@ -6579,7 +6722,7 @@ function updateBuilding(b,dt){
     const a = G.rand()*6.28, x=b.x+Math.cos(a)*4.3, z=b.z+Math.sin(a)*4.3;
     const k = cellIdx(x,z); const NX=G.NX, NZ=G.NZ;
     let sx=x, sz=z; if(k<0||G.grid[k]){ const f=nearestFree(Math.floor(x+NX/2),Math.floor(z+NZ/2)); if(f>=0){ sx=f%NX-NX/2+.5; sz=((f/NX)|0)-NZ/2+.5; } }
-    if(qk==='horse'){ const r=b.size*.25; sx=b.x+(G.rand()-.5)*2*r; sz=b.z+(G.rand()-.5)*2*r; }   // V1.9: Fohlen steht gleich im Gehege
+    if(qk==='horse'){ sx=b.x+(G.rand()-.5)*b.size*.3; sz=b.z+(G.rand()-.5)*b.size*.5; }   // V1.9: Fohlen steht gleich im Gehege
     const job = qk.startsWith('j-') ? qk.slice(2) : null, u = spawnWorker(b.owner, sx, sz, job ? 'worker' : qk); if(qk==='horse') u.home=b;
     if(job){ u.job=job; u.home=b; u.auto=true; if(job==='jagd') attachWeapon(u.mesh,'bow'); }
     if(b.owner===0){ updateHUD(); EE.vib(15); EE.sfx('trained',.8); if(job) EE.toast(JOBS[job].name+' ausgebildet – '+(job==='forst'?'pflanzt Bäume':'geht an die Arbeit')); }
@@ -6610,7 +6753,7 @@ function aiHelpers(p, tc, workers){ p.hlpT=(p.hlpT||10)-1.5; if(p.hlpT>0) return
     if(!pens.length){ aiPlace(p,'pen',tc.x,tc.z,9,17,free,1); }
     else { const pen=pens.find(b=>b.built>=1), ox=G.units.filter(u=>u.owner===p.id && !u.dead && u.kind==='ox').length + (pen?pen.queue.filter(k=>k==='ox').length:0);
       if(pen && ox<Math.min(6,Math.floor(workers.length/6)) && canPay(p,UNIT.ox.cost) && p.pop<p.popCap){ pay(p,UNIT.ox.cost); pen.queue.push('ox'); }
-      if(pen && (G.era|0)>=1 && MODELS.anthorse && horsesOf(p.id).length+pen.queue.filter(k=>k==='horse').length<3 && canPay(p,UNIT.horse.cost)){ pay(p,UNIT.horse.cost); pen.queue.push('horse'); } } }   // V1.9: KI züchtet Pferde für Reiter
+      if(pen && (G.era|0)>=1 && MODELS.anthorse && horsesOf(p.id,true).length+pen.queue.filter(k=>k==='horse').length<3 && horseRoom(p.id)>0 && canPay(p,UNIT.horse.cost)){ pay(p,UNIT.horse.cost); pen.queue.push('horse'); } } }   // V1.9: KI züchtet Pferde für Reiter
   // Heiler: Heiligtum nach Höhlenmalerei, Schamane nach Heilkräutern – vor allem im Krieg
   if(hasTech(p.id,'cave') && G.t>480 && !mine('shrine').length) aiPlace(p,'shrine',tc.x,tc.z,7,14,free,1);
   if((G.era|0)>=1 && hasTech(p.id,'muenzen') && !mine('townhall').length) aiPlace(p,'townhall',tc.x,tc.z,9,18,free,1);   // V1.3
@@ -6732,7 +6875,7 @@ function updateAIWar(p, mine, tc){
   const soldiers = soldiersAll.filter(u=>!u.help);
   const want = Math.round((atWar||aiAtWar(p.id) ? 8 + G.t/60 : 5 + G.t/120) * D.army);   // V4.10: größere Grundarmee
   for(const b of barrs){ if(b.built<1 || b.queue.length>=2 || milRoom(p.id)<=0 || !freeFarmers(p.id).some(u=>u.sex!=='f')) continue;
-    if(soldiers.length + b.queue.length < want){ const pool=['spear','spear'].concat(unitOK(p.id,'club')?['club','club']:[], unitOK(p.id,'bow')?['bow','bow']:[], unitOK(p.id,'hspear')&&horsesOf(p.id).length?['hspear','hbow']:[], unitOK(p.id,'chief')&&chiefFree(p.id)&&!G.builds.some(o=>o.owner===p.id&&o.queue&&o.queue.includes('chief'))?['chief']:[]), k=pool[(G.rand()*pool.length)|0], c=UNIT[k].cost; if(canPay(p,c)){ pay(p,c); b.queue.push(k); } } }
+    if(soldiers.length + b.queue.length < want){ const pool=['spear','spear'].concat(unitOK(p.id,'club')?['club','club']:[], unitOK(p.id,'bow')?['bow','bow']:[], unitOK(p.id,'hspear')&&horsesOf(p.id,true).length>mountedQueued(p.id)?['hspear','hbow']:[], unitOK(p.id,'chief')&&chiefFree(p.id)&&!G.builds.some(o=>o.owner===p.id&&o.queue&&o.queue.includes('chief'))?['chief']:[]), k=pool[(G.rand()*pool.length)|0], c=UNIT[k].cost; if(canPay(p,c)){ pay(p,c); b.queue.push(k); } } }
   // Wachtürme vor der Stadt, mit Kriegern besetzt
   const towers = G.builds.filter(b=>b.owner===p.id && b.kind==='tower');
   if(towers.length < (G.t>240?1:0) + (G.t>600?1:0) && barrs.some(b=>b.built>=1) && !building) aiPlace(p,'tower',tc.x,tc.z,9,15,free,2);
