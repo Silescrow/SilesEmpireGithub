@@ -1,5 +1,8 @@
 /* Siles Empire · Übersetzung fr (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['fr']={
+"Pferd": "Cheval",
+"Pferde": "Chevaux",
+"🐴 Kein Pferd – züchte Pferde im Viehgehege": "🐴 Pas de cheval – élève des chevaux dans l'enclos",
 "Speerreiter": "Cavalier à la lance",
 "Bogenreiter": "Archer monté",
 "🎮 Controller verbunden": "🎮 Manette connectée",

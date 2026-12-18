@@ -1,5 +1,8 @@
 /* Siles Empire · Übersetzung zh (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['zh']={
+"Pferd": "马",
+"Pferde": "马",
+"🐴 Kein Pferd – züchte Pferde im Viehgehege": "🐴 没有马——请在畜栏里养马",
 "Speerreiter": "长矛骑兵",
 "Bogenreiter": "骑射手",
 "🎮 Controller verbunden": "🎮 手柄已连接",

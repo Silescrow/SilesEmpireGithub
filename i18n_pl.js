@@ -1,5 +1,8 @@
 /* Siles Empire · Übersetzung pl (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['pl']={
+"Pferd": "Koń",
+"Pferde": "Konie",
+"🐴 Kein Pferd – züchte Pferde im Viehgehege": "🐴 Brak konia – hoduj konie w zagrodzie",
 "Speerreiter": "Jeździec z włócznią",
 "Bogenreiter": "Konny łucznik",
 "🎮 Controller verbunden": "🎮 Kontroler podłączony",

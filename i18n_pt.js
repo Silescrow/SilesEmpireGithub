@@ -1,5 +1,8 @@
 /* Siles Empire · Übersetzung pt (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['pt']={
+"Pferd": "Cavalo",
+"Pferde": "Cavalos",
+"🐴 Kein Pferd – züchte Pferde im Viehgehege": "🐴 Sem cavalo – crie cavalos no curral",
 "Speerreiter": "Cavaleiro lanceiro",
 "Bogenreiter": "Arqueiro a cavalo",
 "🎮 Controller verbunden": "🎮 Controle conectado",

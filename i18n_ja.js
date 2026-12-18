@@ -1,5 +1,8 @@
 /* Siles Empire · Übersetzung ja (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['ja']={
+"Pferd": "馬",
+"Pferde": "馬",
+"🐴 Kein Pferd – züchte Pferde im Viehgehege": "🐴 馬がいません – 家畜囲いで馬を育てよう",
 "Speerreiter": "槍騎兵",
 "Bogenreiter": "騎馬弓兵",
 "🎮 Controller verbunden": "🎮 コントローラー接続",

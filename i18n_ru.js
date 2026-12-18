@@ -1,5 +1,8 @@
 /* Siles Empire · Übersetzung ru (gebaut mit werk/tx/bau2.py über den deutschen Text – 2089 von 2089 Texten) */
 (window.EE_TX=window.EE_TX||{})['ru']={
+"Pferd": "Лошадь",
+"Pferde": "Лошади",
+"🐴 Kein Pferd – züchte Pferde im Viehgehege": "🐴 Нет лошади – разводи лошадей в загоне",
 "Speerreiter": "Конный копейщик",
 "Bogenreiter": "Конный лучник",
 "🎮 Controller verbunden": "🎮 Контроллер подключён",

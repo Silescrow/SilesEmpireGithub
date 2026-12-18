@@ -514,7 +514,7 @@ function updateHUD(){
 // (später auch für Reiter, Schiffe, Panzer, Flugzeuge, Hubschrauber …)
 // V2.61: Spezialisten haben eigene Knöpfe (Holzfäller, Steinhauer …) – „Bürger“ wählt nur die einfachen Bürger.
 // Wird ein Spezialist zurück zum Bürger umgeschult, zählt er sofort wieder bei „Bürger“.
-const KIND_ORDER = ['worker','worker.holz','worker.stein','worker.gold','worker.jagd','worker.fisch','worker.forst','chief','club','spear','bow','hspear','hbow','healer','shaman'];
+const KIND_ORDER = ['worker','worker.holz','worker.stein','worker.gold','worker.jagd','worker.fisch','worker.forst','chief','club','spear','bow','hspear','hbow','healer','shaman','horse'];
 const kindKey = u => u.kind==='worker' && u.job ? 'worker.'+u.job : u.kind;
 const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='worker' ? 'freie Bürger' : k.startsWith('worker.') ? JOBS[k.slice(7)].pl : (UNIT_DE[k]||k);
 // V2.65: Forschungsfenster darf nie über Minikarte, Haus- und Kompass-Knopf reichen – bei wenig Platz Karten 2 × 2
@@ -827,6 +827,7 @@ function buildPic(kind, fallback){
 }
 function unitPic(u){
   if(u.kind==='ox') return OX_SVG;
+  if(u.kind==='horse') return `<img class="th" src="ui/an_f_pferdezucht.png" alt="">`;   // V1.9
   if(u.kind==='kid') return `<img class="th" src="ui/ic_kind.png" alt="">`;
   if(u.kind==='shaman') return `<img class="th hero" src="ui/einheiten/glaube_${faithPic(u.owner)}.png" alt="">`;   // Glaubensfigur je Epoche und Glauben
   if(u.kind==='chief'||u.kind==='healer') return `<img class="th hero" src="ui/einheiten/${u.kind==='chief'?'fuehrer':'heiler'}_${String(((G&&G.era)|0)+1).padStart(2,'0')}.png" alt="">`;   // V1.01: gemalte Porträts je Epoche   // V2.61: gemaltes Kinder-Icon
@@ -1046,9 +1047,10 @@ UNIT.hspear={name:'Speerreiter', hp:150, atk:11, range:1.9, cd:1.1, speed:5.4, b
 UNIT.hbow={name:'Bogenreiter', hp:90, atk:6, range:22, cd:1.5, speed:5.2, bld:.3, cost:{food:70,wood:50,gold:40}, time:16, ranged:true, mounted:true};
 UNIT_DE.hspear='Speerreiter'; UNIT_DE.hbow='Bogenreiter';
 UNIT_DE.chief='Anführer'; UNIT_DE.shaman='Glaubensfiguren'; UNIT_DE.healer='Heiler';
-const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox' && u.kind!=='shaman' && u.kind!=='healer';
+const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox' && u.kind!=='horse' && u.kind!=='shaman' && u.kind!=='healer';
 UNIT.ox = {name:'Ochse', hp:140, atk:0, range:.9, cd:2, speed:2.3, bld:0, cost:{food:80}, time:10}; UNIT_DE.ox='Ochsen';
 const oxCap = () => 250;   // V2.3: Ochse trägt fest 250
+UNIT.horse = {name:'Pferd', hp:70, atk:0, range:.9, cd:2, speed:2.2, bld:0, cost:{food:60}, time:20}; UNIT_DE.horse='Pferde';   // V1.9: Pferde aus dem Viehgehege (ab der Antike) – jeder Reiter braucht eines
 UNIT.kid = {name:'Kind', hp:25, atk:0, range:.6, cd:2, speed:2.3, bld:0}; UNIT_DE.kid='Kinder';
 // V2.86: alle Menschen und Ochsen 30 % langsamer (wirkte zu hektisch); Schrittfolge passt sich an
 const WALK_K=.72; for(const k in UNIT) UNIT[k].speed*=WALK_K; UNIT.ox.speed=1.6;   /* V1.2: Menschen 10 % langsamer (Bürger 2,23), Ochse bleibt 1,6 */   // gilt auch für Anführer und Heiler
@@ -4327,6 +4329,21 @@ function oxAuto(u){ if(u.manualT && G.t-u.manualT<90) return false; const c=oxPi
     if(w){ w.oxRes=w.target; w.fox=u; w.oxPh=0; w.oxGoal={x:tx,z:tz}; w.state='oxlead'; w.path=null; moveTo(w,u.x,u.z);
       u.caller=w; u.calledT=G.t; u.state='called'; u.path=null; u.siteGoal={x:tx,z:tz}; return true; } }
   u.goal={x:tx,z:tz,tries:0}; u.state='move'; u.path=null; moveTo(u,tx,tz); return true; }
+function makePenHorse(){   // V1.9: Pferd aus dem Backup („pferd braun“), automatisches Vierbeiner-Skelett: grasen, Kopf heben, langsam gehen
+  const g=makeAnimal('anthorse', 1.55*HUMAN, {legTop:.42, band:.2, rad:.14}); if(!g) return makeWorker(0x8a5a2b); g.quad.amp=.4; g.userData.key='anthorse'; return g; }
+function penOf(u){ if(u.home && !u.home.dead && u.home.kind==='pen') return u.home; let best=null, bd=1e9; for(const b of G.builds){ if(b.owner!==u.owner||b.kind!=='pen'||b.dead||b.built<1) continue; const d=Math.hypot(b.x-u.x,b.z-u.z); if(d<bd){ bd=d; best=b; } } return u.home=best; }
+function updateHorse(u,dt){   // bleibt im Gehege: kleine Runden, oft grasen
+  const m=u.mesh, b=penOf(u); u.moving=false;
+  if(u.state==='led' && u.leadTo){ const t=u.leadTo, d=Math.hypot(t.x-u.x,t.z-u.z); if(d>1.2){ const st=Math.min(d,UNIT.horse.speed*1.6*dt); u.x+=(t.x-u.x)/d*st; u.z+=(t.z-u.z)/d*st; u.face=Math.atan2(t.x-u.x,t.z-u.z); u.moving=true; } }
+  else if(b){ const r=b.size*.32; if(!u.wt || Math.hypot(u.wt.x-b.x,u.wt.z-b.z)>r+.5) u.wt={x:b.x+(G.rand()-.5)*2*r, z:b.z+(G.rand()-.5)*2*r, wait:2+G.rand()*6};
+    const d=Math.hypot(u.wt.x-u.x,u.wt.z-u.z);
+    if(d>.25){ const st=Math.min(d,UNIT.horse.speed*.45*dt); u.x+=(u.wt.x-u.x)/d*st; u.z+=(u.wt.z-u.z)/d*st; u.face=Math.atan2(u.wt.x-u.x,u.wt.z-u.z); u.moving=true; }
+    else if((u.wt.wait-=dt)<0) u.wt=null; }
+  m.position.set(u.x, getH(u.x,u.z), u.z); let df=u.face-m.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); m.rotation.y+=df*Math.min(1,dt*4);
+  u.phase=(u.phase||0)+dt*(u.moving?5:1); if(m.quad && m.visible && !G.farView) poseAnimal(m, u.moving?'move':(u.wt && u.wt.wait<4)?'graze':'idle', u.phase);
+  u.ring.position.set(u.x, m.position.y+.06, u.z); u.ring.scale.setScalar(1.6); updateBar(u);
+}
+function horsesOf(o){ return G.units.filter(u=>u.owner===o && !u.dead && u.kind==='horse' && u.state!=='led'); }
 function updateOx(u,dt){
   const m=u.mesh, p=G.players[u.owner]; u.moving=false; if(!u.load) u.load={food:0,wood:0,stone:0,gold:0};
   if(u.state==='move'){ if(followPath(u,dt)){ const gl=u.goal; if(gl && Math.hypot(gl.x-u.x,gl.z-u.z)>2 && gl.tries++<40) moveTo(u,gl.x,gl.z); else { u.station={x:u.x,z:u.z}; u.state='wait'; u.idleLoadT=0; } } }
@@ -4507,7 +4524,7 @@ const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'ba
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
   a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
   a_galley:'galeere', a_rowboat:'fischerboot', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen',
-  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen' };   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
+  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_braun' };   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
@@ -5298,7 +5315,7 @@ function pickName(o, sx){ const N=window.EE_NAMEN; if(!N) return ''; const c=G.p
 function spawnWorker(owner,x,z,kind){
   kind = kind||'worker';
   if(kind==='kid') G.nextKid=true;
-  const m = (kind==='worker'||kind==='kid'||(kind==='healer'&&!MODELS.healer)) ? makeWorker(COLORS[owner]) : kind==='ox' ? (makeDeer('ox')||makeWorker(COLORS[owner])) : makeSoldier(kind, COLORS[owner]);
+  const m = kind==='horse' ? makePenHorse() : (kind==='worker'||kind==='kid'||(kind==='healer'&&!MODELS.healer)) ? makeWorker(COLORS[owner]) : kind==='ox' ? (makeDeer('ox')||makeWorker(COLORS[owner])) : makeSoldier(kind, COLORS[owner]);
   G.nextSex=null; m.position.set(x,getH(x,z),z);
   G.scene.add(m);
   const ring = new T.Mesh(GEO.ring, new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.6, depthWrite:false}));
@@ -5311,7 +5328,7 @@ function spawnWorker(owner,x,z,kind){
   if(kind==='chief'||kind==='shaman'||kind==='healer') heroDeco(u);
   if(G.farView) m.visible=false;
   G.units.push(u);
-  if(!isSoldier(u)) G.players[owner].pop++;
+  if(!isSoldier(u) && kind!=='horse') G.players[owner].pop++;
   return u;
 }
 function footprint(kind,x,z){
@@ -5591,10 +5608,10 @@ const qCost = k => k==='worker' ? workerCost(0) : isBoatK(k) ? BOAT.cost : unitC
 const qName = (k,n) => k==='worker' ? (n===1?'Bürger':'Bürger') : k==='boat' ? (antShip()?(n===1?'Fischerboot':'Fischerboote'):(n===1?'Fischerfloß':'Fischerflöße')) : k==='tboat' ? (antShip()?(n===1?'Handelsschiff':'Handelsschiffe'):(n===1?'Handelsfloß':'Handelsflöße')) : k==='ox' ? (n===1?'Ochse':'Ochsen') : k==='bow'&&n!==1 ? 'Bogenschützen' : UNIT[k] ? UNIT[k].name : (()=>{ const J=JOBS[String(k).replace(/^j-/,'')]; return J ? (n===1?J.name:J.pl) : String(k); })();   // V4.18: auch Berufe (Holzfäller, Steinhauer …)
 const qOrd = (b,k) => (G.qo && G.qo[b.id+':'+k]) || 0;
 function qAfford(k){ const p=G.players[0], c=qCost(k); let n=1e9; for(const r in c) if(c[r]>0) n=Math.min(n, Math.floor((p.res[r]||0)/c[r])); return n===1e9?99:n; }
-function qRoom(k){ if(isSolK(k)) return milRoom(0); const p=G.players[0], qAll=G.builds.filter(o=>o.owner===0&&!o.dead&&o.queue).reduce((a,o)=>a+o.queue.filter(k=>!isBoatK(k)&&!k.startsWith('j-')&&!isSolK(k)).length,0); return Math.max(0,Math.min(p.popCap-p.pop-qAll, worldMax()-worldNow()-qAll)); }
+function qRoom(k){ if(k==='horse') return 99; if(isSolK(k)) return milRoom(0); const p=G.players[0], qAll=G.builds.filter(o=>o.owner===0&&!o.dead&&o.queue).reduce((a,o)=>a+o.queue.filter(k=>!isBoatK(k)&&!k.startsWith('j-')&&!isSolK(k)&&k!=='horse').length,0); return Math.max(0,Math.min(p.popCap-p.pop-qAll, worldMax()-worldNow()-qAll)); }
 /* V3.16: Krieger werden aus freien Bürgern ausgebildet und wohnen in der Kriegerhütte (je Hütte 10 Plätze) – sie zählen nicht zur Bevölkerung der Hütten */
 const MIL_PER_B = 50;   // V1.01: 50 Krieger je Kriegerhütte (vorher 25)
-const isSolK = k => !!(k && UNIT[k] && k!=='worker' && k!=='kid' && k!=='ox');
+const isSolK = k => !!(k && UNIT[k] && k!=='worker' && k!=='kid' && k!=='ox' && k!=='horse');
 // V1.1 Leistung: innerhalb eines Spielschritts nur einmal je Volk zählen (vorher bei jedem Gebäude alle Gebäude gefiltert)
 const tickMemo = (name,o,f) => { if(G.memoT!==G.t){ G.memoT=G.t; G.memo={}; } const k=name+o; const m=G.memo; return k in m ? m[k] : (m[k]=f()); };
 const milCap = o => tickMemo('mc',o,()=>G.builds.filter(b=>b.owner===o&&b.kind==='barracks'&&b.built>=1&&!b.dead).length*MIL_PER_B);
@@ -5606,7 +5623,7 @@ const MAP_POP = [1000,2000,3000,4000];
 const worldMax = () => MAP_POP[G.mapI|0]||2000;
 const worldNow = () => G.units.reduce((a,u)=>a+(u.dead?0:1),0);
 const worldFull = () => worldNow()>=worldMax();
-function popRecount(){ for(const p of G.players){ p.pop=G.units.filter(u=>u.owner===p.id&&!u.dead&&!isSoldier(u)).length; } }
+function popRecount(){ for(const p of G.players){ p.pop=G.units.filter(u=>u.owner===p.id&&!u.dead&&!isSoldier(u)&&u.kind!=='horse').length; } }   // V1.9: Pferde zählen nicht zur Bevölkerung
 function exitTrainee(u){ const b=u.inside; u.inside=null; if(b){ const a=G.rand()*6.28; u.x=b.x+Math.cos(a)*(b.size*.5+1.2); u.z=b.z+Math.sin(a)*(b.size*.5+1.2); } }
 function quietRemoveUnit(u){ u.dead=true; const i=G.units.indexOf(u); if(i>=0) G.units.splice(i,1); if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); drawPanelSoon(); } G.scene.remove(u.mesh); G.scene.remove(u.ring); if(u.bar) G.scene.remove(u.bar); }
 /* V2.76: EIN Karten-System für alles Ausbilden (Bürger, Ochsen, Krieger, Floß, Spezialisten):
@@ -5688,7 +5705,7 @@ function qPendTick(){ const p=G.players[0], done=[];
   if(done.length){ EE.toast('⏳→✓ Vorgemerkt, jetzt gestartet: '+done.join(', ')); updateHUD(); if(G.selB) drawPanelSoon(); } }
 function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,pic,extra)=>({k, name, pic, cost:qCost(k), o:qOrd(b,k), inQ:qn(k), w:(b.pend&&b.pend[k])||0, m:'qo-'+k+'-m', p:'qo-'+k+'-p', pop:!isBoatK(k), ...extra});
   if(b.kind==='tc') return [it('worker','Bürger',unitPic({owner:0,kind:'worker',sex:'m'}))];
-  if(b.kind==='pen') return [it('ox','Ochse','<img class="ic" src="ui/ic_ochse.png" alt="">')];   // V2.1: Ochsen kommen aus dem Viehgehege
+  if(b.kind==='pen') return [it('ox','Ochse','<img class="ic" src="ui/ic_ochse.png" alt="">')].concat(((G.era|0)>=1 && MODELS.anthorse) ? [it('horse','Pferd','<img class="ic" src="ui/an_f_pferdezucht.png" alt="">')] : []);   // V1.9: ab der Antike auch Pferde   // V2.1: Ochsen kommen aus dem Viehgehege
   if(b.kind==='barracks') return ['spear','club','bow','hspear','hbow','healer'].filter(k=>unitOK(0,k)).map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1}),{pop:false, mil:true, farmer:true}));
   if(b.kind==='shrine') return [it('shaman',UNIT.shaman.name,unitPic({owner:0,kind:'shaman',hp:1,maxHp:1}),{pop:false, mil:true, farmer:true})];
   const out=[]; const j=b.kind==='fisher'?null:JOB_OF_B[b.kind]; if(j){ /* V1.05: Fischerhütte – nur noch Flöße */ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
@@ -5875,6 +5892,7 @@ function updateWorker(u,dt){
   if(!isFinite(u.x) || !isFinite(u.z)){ const h=(u.home && !u.home.dead && u.home) || (G.players[u.owner] && G.players[u.owner].tc) || {x:0,z:0}; u.x=(u.lx!=null&&isFinite(u.lx))?u.lx:h.x+2; u.z=(u.lz!=null&&isFinite(u.lz))?u.lz:h.z+2; u.path=null; u.state='idle'; }
   if(!isFinite(u.face)) u.face=0; u.lx=u.x; u.lz=u.z;
   if(u.kind==='ox'){ updateOx(u,dt); return; }
+  if(u.kind==='horse'){ updateHorse(u,dt); return; }
   const p = G.players[u.owner];
   u.moving=false; u.working=false;
   const gatherRate = ((u.owner===0 && G.civ[0]==='China') ? 1.15 : 1) * (u.owner!==0 ? aiD(G.players[u.owner]).gather : 1) * harvK() * (u.ageSt==='alt' ? .75 : 1);
@@ -6540,14 +6558,16 @@ function updateBuilding(b,dt){
       if(!b.trs.length){ if(b.owner===0 && !b.warnF){ EE.toast(freeFarmers(b.owner).length?'Kein freier Mann – nur Männer werden Krieger':'Kein freier Bürger – die Krieger warten'); b.warnF=true; } return; } }
     b.warned=false; b.warnF=false;
     const f=b.trs.find(u=>u.inside===b); if(!f) return;   // erst wenn einer drinnen ist, läuft die Ausbildung
+    if(UNIT[b.queue[0]] && UNIT[b.queue[0]].mounted && !horsesOf(b.owner).length){ if(b.owner===0 && !b.warnH){ EE.toast('🐴 Kein Pferd – züchte Pferde im Viehgehege'); b.warnH=true; } return; } b.warnH=false;   // V1.9: Reiter brauchen ein Pferd
     b.qT += dt;
     if(b.qT>=UNIT[b.queue[0]].time){ const qk=b.queue.shift(); b.qT=0; b.trs=b.trs.filter(u=>u!==f); quietRemoveUnit(f); G.nextName=f.name; G.nextSex=f.sex;
+      if(UNIT[qk].mounted){ const hs=horsesOf(b.owner).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)); if(hs[0]){ quietRemoveUnit(hs[0]); if(b.owner===0) updateHUD(); } }   // das Pferd wird zum Reitpferd
       const a=G.rand()*6.28; let sx=b.x+Math.cos(a)*(b.size*.5+1.2), sz=b.z+Math.sin(a)*(b.size*.5+1.2); const k=cellIdx(sx,sz); if(k<0||G.grid[k]){ const nf=nearestFree(Math.floor(sx+G.NX/2),Math.floor(sz+G.NZ/2)); if(nf>=0){ sx=nf%G.NX-G.NX/2+.5; sz=((nf/G.NX)|0)-G.NZ/2+.5; } }
       const u=spawnWorker(b.owner, sx, sz, qk); u.home=b; popRecount();   /* wohnt in der Kriegerhütte */
       if(b.owner===0){ updateHUD(); EE.vib(15); EE.sfx('trained',.8); EE.toast(qk==='shaman'?'🙏 '+UNIT.shaman.name+' ist bereit – er kann Feinde bekehren und deine Krieger segnen':qk==='healer'?'🌿 '+UNIT.healer.name+' ist bereit – er heilt Krieger in seiner Nähe':qk==='chief'?'👑 '+UNIT.chief.name+' ist bereit – Krieger in seiner Nähe kämpfen stärker':'⚔️ '+UNIT[qk].name+' ausgebildet ('+milNow(0)+'/'+milCap(0)+')'); }
       if(b.rally) cmdMove(u, b.rally.x, b.rally.z); }
     if(G.selB===b) drawPanelSoon(); return; }
-  if(p.pop>=p.popCap){ if(b.owner===0 && !b.warned){ EE.toast('Zu wenig Platz – baue eine Hütte'); b.warned=true; } return; }
+  if(p.pop>=p.popCap && b.queue[0]!=='horse'){ if(b.owner===0 && !b.warned){ EE.toast('Zu wenig Platz – baue eine Hütte'); b.warned=true; } return; }
   if(worldFull()){ if(b.owner===0 && !b.warnW){ EE.toast('🌍 Die Welt ist voll ('+worldMax()+' Menschen) – erobere Land, um zu wachsen'); b.warnW=true; } return; } b.warnW=false;
   b.warned=false;
   b.qT += dt*trainMul(b);
@@ -6557,7 +6577,8 @@ function updateBuilding(b,dt){
     const a = G.rand()*6.28, x=b.x+Math.cos(a)*4.3, z=b.z+Math.sin(a)*4.3;
     const k = cellIdx(x,z); const NX=G.NX, NZ=G.NZ;
     let sx=x, sz=z; if(k<0||G.grid[k]){ const f=nearestFree(Math.floor(x+NX/2),Math.floor(z+NZ/2)); if(f>=0){ sx=f%NX-NX/2+.5; sz=((f/NX)|0)-NZ/2+.5; } }
-    const job = qk.startsWith('j-') ? qk.slice(2) : null, u = spawnWorker(b.owner, sx, sz, job ? 'worker' : qk);
+    if(qk==='horse'){ const r=b.size*.25; sx=b.x+(G.rand()-.5)*2*r; sz=b.z+(G.rand()-.5)*2*r; }   // V1.9: Fohlen steht gleich im Gehege
+    const job = qk.startsWith('j-') ? qk.slice(2) : null, u = spawnWorker(b.owner, sx, sz, job ? 'worker' : qk); if(qk==='horse') u.home=b;
     if(job){ u.job=job; u.home=b; u.auto=true; if(job==='jagd') attachWeapon(u.mesh,'bow'); }
     if(b.owner===0){ updateHUD(); EE.vib(15); EE.sfx('trained',.8); if(job) EE.toast(JOBS[job].name+' ausgebildet – '+(job==='forst'?'pflanzt Bäume':'geht an die Arbeit')); }
     if(job) jobWork(u); else if(qk==='worker') autoJob(u); else if(b.rally) cmdMove(u, b.rally.x, b.rally.z);
@@ -6586,7 +6607,8 @@ function aiHelpers(p, tc, workers){ p.hlpT=(p.hlpT||10)-1.5; if(p.hlpT>0) return
   if(hasTech(p.id,'tame')){ const pens=mine('pen');
     if(!pens.length){ aiPlace(p,'pen',tc.x,tc.z,9,17,free,1); }
     else { const pen=pens.find(b=>b.built>=1), ox=G.units.filter(u=>u.owner===p.id && !u.dead && u.kind==='ox').length + (pen?pen.queue.filter(k=>k==='ox').length:0);
-      if(pen && ox<Math.min(6,Math.floor(workers.length/6)) && canPay(p,UNIT.ox.cost) && p.pop<p.popCap){ pay(p,UNIT.ox.cost); pen.queue.push('ox'); } } }
+      if(pen && ox<Math.min(6,Math.floor(workers.length/6)) && canPay(p,UNIT.ox.cost) && p.pop<p.popCap){ pay(p,UNIT.ox.cost); pen.queue.push('ox'); }
+      if(pen && (G.era|0)>=1 && MODELS.anthorse && horsesOf(p.id).length+pen.queue.filter(k=>k==='horse').length<3 && canPay(p,UNIT.horse.cost)){ pay(p,UNIT.horse.cost); pen.queue.push('horse'); } } }   // V1.9: KI züchtet Pferde für Reiter
   // Heiler: Heiligtum nach Höhlenmalerei, Schamane nach Heilkräutern – vor allem im Krieg
   if(hasTech(p.id,'cave') && G.t>480 && !mine('shrine').length) aiPlace(p,'shrine',tc.x,tc.z,7,14,free,1);
   if((G.era|0)>=1 && hasTech(p.id,'muenzen') && !mine('townhall').length) aiPlace(p,'townhall',tc.x,tc.z,9,18,free,1);   // V1.3
@@ -6708,7 +6730,7 @@ function updateAIWar(p, mine, tc){
   const soldiers = soldiersAll.filter(u=>!u.help);
   const want = Math.round((atWar||aiAtWar(p.id) ? 8 + G.t/60 : 5 + G.t/120) * D.army);   // V4.10: größere Grundarmee
   for(const b of barrs){ if(b.built<1 || b.queue.length>=2 || milRoom(p.id)<=0 || !freeFarmers(p.id).some(u=>u.sex!=='f')) continue;
-    if(soldiers.length + b.queue.length < want){ const pool=['spear','spear'].concat(unitOK(p.id,'club')?['club','club']:[], unitOK(p.id,'bow')?['bow','bow']:[], unitOK(p.id,'hspear')?['hspear','hbow']:[], unitOK(p.id,'chief')&&chiefFree(p.id)&&!G.builds.some(o=>o.owner===p.id&&o.queue&&o.queue.includes('chief'))?['chief']:[]), k=pool[(G.rand()*pool.length)|0], c=UNIT[k].cost; if(canPay(p,c)){ pay(p,c); b.queue.push(k); } } }
+    if(soldiers.length + b.queue.length < want){ const pool=['spear','spear'].concat(unitOK(p.id,'club')?['club','club']:[], unitOK(p.id,'bow')?['bow','bow']:[], unitOK(p.id,'hspear')&&horsesOf(p.id).length?['hspear','hbow']:[], unitOK(p.id,'chief')&&chiefFree(p.id)&&!G.builds.some(o=>o.owner===p.id&&o.queue&&o.queue.includes('chief'))?['chief']:[]), k=pool[(G.rand()*pool.length)|0], c=UNIT[k].cost; if(canPay(p,c)){ pay(p,c); b.queue.push(k); } } }
   // Wachtürme vor der Stadt, mit Kriegern besetzt
   const towers = G.builds.filter(b=>b.owner===p.id && b.kind==='tower');
   if(towers.length < (G.t>240?1:0) + (G.t>600?1:0) && barrs.some(b=>b.built>=1) && !building) aiPlace(p,'tower',tc.x,tc.z,9,15,free,2);
@@ -8183,7 +8205,7 @@ function formationMove(us,x,z){
 }
 function boxSelect(x0,y0,x1,y1){
   const ax=Math.min(x0,x1), bx=Math.max(x0,x1), ay=Math.min(y0,y1), by=Math.max(y0,y1);
-  const us = G.units.filter(u=>{ if(u.owner!==0) return false; const s=toScreen(u.x,getH(u.x,u.z)+.5,u.z); return s.ok && s.x>=ax && s.x<=bx && s.y>=ay && s.y<=by; });
+  const us = G.units.filter(u=>{ if(u.owner!==0 || u.kind==='horse') return false; const s=toScreen(u.x,getH(u.x,u.z)+.5,u.z); return s.ok && s.x>=ax && s.x<=bx && s.y>=ay && s.y<=by; });
   select(us,null);
   const bs=(G.boats||[]).filter(bt=>{ if(bt.owner!==0||bt.dead) return false; const p=toScreen(bt.x,WATER_Y+.3,bt.z); return p.ok && p.x>=ax && p.x<=bx && p.y>=ay && p.y<=by; });   // V1.05: Flöße im Rahmen
   if(bs.length){ G.selBoats=bs; G.selBoat=bs.length===1?bs[0]:null; drawPanel(); }
