@@ -1709,6 +1709,7 @@
 "⚒ Verteilt auf": "⚒ 分配到",
 "in der Warteschlange": "在队列中",
 "nicht möglich: zu wenig Rohstoffe": "无法进行：资源不足",
+"🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 马倒下了——骑兵继续徒步作战",
 "Pferdestall": "马厩",
 "Pferde züchten · bis 12": "养马 · 最多12匹",
 "Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.": "马厩里饲养并给马备鞍。这里最多可容纳12匹马——每位骑兵的马都来自这里。",

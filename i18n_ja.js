@@ -1709,6 +1709,7 @@
 "⚒ Verteilt auf": "⚒ 振り分け先：",
 "in der Warteschlange": "待機中",
 "nicht möglich: zu wenig Rohstoffe": "不可：資源不足",
+"🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 馬が倒れた – 騎兵は徒歩で戦い続ける",
 "Pferdestall": "厩舎",
 "Pferde züchten · bis 12": "馬を育てる · 最大12頭",
 "Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.": "厩舎では馬を育てて鞍をつけます。ここには最大12頭の馬の場所があり、騎兵の馬はすべてここから来ます。",

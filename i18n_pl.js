@@ -1709,6 +1709,7 @@
 "⚒ Verteilt auf": "⚒ Rozdzielono na",
 "in der Warteschlange": "w kolejce",
 "nicht möglich: zu wenig Rohstoffe": "niemożliwe: za mało surowców",
+"🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Koń padł – jeździec walczy dalej pieszo",
 "Pferdestall": "Stajnia",
 "Pferde züchten · bis 12": "Hodowla koni · do 12",
 "Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.": "W stajni hoduje się i siodła konie. Jest tu miejsce na 12 koni – każdy koń jeźdźca pochodzi stąd.",

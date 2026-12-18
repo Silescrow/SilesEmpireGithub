@@ -1709,6 +1709,7 @@
 "⚒ Verteilt auf": "⚒ Réparti sur",
 "in der Warteschlange": "dans la file",
 "nicht möglich: zu wenig Rohstoffe": "impossible : pas assez de ressources",
+"🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Cheval tombé – le cavalier continue à pied",
 "Pferdestall": "Écurie",
 "Pferde züchten · bis 12": "Élever des chevaux · jusqu'à 12",
 "Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.": "À l'écurie, on élève et selle les chevaux. Jusqu'à 12 chevaux y ont leur place – chaque cheval de cavalier vient d'ici.",

@@ -66,11 +66,11 @@ const BUILD = {
   pen:   {name:'Viehgehege', size:4, cost:{wood:80, food:50}, time:25, hp:500},                    // gezähmte Tiere: liefert ständig etwas Nahrung
   shrine:{name:'Heiligtum', size:4, cost:{wood:20, stone:150}, time:50, hp:900},                   // Ort zum Beten: Schamane (Glaubensfigur), macht froher
   torch: {name:'Fackel', size:1, cost:{wood:10}, time:5, hp:80},
-  townhall:{name:'Rathaus', size:5, cost:{wood:200, stone:250, gold:100}, time:70, hp:2500},   // V1.3 Antike: Steuern, Bürger im Gebiet +25 %, Grenzschutz
-  farm:  {name:'Bauernhof', size:5, cost:{wood:150}, time:40, hp:900, drop:['food']},              // V1.3 Antike: Felder nur in seiner Nähe, Sammelstelle für Getreide
+  townhall:{name:'Rathaus', size:8, cost:{wood:200, stone:250, gold:100}, time:70, hp:2500},   // V1.3 Antike: Steuern, Bürger im Gebiet +25 %, Grenzschutz
+  farm:  {name:'Bauernhof', size:8, cost:{wood:150}, time:40, hp:900, drop:['food']},              // V1.3 Antike: Felder nur in seiner Nähe, Sammelstelle für Getreide
   field: {name:'Feld', size:7, cost:{wood:60}, time:12, hp:150},                                   // V1.3 Antike: Getreide wächst (gesät → grün → reif → Stoppeln)
   stable:{name:'Pferdestall', size:10, cost:{wood:220, stone:60}, time:50, hp:1400},              // V2.2 Antike: 2 × 2 Kacheln, Pferde züchten (bis 12)
-  arena: {name:'Arena', size:7, cost:{wood:150, stone:400, gold:150}, time:90, hp:2200},          // V1.3 Antike: Spiele – Volk froher                                     // V2.58: Kronenstab mit Flamme – nachts ein warmer Lichtkreis
+  arena: {name:'Arena', size:9, cost:{wood:150, stone:400, gold:150}, time:90, hp:2200},          // V1.3 Antike: Spiele – Volk froher                                     // V2.58: Kronenstab mit Flamme – nachts ein warmer Lichtkreis
 };
 /* ---------- Forschung (wie Empire Earth 2): drei Bereiche, je 4 Forschungen pro Epoche.
    Das Forschungshaus erzeugt Wissen; Greise (und Bürger) darin forschen schneller. Mit genug Forschungen steigt das Volk in die nächste Epoche auf. ---------- */
@@ -119,7 +119,7 @@ const AGE_COST = e => ({food:800*e, wood:600*e, stone:400*e, gold:200*e});
 const AGE_TIME = 60;
 /* V2.2: Kachelsystem – das Land ist in Kacheln (5 × 5 m) eingeteilt. Normale Gebäude belegen 1 Kachel, große 2 × 2 Kacheln (so viel wie 4 Häuser).
    Mauern, Tore, Wege und Fackeln werden frei gezogen; Hafen/Fischerhütte (Küste) und Minen/Steinbruch (auf dem Vorkommen) stehen frei, wo die Rohstoffe sind. */
-const KACHEL=5, TILE2=new Set(['tc','stable']), NO_TILE=new Set(['wall','gate','road','torch','fisher','goldmine','ironmine','quarry','arena','townhall','farm','field']);   // Arena, Rathaus, Bauernhof, Feld: entscheidet Erdal noch
+const KACHEL=5, TILE2=new Set(['tc','stable','arena','townhall','farm','field']), NO_TILE=new Set(['wall','gate','road','torch','fisher','goldmine','ironmine','quarry']);   // V2.3: Arena, Rathaus, Bauernhof, Feld auch 2 × 2 (Felder mit Feldwegen dazwischen)
 function tileN(k){ return NO_TILE.has(k) ? 0 : TILE2.has(k) ? 2 : 1; }
 function tileSnap(k,x,z){ const n=tileN(k); if(!n || (G && G.noSnap)) return [x,z];
   return n===1 ? [(Math.floor(x/KACHEL)+.5)*KACHEL, (Math.floor(z/KACHEL)+.5)*KACHEL] : [Math.round(x/KACHEL)*KACHEL, Math.round(z/KACHEL)*KACHEL]; }
@@ -1053,8 +1053,8 @@ Object.defineProperty(UNIT.chief,'name',{get:()=>LEADER_N[(G&&G.era)|0]}); Objec
 { const EN={club:['Axtkrieger','Schwertkämpfer'], spear:['Speerträger','Hoplit'], bow:['Bogenschütze','Bogenschütze']}, ED={club:['Axtkrieger','Schwertkämpfer'], spear:['Speerträger','Hopliten'], bow:['Bogenschützen','Bogenschützen']};   // V1.3: Krieger heißen in der Antike anders
   for(const k in EN){ Object.defineProperty(UNIT[k],'name',{get:()=>EN[k][Math.min(1,(G&&G.era)|0)], configurable:true}); Object.defineProperty(UNIT_DE,k,{get:()=>ED[k][Math.min(1,(G&&G.era)|0)], configurable:true, enumerable:true}); } }
 /* V1.5: Reiter ab der Antike (Modelle aus dem Backup: „reiter eques“ = Speerreiter, „reiter nomade“ = Bogenreiter) – schnell, aus der Kriegerhütte */
-UNIT.hspear={name:'Speerreiter', hp:150, atk:11, range:1.9, cd:1.1, speed:5.4, bld:.5, cost:{food:80,wood:30,gold:50}, time:16, mounted:true};
-UNIT.hbow={name:'Bogenreiter', hp:90, atk:6, range:22, cd:1.5, speed:5.2, bld:.3, cost:{food:70,wood:50,gold:40}, time:16, ranged:true, mounted:true};
+UNIT.hspear={name:'Speerreiter', hpH:110, hp:150, atk:11, range:1.9, cd:1.1, speed:5.4, bld:.5, cost:{food:80,wood:30,gold:50}, time:16, mounted:true};
+UNIT.hbow={name:'Bogenreiter', hpH:90, hp:90, atk:6, range:22, cd:1.5, speed:5.2, bld:.3, cost:{food:70,wood:50,gold:40}, time:16, ranged:true, mounted:true};
 UNIT_DE.hspear='Speerreiter'; UNIT_DE.hbow='Bogenreiter';
 UNIT_DE.chief='Anführer'; UNIT_DE.shaman='Glaubensfiguren'; UNIT_DE.healer='Heiler';
 const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox' && u.kind!=='horse' && u.kind!=='shaman' && u.kind!=='healer';
@@ -1093,7 +1093,7 @@ function makeMounted(kind, color){   // V1.5: Reiter = ein Modell (Reiter + Pfer
   let body;
   if(m.skin){ const sk=buildSkinned(m); body=new T.Group(); body.add(sk.root); body.scale.setScalar(s); body.position.y=-bb.min.y*s; g.anim=sk; }   // V1.8: Meshy-Reiter mit echter Gang-/Renn-Animation
   else { // V1.6: Pferd mit Skelett (wie die Tiere: buildQuadRig) – die Beine laufen im Galopp mit
-  body=makeHorse(key, 1.95*HUMAN, {legTop:.32, band:.11, mid:.03, rad:.06, gait:'gallop'});   /* V2.1: Pferde-Skelett mit allen Gelenken */ if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } }
+  body=makeHorse(key, 1.95*HUMAN, {legTop:.32, band:.11, mid:.03, rad:.06, gait:'gallop', rider:true});   /* V2.1: Pferde-Skelett mit allen Gelenken */ if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } }
   g.add(body);
   const L=(bb.max.z-bb.min.z)*s, H=(bb.max.y-bb.min.y)*s, W=(bb.max.x-bb.min.x)*s, cm=mat(color);
   for(const sx of [-1,1]){ const d=new T.Mesh(GEO.box, cm); d.scale.set(.02, H*.1, L*.17); d.position.set(sx*W*.2, H*.45, -L*.05); g.add(d); }   // Satteldecke links/rechts
@@ -1123,7 +1123,7 @@ function makeBar(){
 }
 function updateBar(u){
   if(!u.bar){ u.bar=makeBar(); G.scene.add(u.bar); }
-  const f=clamp(u.hp/u.maxHp,0,1), show=!G.farView && (u.ring.visible || f<.999);
+  const f=u.mounted&&u.maxHpH ? clamp((u.hp+Math.max(0,u.hpH))/(u.maxHp+u.maxHpH),0,1) : clamp(u.hp/u.maxHp,0,1), show=!G.farView && (u.ring.visible || f<.999);
   u.bar.visible=show; if(!show) return;
   u.bar.position.set(u.x, u.mesh.position.y+2.05*HUMAN+.1, u.z); u.bar.quaternion.copy(G.cam.quaternion); u.bar.fg.scale.x=.86*f;
   u.bar.fg.material.color.setHex(f>.5?0x5fe36a:f>.25?0xf2c230:0xe23b3b);
@@ -1178,6 +1178,9 @@ function damage(t, dmg, src){
   if(!t.size) bloodFx(t.x,t.z,5+(G.rand()*4|0), G.rand()<.35?.35:0);
   if(src && G.reg && friendlyLand(src.owner, src.x, src.z)) dmg *= 1.15; // Heimvorteil wie in EE2
   if(t.blessT>G.t && !t.size && t.hp-dmg<1) dmg=Math.max(0,t.hp-1);   // Segen der Glaubensfigur: 15 s lang stirbt niemand
+  if(t.mounted && t.hpH>0 && !t.size){   // V2.3: Treffer geht ans Pferd oder an den Reiter
+    const rng=src && UNIT[src.kind] && UNIT[src.kind].ranged;
+    if(G.rand() < (rng ? .5 : .6)){ t.hpH-=dmg; if(t.owner===0 && !G.alarmT){ G.alarmT=8; EE.toast('Deine Leute werden angegriffen!'); } if(t.hpH<=0) horseDown(t, src); return; } }
   t.hp -= dmg;
   if(t.owner===0) G.alarmAt={x:t.x,z:t.z,t:G.t};
   if(G.reg && t.x!=null){ const rid=regionAt(t.x,t.z); if(rid>=0){ if(t.owner===0) (G.alarmR||(G.alarmR={}))[rid]=G.t; else if(src && src.owner===0) (G.atkR||(G.atkR={}))[rid]=G.t; } }   // V3.97: Gebiete mit Kämpfen merken (für Karte)
@@ -1350,6 +1353,39 @@ function hit(u,t){
   const U=UNIT[u.kind]; const dmg = (t.size ? U.atk*U.bld : U.atk) * (.85+G.rand()*.3) * atkMul(u);
   if(U.ranged) shootArrow(u,t,dmg); else { damage(t,dmg,u); sfxAt('chop',u.x,u.z,.6); }
 }
+// V2.3: Reiter fällt vom Pferd – Modellteil löst sich, kippt seitlich herunter und bleibt kurz liegen (dead=1) bzw. steht wieder auf (dead=0)
+const CORPSE_T=30;   // V2.3: so lange (s) bleiben gefallene Reiter und Pferde liegen
+function riderFalls(body, dead){
+  const rm=body.rider; if(!rm) return null; rm.updateWorldMatrix(true,false); G.scene.attach(rm); body.rider=null;
+  const side=G.rand()<.5?-1:1, q0=rm.quaternion.clone(), p0=rm.position.clone(), ax=new T.Vector3(0,0,1).applyQuaternion(body.getWorldQuaternion(new T.Quaternion())).normalize();
+  const sideV=new T.Vector3(1,0,0).applyQuaternion(body.getWorldQuaternion(new T.Quaternion())).multiplyScalar(side), gy=getH(p0.x,p0.z); let t=0;
+  const step=()=>{ if(!G) return; t+=.016; const k=Math.min(1,t/.7), e=k*k;
+    rm.quaternion.copy(q0).premultiply(new T.Quaternion().setFromAxisAngle(ax, -side*e*1.5));
+    rm.position.copy(p0).addScaledVector(sideV, e*.9); rm.position.y=p0.y-(p0.y-gy)*e*.8 - (dead && t>CORPSE_T ? (t-CORPSE_T)*.25 : 0);   // tot: bleibt liegen, versinkt erst nach einer Weile
+    if(t<(dead?CORPSE_T+3:.9)) requestAnimationFrame(step); else G.scene.remove(rm); }; step(); return rm; }
+// Pferd ohne Reiter: läuft in den eigenen Pferdestall, wenn dort Platz ist – sonst davon
+function freeHorse(u){
+  const m=u.mesh, body=m.body; m.remove(body); const hg=new T.Group(); hg.position.copy(m.position); hg.rotation.y=m.rotation.y; hg.add(body); hg.quad=body.quad; hg.quad.gait='gallop'; G.scene.add(hg);
+  for(const c of [...m.children]) if(c!==body) hg.add(c);   // Satteldecke bleibt am Pferd
+  const h=spawnWorker(u.owner, u.x, u.z, 'horse'); G.scene.remove(h.mesh); h.mesh=hg; h.ready=true; h.age=99; h.saddled=true; h.face=m.rotation.y;
+  const st=G.builds.filter(b=>b.owner===u.owner && !b.dead && b.kind==='stable' && b.built>=1 && horsesIn(b)<HORSE_STABLE).sort((a,c)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(c.x-u.x,c.z-u.z))[0];
+  if(st){ h.home=st; const sp=stableSpot(st,horseSlot(h,st)); h.state='flee'; h.leadTo={x:sp[0],z:sp[1]}; }
+  else { const a=u.face||0; h.state='flee'; h.gone=true; h.leadTo={x:u.x+Math.sin(a)*35, z:u.z+Math.cos(a)*35}; }
+  return h; }
+// Pferd stirbt: bricht zusammen, der Reiter fällt herunter und kämpft zu Fuß weiter
+function horseDown(u, src){
+  const m=u.mesh, body=m && m.body; if(!body || !body.quad){ u.hpH=0; return; }
+  u.hpH=0; u.mounted=false; bloodFx(u.x,u.z,8,.9);
+  riderFalls(body, 0);
+  const corpse=m; corpse.mounted=false; let t=0; const roll=G.rand()<.5?-1:1, y0=corpse.position.y;
+  const die=()=>{ if(!G) return; t+=.016; const k=Math.min(1,t/1.1);
+    if(body.quad.horse){ const B=body.quad.bones, r=body.quad.horse; for(const id of [r.LB[0][1],r.LB[1][1]]) B[id].rotation.x=Math.min(1.6,k*2.4); for(const id of [r.LB[0][0],r.LB[1][0]]) B[id].rotation.x=-.3*k; B[r.NB].rotation.x=.4*k; }
+    corpse.rotation.z=roll*Math.max(0,k*1.6-.15)*1.15; corpse.position.y=y0-k*.15-(t>CORPSE_T?(t-CORPSE_T)*.25:0);   // totes Pferd bleibt liegen
+    if(t<CORPSE_T+3) requestAnimationFrame(die); else G.scene.remove(corpse); }; die();
+  const nk=u.kind==='hbow'?'bow':'spear', U=UNIT[nk], nm=makeSoldier(nk, COLORS[u.owner]);   // zu Fuß weiter
+  nm.position.set(u.x,getH(u.x,u.z),u.z); nm.rotation.y=m.rotation.y; nm.visible=false; G.scene.add(nm); setTimeout(()=>{ nm.visible=!G.farView; }, 850);
+  u.kind=nk; u.mesh=nm; u.speed=U.speed; u.maxHp=U.hp; u.hp=Math.min(u.hp,U.hp); u.stunT=G.t+1; u.path=null; u.moving=false;
+  if(u.owner===0){ EE.toast('🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter'); if(G.sel.includes(u)) drawPanelSoon(); } }
 function killUnit(u, natural){
   if(u.kind==='chief' && !u.dead){ const p=G.players[u.owner]; p.chiefT=G.t+CHIEF_WAIT;   // Anführer gefallen: Krieger in der Nähe verlieren kurz den Mut
     for(const s of G.units) if(s.owner===u.owner && isSoldier(s) && (s.x-u.x)**2+(s.z-u.z)**2<144) s.fear=G.t+20;
@@ -1359,6 +1395,7 @@ function killUnit(u, natural){
   if(!isSoldier(u)) G.players[u.owner].pop = Math.max(0, G.players[u.owner].pop-1);
   if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); drawPanelSoon(); }
   u.ring.visible=false; if(u.bar) u.bar.visible=false;
+  if(u.mounted && u.hpH>0 && u.mesh && u.mesh.body && u.mesh.body.quad && u.mesh.body.quad.horse){ riderFalls(u.mesh.body, 1); freeHorse(u); u.mesh=new T.Group(); G.scene.add(u.mesh); }   // V2.3: nur der Reiter fällt, das Pferd lebt weiter
   const m=u.mesh, sl=natural?.35:1; let t=0; const fall=()=>{ if(!G) return; t+=.016*sl; m.rotation.x=-Math.min(1,t*2.2)*Math.PI/2; m.position.y = getH(u.x,u.z)+.12 - Math.max(0,t-1.6)*.6;
     if(t<2.6) requestAnimationFrame(fall); else { G.scene.remove(m); G.scene.remove(u.ring); if(u.bar) G.scene.remove(u.bar); } }; fall();
   if(u.owner===0) updateHUD();
@@ -4131,8 +4168,19 @@ function buildHorseRig(key, o){
     top4.forEach((b,j)=>{ skinI[i*4+j]=b; skinW[i*4+j]=w[b]/sum; });
   }
   const g2=geo.clone(); g2.translate(0,-y0,0);
-  g2.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinI,4)); g2.setAttribute('skinWeight',new T.Float32BufferAttribute(skinW,4)); g2.computeBoundingSphere();
-  return HRIGS[key]={geo:g2, mat:m.mat, P, par, LB, NB, HB, TB, H, L, LT};
+  g2.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinI,4)); g2.setAttribute('skinWeight',new T.Float32BufferAttribute(skinW,4));
+  let rg=null;
+  if(o.rider && g2.index){   // V2.3: Reiter vom Pferd trennen (eigenes Modellteil) – damit er herunterfallen kann
+    const zH=Math.min(J[2][0].z,J[3][0].z), zs=[]; for(let i=0;i<n;i++) if(Y[i]>LT*2 && Z[i]<neck.z && Z[i]>zH) zs.push(Z[i]);
+    const zR=hPct(zs,.97)+.02*L, isR=new Uint8Array(n);
+    for(let i=0;i<n;i++){ const y=Y[i], z=Z[i];
+      if((y>LT*1.62 && z>zH+.12*L && z<zR) || (y>LT*.85 && y<=LT*1.62 && DX[i]>.24 && z>zH+.1*L && z<neck.z)) isR[i]=1; }
+    const ix=g2.index.array, hI=[], rI=[];
+    for(let t=0;t<ix.length;t+=3){ const c=isR[ix[t]]+isR[ix[t+1]]+isR[ix[t+2]]; (c>=2?rI:hI).push(ix[t],ix[t+1],ix[t+2]); }
+    if(rI.length){ rg=new T.BufferGeometry(); rg.setAttribute('position',g2.attributes.position); if(g2.attributes.uv) rg.setAttribute('uv',g2.attributes.uv); if(g2.attributes.normal) rg.setAttribute('normal',g2.attributes.normal); if(g2.attributes.color) rg.setAttribute('color',g2.attributes.color);
+      rg.setIndex(rI); rg.computeBoundingSphere(); g2.setIndex(hI); } }
+  g2.computeBoundingSphere();
+  return HRIGS[key]={geo:g2, riderGeo:rg, mat:m.mat, P, par, LB, NB, HB, TB, H, L, LT};
 }
 function makeHorse(key, height, o){
   const r=HRIGS[key]||buildHorseRig(key, o); if(!r) return null;
@@ -4142,6 +4190,7 @@ function makeHorse(key, height, o){
   sk.castShadow=!G || G.gfx>=2; sk.receiveShadow=true; sk.frustumCulled=false;
   const inner=new T.Group(); inner.scale.setScalar(height/r.H); inner.add(sk);
   const g=new T.Group(); g.add(inner); g.quad={horse:r, bones, inner, gait:o.gait||'walk'}; g.userData.deadY=.25;
+  if(r.riderGeo){ const rm=new T.Mesh(r.riderGeo, r.mat); rm.position.copy(r.P[1]).negate(); rm.castShadow=sk.castShadow; bones[1].add(rm); g.rider=rm; }
   return g;
 }
 // Gangarten: Galopp (Reiter) und Schritt (Pferde im Gehege). off = Zeitpunkt, an dem der Huf aufsetzt; duty = Anteil am Boden
@@ -4482,14 +4531,17 @@ function updateHorse(u,dt){   // bleibt im Gehege: kleine Runden, oft grasen
   let m=u.mesh; const b=penOf(u); u.moving=false;
   u.age=(u.age||0)+dt; if(!u.ready && u.age>=HORSE_READY){ u.ready=true;   // V2.1: fertig gesattelt → Modell mit Sattel
     if(MODELS.anthorse2){ const nm=makePenHorse(true); nm.position.copy(m.position); nm.rotation.y=m.rotation.y; nm.visible=m.visible; G.scene.remove(m); G.scene.add(nm); u.mesh=m=nm; } }
-  if(u.state==='led' && u.leadTo){ const t=u.leadTo, d=Math.hypot(t.x-u.x,t.z-u.z); if(d>1.2){ const st=Math.min(d,UNIT.horse.speed*1.6*dt); u.x+=(t.x-u.x)/d*st; u.z+=(t.z-u.z)/d*st; u.face=Math.atan2(t.x-u.x,t.z-u.z); u.moving=true; } }
+  if(u.state==='flee' && u.leadTo){ const t=u.leadTo, d=Math.hypot(t.x-u.x,t.z-u.z);   // V2.3: Pferd ohne Reiter galoppiert davon bzw. heim in den Stall
+    if(d>.4){ const st=Math.min(d,4.6*dt); u.x+=(t.x-u.x)/d*st; u.z+=(t.z-u.z)/d*st; u.face=Math.atan2(t.x-u.x,t.z-u.z); u.moving=true; }
+    else if(u.gone){ quietRemoveUnit(u); return; } else { u.state='idle'; u.leadTo=null; m.quad.gait='walk'; } }
+  else if(u.state==='led' && u.leadTo){ const t=u.leadTo, d=Math.hypot(t.x-u.x,t.z-u.z); if(d>1.2){ const st=Math.min(d,UNIT.horse.speed*1.6*dt); u.x+=(t.x-u.x)/d*st; u.z+=(t.z-u.z)/d*st; u.face=Math.atan2(t.x-u.x,t.z-u.z); u.moving=true; } }
   else if(b){ const sl=horseSlot(u,b), sp=b.kind==='stable'?stableSpot(b,sl):[b.x, b.z+(sl-1.5)*b.size*.155];   // V2.1/V2.2: jedes Pferd hat seinen eigenen Platz, so überlappt nichts
     const wx=b.kind==='stable'?.35:b.size*.15; if(!u.wt || Math.abs(u.wt.z-sp[1])>.01) u.wt={x:sp[0]+(G.rand()-.5)*2*wx, z:sp[1], wait:2+G.rand()*6};
     const d=Math.hypot(u.wt.x-u.x,u.wt.z-u.z);
     if(d>.25){ const st=Math.min(d,UNIT.horse.speed*.45*dt); u.x+=(u.wt.x-u.x)/d*st; u.z+=(u.wt.z-u.z)/d*st; u.face=Math.atan2(u.wt.x-u.x,u.wt.z-u.z); u.moving=true; }
     else if((u.wt.wait-=dt)<0) u.wt=null; }
   m.position.set(u.x, getH(u.x,u.z), u.z); let df=u.face-m.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); m.rotation.y+=df*Math.min(1,dt*4);
-  u.phase=(u.phase||0)+dt*(u.moving?5:1); if(m.quad && m.visible && !G.farView) poseAnimal(m, u.moving?'move':(u.wt && u.wt.wait<4)?'graze':'idle', u.phase);
+  u.phase=(u.phase||0)+dt*(u.moving?(u.state==='flee'?12:5):1); if(m.quad && m.visible && !G.farView) poseAnimal(m, u.moving?'move':(u.wt && u.wt.wait<4)?'graze':'idle', u.phase);
   u.ring.position.set(u.x, m.position.y+.06, u.z); u.ring.scale.setScalar(1.6); updateBar(u);
 }
 const HORSE_PEN=4, HORSE_STABLE=12;   // V2.1: Viehgehege (alt) 4 · V2.2: Pferdestall 12
@@ -4694,7 +4746,7 @@ const SKIN_KEYS=new Set([]);   // V1.8 Reiter mit Meshy-Skelett – V2.0 wieder 
 const ANT_KIND = { tc:[['a_tc'],6.4], house:[['a_house','a_house2'],3.7], barracks:[['a_barr'],4.6], tower:[['a_tower'],3.0], elder:[['a_library'],5.4], shrine:[['a_temple'],4.2],
   lumber:[['a_lumber'],4.0], mason:[['a_mason'],4.2], goldmine:[['a_goldmine'],4.4], hunter:[['a_hunter'],4.0], fisher:[['a_harbor'],4.8], market:[['a_market'],4.4],
   forester:[['a_forester'],4.2], goldhut:[['a_goldhut'],3.6], store:[['a_store'],4.3], pen:[['a_pen'],5.2], quarry:[['a_quarry'],4.6],
-  farm:[['a_farm'],5.6], townhall:[['a_townhall'],7.4], arena:[['a_arena'],10.5], ironmine:[['a_goldmine'],4.4], stable:[['a_stable'],9.6] };   // V1.3
+  farm:[['a_farm'],8.4], townhall:[['a_townhall'],8.2], arena:[['a_arena'],9.6], ironmine:[['a_goldmine'],4.4], stable:[['a_stable'],9.6] };   // V1.3
 function makeAnt(kind, color, owner, seed){
   if(kind==='field') return makeField();
   const e=ANT_KIND[kind]; if(!e || (G.era|0)<1) return null;
@@ -5483,6 +5535,7 @@ function spawnWorker(owner,x,z,kind){
   const u = {kind, name:kind==='ox'?undefined:nm0, hp:U.hp, maxHp:U.hp, cd:0, sex:sx0, owner, x, z, mesh:m, ring, state:'idle', path:null, pi:0, carry:{type:null,amt:0},
              target:null, site:null, speed:U.speed, phase:Math.random()*6, face:0, repath:0, gt:0, lastType:null};
   if(kind==='worker') u.age = G.rand()*AGE_OLD*.45;          // Erwachsene starten verschieden alt
+  if(U.mounted){ u.mounted=true; u.hpH=u.maxHpH=U.hpH||100; }   // V2.3: Pferd hat ein eigenes Leben
   if(kind==='chief'||kind==='shaman'||kind==='healer') heroDeco(u);
   if(G.farView) m.visible=false;
   G.units.push(u);
@@ -5491,7 +5544,7 @@ function spawnWorker(owner,x,z,kind){
 }
 function footprint(kind,x,z){
   [x,z]=tileSnap(kind,x,z);   // V2.2: auf Kacheln einrasten
-  if(kind==='field'){ const s=BUILD.field.size, x0=Math.round((x-s/2)/s)*s, z0=Math.round((z-s/2)/s)*s, cells=[]; for(let j=0;j<s;j++) for(let i=0;i<s;i++) cells.push(cellIdx(x0+i+.5,z0+j+.5)); return {cells, cx:x0+s/2, cz:z0+s/2}; }   // V1.3: Felder rasten aneinander ein
+  if(kind==='field' && !tileN('field')){ const s=BUILD.field.size, x0=Math.round((x-s/2)/s)*s, z0=Math.round((z-s/2)/s)*s, cells=[]; for(let j=0;j<s;j++) for(let i=0;i<s;i++) cells.push(cellIdx(x0+i+.5,z0+j+.5)); return {cells, cx:x0+s/2, cz:z0+s/2}; }   // V1.3: Felder rasten aneinander ein
   if(kind==='torch') return {cells:[cellIdx(x,z)], cx:x, cz:z};   // V2.89: Fackeln genau dort, wo sie hingehören (nicht aufs Raster gerundet) – z. B. am Wegrand
   const s = BUILD[kind].size, cells=[];
   const x0 = Math.round(x - s/2), z0 = Math.round(z - s/2);
@@ -6057,6 +6110,7 @@ function updateWorker(u,dt){
   if(!isFinite(u.face)) u.face=0; u.lx=u.x; u.lz=u.z;
   if(u.kind==='ox'){ updateOx(u,dt); return; }
   if(u.kind==='horse'){ updateHorse(u,dt); return; }
+  if(u.stunT && G.t<u.stunT){ u.moving=false; u.mesh.position.set(u.x,getH(u.x,u.z),u.z); return; }   // V2.3: nach dem Sturz kurz am Boden
   const p = G.players[u.owner];
   u.moving=false; u.working=false;
   const gatherRate = ((u.owner===0 && G.civ[0]==='China') ? 1.15 : 1) * (u.owner!==0 ? aiD(G.players[u.owner]).gather : 1) * harvK() * (u.ageSt==='alt' ? .75 : 1);

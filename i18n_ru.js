@@ -1709,6 +1709,7 @@
 "⚒ Verteilt auf": "⚒ Распределено по",
 "in der Warteschlange": "в очереди",
 "nicht möglich: zu wenig Rohstoffe": "невозможно: мало ресурсов",
+"🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Лошадь пала – всадник сражается пешком",
 "Pferdestall": "Конюшня",
 "Pferde züchten · bis 12": "Разведение лошадей · до 12",
 "Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.": "В конюшне разводят и седлают лошадей. Здесь места для 12 лошадей – каждая лошадь всадника отсюда.",

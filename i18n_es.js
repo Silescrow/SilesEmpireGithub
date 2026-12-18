@@ -1709,6 +1709,7 @@
 "⚒ Verteilt auf": "⚒ Repartido en",
 "in der Warteschlange": "en la cola",
 "nicht möglich: zu wenig Rohstoffe": "no es posible: faltan recursos",
+"🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Caballo caído – el jinete sigue luchando a pie",
 "Pferdestall": "Establo",
 "Pferde züchten · bis 12": "Criar caballos · hasta 12",
 "Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.": "En el establo se crían y ensillan caballos. Aquí caben hasta 12 caballos: cada caballo de jinete sale de aquí.",

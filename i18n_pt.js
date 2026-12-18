@@ -1709,6 +1709,7 @@
 "⚒ Verteilt auf": "⚒ Distribuído em",
 "in der Warteschlange": "na fila",
 "nicht möglich: zu wenig Rohstoffe": "não é possível: recursos insuficientes",
+"🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Cavalo caído – o cavaleiro continua a lutar a pé",
 "Pferdestall": "Estábulo",
 "Pferde züchten · bis 12": "Criar cavalos · até 12",
 "Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.": "No estábulo criam-se e selam-se cavalos. Há lugar para até 12 cavalos – cada cavalo de cavaleiro vem daqui.",
