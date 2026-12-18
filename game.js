@@ -1083,11 +1083,11 @@ function makeMounted(kind, color){   // V1.5: Reiter = ein Modell (Reiter + Pfer
   let body;
   if(m.skin){ const sk=buildSkinned(m); body=new T.Group(); body.add(sk.root); body.scale.setScalar(s); body.position.y=-bb.min.y*s; g.anim=sk; }   // V1.8: Meshy-Reiter mit echter Gang-/Renn-Animation
   else { // V1.6: Pferd mit Skelett (wie die Tiere: buildQuadRig) – die Beine laufen im Galopp mit
-  body=makeAnimal(key, 1.95*HUMAN, {legTop:.33, band:.13, rad:.13}); if(body && body.quad) body.quad.amp=.42; if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } }
+  body=makeAnimal(key, 1.95*HUMAN, {legTop:.32, band:.11, mid:.05, rad:.1}); if(body && body.quad) body.quad.amp=.42; if(!body){ body=new T.Mesh(m.geo, m.mat); body.scale.setScalar(s); body.position.y=-bb.min.y*s; body.castShadow=true; } }
   g.add(body);
   const L=(bb.max.z-bb.min.z)*s, H=(bb.max.y-bb.min.y)*s, W=(bb.max.x-bb.min.x)*s, cm=mat(color);
   for(const sx of [-1,1]){ const d=new T.Mesh(GEO.box, cm); d.scale.set(.02, H*.1, L*.17); d.position.set(sx*W*.2, H*.45, -L*.05); g.add(d); }   // Satteldecke links/rechts
-  if(kind==='hbow' && !m.skin && MODELS.w_bow){ const w=new T.Mesh(MODELS.w_bow.geo, MODELS.w_bow.mat); if(!MODELS.w_bow.geo.boundingBox) MODELS.w_bow.geo.computeBoundingBox(); const wb=MODELS.w_bow.geo.boundingBox, k=.95/(wb.max.y-wb.min.y);
+  if(false && kind==='hbow' && MODELS.w_bow){   // V2.0: Bogen ist im Modell const w=new T.Mesh(MODELS.w_bow.geo, MODELS.w_bow.mat); if(!MODELS.w_bow.geo.boundingBox) MODELS.w_bow.geo.computeBoundingBox(); const wb=MODELS.w_bow.geo.boundingBox, k=.95/(wb.max.y-wb.min.y);
     w.scale.setScalar(k); w.rotation.set(0,0,-.35); w.position.set(-W*.3, H*.66, L*.04); g.add(w); }   // V1.8: Bogen auf der anderen Seite (linke Hand)
   g.body=body; g.mounted=true; g.load=new T.Object3D(); g.load.visible=false; g.userData.key=kind; return g;
 }
@@ -4015,12 +4015,14 @@ function buildQuadRig(key, o){   // V1.6: o = {legTop:Anteil der Höhe, band:Bei
   // Beine: vier Gruppen (vorne/hinten, links/rechts)
   let zmin=1e9, zmax=-1e9; for(let i=0;i<n;i++){ if(pos.getY(i)<legTop*.7){ const z=pos.getZ(i); zmin=Math.min(zmin,z); zmax=Math.max(zmax,z); } }
   let cx=0; if(o){ const xs=[]; for(let i=0;i<n;i++) if(pos.getY(i)<legTop*.5) xs.push(pos.getX(i)); xs.sort((a,c)=>a-c); cx=xs[xs.length>>1]||0; }
-  const inLeg=(x)=>!o || Math.abs(x-cx)<o.band*L;
+  const inLeg=(x)=>!o || (Math.abs(x-cx)<o.band*L && Math.abs(x-cx)>(o.mid||0)*L);   // mid: Schweif in der Mitte gehört nicht zu den Beinen
   if(o){ zmin=1e9; zmax=-1e9; for(let i=0;i<n;i++){ if(pos.getY(i)<legTop*.7 && inLeg(pos.getX(i))){ const z=pos.getZ(i); zmin=Math.min(zmin,z); zmax=Math.max(zmax,z); } } }
   const zMid=(zmin+zmax)/2, legs=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]; // FL FR BL BR: sx, sz, n
   const legOf=(x,z)=>(z>zMid?0:2)+(x<cx?0:1);
   for(let i=0;i<n;i++){ const y=pos.getY(i); if(y<legTop*(o?.45:.7) && inLeg(pos.getX(i))){ const x=pos.getX(i), z=pos.getZ(i), k=legOf(x,z); legs[k][0]+=x; legs[k][1]+=z; legs[k][2]++; } }
-  const hips=legs.map(l=>new T.Vector3(l[0]/Math.max(1,l[2]), legTop*1.05, l[1]/Math.max(1,l[2])));
+  let hips=legs.map(l=>new T.Vector3(l[0]/Math.max(1,l[2]), legTop*1.05, l[1]/Math.max(1,l[2])));
+  if(o){ const P=[[],[],[],[]]; for(let i=0;i<n;i++){ const y=pos.getY(i), x=pos.getX(i), z=pos.getZ(i); if(y<legTop*.45 && inLeg(x)) P[legOf(x,z)].push([x,z]); }   // Reiter: Median statt Mittelwert (Ausreißer wie Bogen/Speer zählen kaum)
+    hips=P.map((a,k)=>{ if(!a.length) return hips[k]; const xs=a.map(v=>v[0]).sort((p,q)=>p-q), zs=a.map(v=>v[1]).sort((p,q)=>p-q); return new T.Vector3(xs[xs.length>>1], legTop*1.05, zs[zs.length>>1]); }); }
   // Körper vorne -> Halsansatz
   let bzMax=-1e9; for(let i=0;i<n;i++){ const y=pos.getY(i); if(y>legTop && y<legTop+.2*H) bzMax=Math.max(bzMax,pos.getZ(i)); }
   const neck=new T.Vector3(0, legTop+(H-legTop)*.32, bzMax-.12*L);
@@ -4532,7 +4534,7 @@ function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((win
   const antGet=u=>fetch(u).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); });   // V1.7: PC-Fassung (.exe) lädt auch die Antike als Original-Modelle aus models_hd/antike/, sonst die normalen
   antReady=Promise.all(Object.entries(ANT_FILES).map(([k,f])=>(SE_HD && !low ? antGet('models_hd/antike/'+f+'.glb').catch(()=>antGet('models/antike/'+f+'.glb')) : antGet('models/antike/'+(low?'niedrig/':'')+f+'.glb')).then(b=>SKIN_KEYS.has(k)?parseSkinGLB(b):parseGLB(b)).then(m=>{ MODELS[k]=m; }).catch(()=>{})));
   return antReady; }
-const SKIN_KEYS=new Set(['antrs','antrb']);   // V1.8: Reiter mit echtem Skelett + Animation
+const SKIN_KEYS=new Set([]);   // V1.8 Reiter mit Meshy-Skelett – V2.0 wieder raus: Meshy riggt Pferde wie Menschen (Mixamo), das Rennen sah falsch aus → Vierbeiner-Skelett
 const ANT_KIND = { tc:[['a_tc'],6.4], house:[['a_house','a_house2'],3.7], barracks:[['a_barr'],4.6], tower:[['a_tower'],3.0], elder:[['a_library'],5.4], shrine:[['a_temple'],4.2],
   lumber:[['a_lumber'],4.0], mason:[['a_mason'],4.2], goldmine:[['a_goldmine'],4.4], hunter:[['a_hunter'],4.0], fisher:[['a_harbor'],4.8], market:[['a_market'],4.4],
   forester:[['a_forester'],4.2], goldhut:[['a_goldhut'],3.6], store:[['a_store'],4.3], pen:[['a_pen'],5.2], quarry:[['a_quarry'],4.6],
