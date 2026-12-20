@@ -5208,7 +5208,7 @@ function animateFire(fx, t, dt){
 }
 /* ===== V2.58 Steinzeit-Fackel: Kronenstab (Meshy „Crowned Staff“) mit kleiner Flamme in der Krone.
    Brennt immer; nachts wirft sie einen warmen Lichtkreis auf den Boden (wie das Lagerfeuer, nur kleiner). ===== */
-const TORCH_H = 1.25;                      // V2.90: Steinzeit-Fackel etwa brusthoch (vorher 1,9 m – zu groß)
+const TORCH_H = 1.25, BRAZIER_H = .55;   // V2.5: Feuerschale ganz klein (kniehoch)                      // V2.90: Steinzeit-Fackel etwa brusthoch (vorher 1,9 m – zu groß)
 let TPOOL_TEX=null;
 /* V3.05: Fackellicht direkt im Boden- und Weg-Shader: der Untergrund wird um die Fackel herum heller
    (Licht × Bodenfarbe) – der Weg behält seine Struktur, nichts liegt als Folie darüber, es kann nicht weiß werden. */
@@ -5255,18 +5255,18 @@ function makeTorch(){
   const g = new T.Group();
   // V2.91: Steinzeit-Fackel – Holzstab mit umwickeltem Kopf, leicht schräg in den Boden gesteckt
   const brz=(G&&G.era|0)>=1 && MODELS.a_brazier;   // V1.3: Antike = Feuerschale aus Bronze
-  if(brz) g.add(modelByHeight('a_brazier', TORCH_H)); else if(MODELS.torchSt){ const m=modelByHeight('torchSt', TORCH_H); m.rotation.z=.06; g.add(m); } else if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
-  const fx = new T.Group(); fx.visible=false; /* V4.08: nur noch Ankerpunkt – die Flamme zeichnet das gemeinsame Fackel-Punkte-Objekt */ /* V3.00: Schein orange statt weiß */ fx.traverse(o=>{ o.renderOrder=6; }); /* V3.05: Flamme nach dem Weg zeichnen, sonst verdeckt der Weg sie */ fx.position.y=brz?TORCH_H+.08:TORCH_H-.06; if(MODELS.torchSt && !brz) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
+  if(brz) g.add(modelByHeight('a_brazier', BRAZIER_H)); else if(MODELS.torchSt){ const m=modelByHeight('torchSt', TORCH_H); m.rotation.z=.06; g.add(m); } else if(MODELS.staff) g.add(modelByHeight('staff', TORCH_H));
+  const fx = new T.Group(); fx.visible=false; /* V4.08: nur noch Ankerpunkt – die Flamme zeichnet das gemeinsame Fackel-Punkte-Objekt */ /* V3.00: Schein orange statt weiß */ fx.traverse(o=>{ o.renderOrder=6; }); /* V3.05: Flamme nach dem Weg zeichnen, sonst verdeckt der Weg sie */ fx.position.y=brz?BRAZIER_H+.03:TORCH_H-.06; g.brz=!!brz; if(MODELS.torchSt && !brz) fx.position.x=-Math.sin(.06)*TORCH_H; g.add(fx); g.fireFx=fx;
   return g;
 }
 /* V4.08: Alle Fackelflammen in EINEM Zeichenaufruf (ein Punkte-Objekt mit Flammen-Shader) statt 5–14 Sprites pro Fackel */
 function tfxInit(){ if(G.tfx) return G.tfx; const N=1024, geo=new T.BufferGeometry();
   geo.setAttribute('position', new T.BufferAttribute(new Float32Array(N*3),3).setUsage(T.DynamicDrawUsage));
-  geo.setAttribute('aPh', new T.BufferAttribute(new Float32Array(N),1).setUsage(T.DynamicDrawUsage));
+  geo.setAttribute('aPh', new T.BufferAttribute(new Float32Array(N),1).setUsage(T.DynamicDrawUsage)); geo.setAttribute('aSz', new T.BufferAttribute(new Float32Array(N).fill(1),1).setUsage(T.DynamicDrawUsage));
   geo.setDrawRange(0,0); geo.boundingSphere=new T.Sphere(new T.Vector3(),1e7);
   const mt=new T.ShaderMaterial({ transparent:true, depthWrite:false, blending:T.AdditiveBlending,
     uniforms:{ uT:{value:0}, uVH:{value:400}, uSz:{value:1}, uNk:{value:0} },
-    vertexShader:`attribute float aPh; uniform float uVH, uSz; varying float vPh; void main(){ vPh=aPh; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(256., uSz*projectionMatrix[1][1]*uVH/max(.1,-mv.z)); }`,
+    vertexShader:`attribute float aPh, aSz; uniform float uVH, uSz; varying float vPh; void main(){ vPh=aPh; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(256., aSz*uSz*projectionMatrix[1][1]*uVH/max(.1,-mv.z)); }`,
     fragmentShader:`uniform float uT, uNk; varying float vPh; void main(){ vec2 p=gl_PointCoord*2.-1.; p.y=-p.y; float t=uT*1.+vPh;
       float fl=.85+.1*sin(t*17.)+.07*sin(t*5.3+1.);
       float g=exp(-dot(p,p)*4.)*(.10+.32*uNk)*fl;
@@ -5281,11 +5281,11 @@ function animateTorch(b, dt){
   const fr=G.gfx===0?60:90, dx=b.x-G.camS.x, dz=b.z-G.camS.z;
   if(!(b.built>=1 && (b.rb!=null || (m.visible && m.parent)) && dx*dx+dz*dz<fr*fr)) return;
   const F=tfxInit(); if(F.n>=F.N) return; if(b.flameP) _tv.copy(b.flameP); else fx.getWorldPosition(_tv); const i=F.n++, P=F.geo.attributes.position.array;
-  P[i*3]=_tv.x; P[i*3+1]=_tv.y+.12; P[i*3+2]=_tv.z; F.geo.attributes.aPh.array[i]=b.x*1.7+b.z;
+  const sz=m.brz?.5:1; P[i*3]=_tv.x; P[i*3+1]=_tv.y+.12*sz; P[i*3+2]=_tv.z; F.geo.attributes.aPh.array[i]=b.x*1.7+b.z; F.geo.attributes.aSz.array[i]=sz;   // kleine Feuerschale = kleine Flamme
 }
 function tfxFlush(){ const F=G.tfx; if(!F) return; const nk=G.dn?G.dn.night:0;
   F.geo.setDrawRange(0,F.n); F.pts.visible=F.n>0 && !G.farView;
-  if(F.n){ F.geo.attributes.position.needsUpdate=true; F.geo.attributes.aPh.needsUpdate=true; }
+  if(F.n){ F.geo.attributes.position.needsUpdate=true; F.geo.attributes.aPh.needsUpdate=true; F.geo.attributes.aSz.needsUpdate=true; }
   F.mt.uniforms.uT.value=G.t; F.mt.uniforms.uNk.value=nk; F.mt.uniforms.uSz.value=.95+nk*.5; F.mt.uniforms.uVH.value=G.renderer.domElement.height*.5; F.n=0; }
 // kleiner Fellwimpel in der Volksfarbe (Steinzeit)
 function teamHideTex(color){ const key='H'+color; if(civTexCache[key]) return civTexCache[key];
