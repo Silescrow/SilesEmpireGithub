@@ -1708,6 +1708,8 @@
 "– startet von selbst, sobald es geht (fehlt:": "– zacznie się samo, gdy będzie można (brakuje:",
 "⚒ Verteilt auf": "⚒ Rozdzielono na",
 "in der Warteschlange": "w kolejce",
+"Steinmauer": "Kamienny mur",
+"Stadttor": "Brama miejska",
 "nicht möglich: zu wenig Rohstoffe": "niemożliwe: za mało surowców",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Koń padł – jeździec walczy dalej pieszo",
 "Pferdestall": "Stajnia",

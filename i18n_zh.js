@@ -1708,6 +1708,8 @@
 "– startet von selbst, sobald es geht (fehlt:": "——条件允许时自动开始（缺少：",
 "⚒ Verteilt auf": "⚒ 分配到",
 "in der Warteschlange": "在队列中",
+"Steinmauer": "石墙",
+"Stadttor": "城门",
 "nicht möglich: zu wenig Rohstoffe": "无法进行：资源不足",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 马倒下了——骑兵继续徒步作战",
 "Pferdestall": "马厩",

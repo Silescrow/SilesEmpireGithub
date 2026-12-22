@@ -1708,6 +1708,8 @@
 "– startet von selbst, sobald es geht (fehlt:": "– começa sozinho assim que der (falta:",
 "⚒ Verteilt auf": "⚒ Distribuído em",
 "in der Warteschlange": "na fila",
+"Steinmauer": "Muralha de pedra",
+"Stadttor": "Portão da cidade",
 "nicht möglich: zu wenig Rohstoffe": "não é possível: recursos insuficientes",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Cavalo caído – o cavaleiro continua a lutar a pé",
 "Pferdestall": "Estábulo",

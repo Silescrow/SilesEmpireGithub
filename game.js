@@ -123,8 +123,10 @@ const KACHEL=5, TILE2=new Set(['tc','stable','arena','townhall','farm','field'])
 function tileN(k){ return NO_TILE.has(k) ? 0 : TILE2.has(k) ? 2 : 1; }
 function tileSnap(k,x,z){ const n=tileN(k); if(!n || (G && G.noSnap)) return [x,z];
   return n===1 ? [(Math.floor(x/KACHEL)+.5)*KACHEL, (Math.floor(z/KACHEL)+.5)*KACHEL] : [Math.round(x/KACHEL)*KACHEL, Math.round(z/KACHEL)*KACHEL]; }
-const ERA_BN = {1:{house:'Wohnhaus', barracks:'Kaserne', shrine:'Tempel', elder:'Bibliothek', torch:'Feuerschale', fisher:'Hafen'}}, BN0={};   // V1.3: Gebäude heißen je Epoche anders
-function eraNames(e){ for(const k in BUILD){ if(BN0[k]==null) BN0[k]=BUILD[k].name; let n=BN0[k]; for(const q in ERA_BN) if(+q<=e && ERA_BN[q][k]) n=ERA_BN[q][k]; BUILD[k].name=n; } }
+const ERA_BN = {1:{house:'Wohnhaus', barracks:'Kaserne', shrine:'Tempel', elder:'Bibliothek', torch:'Feuerschale', fisher:'Hafen', wall:'Steinmauer', gate:'Stadttor'}}, BN0={};   // V1.3: Gebäude heißen je Epoche anders
+function eraNames(e){ for(const k in BUILD){ if(BN0[k]==null) BN0[k]=BUILD[k].name; let n=BN0[k]; for(const q in ERA_BN) if(+q<=e && ERA_BN[q][k]) n=ERA_BN[q][k]; BUILD[k].name=n; }
+  const st=e>=1; BUILD.wall.cost=st?{stone:4}:{wood:4}; BUILD.gate.cost=st?{stone:40}:{wood:15}; BUILD.wall.hp=st?700:300; BUILD.gate.hp=st?2200:1000; }   // V2.6: ab der Antike Mauern und Tore aus Stein
+const wallR=()=>(G&&(G.era|0)>=1)?'stone':'wood', wallRN=()=>wallR()==='stone'?'Stein':'Holz';
 function setEra(e){ G.era=e; G.age=e+1; G.epoch=e; eraNames(e); if(e>=1) antSwap();
   for(let i=1;i<=10;i++){ $('#game').classList.remove('ep'+i); document.documentElement.classList.remove('ep'+i); } $('#game').classList.add('ep'+(e+1),'epx'); document.documentElement.classList.add('ep'+Math.min(10,e+1));
   const et=document.getElementById('eraT'); if(et) et.textContent=ERA_NAMES[e]; epFix(document.body); try{ updateHUD(); drawPanel(); }catch(_){} }
@@ -773,7 +775,7 @@ function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
     elder:()=>`<button class="ab" data-a="b-elder"><span class="ai"><img class="ic" src="ui/bm_elder.png" alt=""></span>${BUILD.elder.name}<span class="ac">${costText(bcost(0,'elder'))}</span></button>`,
     barracks:()=>`<button class="ab" data-a="b-barracks"><span class="ai"><img class="ic" src="ui/bm_barracks.png" alt=""></span>${BUILD.barracks.name}<span class="ac">${costText(bcost(0,'barracks'))}</span></button>`,
     tower:()=>`<button class="ab" data-a="b-tower"><span class="ai"><img class="ic" src="ui/bm_tower.png" alt=""></span>Wachturm<span class="ac">${costText(bcost(0,'tower'))}</span></button>`,
-    wall:()=>`<button class="ab" data-a="b-wall"><span class="ai"><img class="ic" src="ui/bm_wall.png" alt=""></span>Mauer<span class="ac">${costText(bcost(0,'wall'))}/Stück</span></button>`,
+    wall:()=>`<button class="ab" data-a="b-wall"><span class="ai"><img class="ic" src="ui/${(G.era|0)>=1?'an_steinmauer':'bm_wall'}.png" alt=""></span>${BUILD.wall.name}<span class="ac">${costText(bcost(0,'wall'))}/Stück</span></button>`,
     road:()=>`<button class="ab" data-a="b-road"><span class="ai"><img class="ic" src="ui/bm_road.png" alt=""></span>Weg<span class="ac"><span class="c ok">${ICON.stone}1</span>/3 m</span></button>`,
     farm:()=>`<button class="ab" data-a="b-farm"><span class="ai"><img class="ic" src="ui/an_farm.png" alt=""></span>Bauernhof<span class="fx">${SPECIAL_INFO.farm.short}</span><span class="ac">${costText(bcost(0,'farm'))}</span></button>`,
     field:()=>`<button class="ab" data-a="b-field"><span class="ai"><img class="ic" src="ui/an_field.png" alt=""></span>Feld<span class="fx">${SPECIAL_INFO.field.short}</span><span class="ac">${costText(bcost(0,'field'))}</span></button>`,
@@ -1104,9 +1106,10 @@ function makeMounted(kind, color){   // V1.5: Reiter = ein Modell (Reiter + Pfer
 function makeSoldier(kind, color){
   if(UNIT[kind] && UNIT[kind].mounted){ const g=makeMounted(kind, color); if(g) return g; kind=kind==='hbow'?'bow':'spear'; }
   const antC = kind==='chief' && (G&&G.era|0)>=1 && MODELS.antchief;   // V1.3: Feldherr ab der Antike
-  const own = antC || ((kind==='chief'||kind==='shaman'||kind==='healer') && MODELS[kind]);   // V1.02: eigene Modelle für Anführer und Heiler (Skelett automatisch)
+  const own = antC || ((kind==='shaman'||kind==='healer') && (G&&G.era|0)>=1 && MODELS[kind==='shaman'?'antpriest':'antheal']) || ((kind==='chief'||kind==='shaman'||kind==='healer') && MODELS[kind]);   // V1.02: eigene Modelle für Anführer und Heiler (Skelett automatisch)
   const antK = (G&&G.era|0)>=1 && ({club:'antleg', spear:'anthop', bow:'antbow'})[kind];   // V1.3: Antike – Legionär (Schwertkämpfer), Hoplit, Bogenschütze
-  const key = antC ? 'antchief' : own ? kind : (antK && MODELS[antK]) ? antK : MODELS.warrior ? 'warrior' : (Math.random()<.5?'cavem':'cavef');
+  const antF = (G&&G.era|0)>=1 && ({shaman:'antpriest', healer:'antheal'})[kind];   // V2.6: Tempelpriester und Heiler der Antike
+  const key = antC ? 'antchief' : (antF && MODELS[antF]) ? antF : own ? kind : (antK && MODELS[antK]) ? antK : MODELS.warrior ? 'warrior' : (Math.random()<.5?'cavem':'cavef');
   const g = makeRigged(key, (kind==='chief'?1.55:1.45)*HUMAN, color); if(!g) return makeWorker(color);   // V2.95: Krieger genauso groß wie Bürger
   g.rig.hips.userData.y0 = g.rig.hips.position.y; g.userData.key=key;
   if(own && g.club) g.club.visible=false;
@@ -4752,7 +4755,7 @@ const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'ba
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
   a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
   a_galley:'galeere', a_rowboat:'fischerboot', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen',
-  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_fuchs', anthorse2:'pferd_sattel', a_stable:'pferdestall' };   /* V2.1: Pferd ohne Sattel (frisch gezüchtet) und mit Sattel (reitbereit) */   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
+  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_fuchs', anthorse2:'pferd_sattel', a_stable:'pferdestall', a_wall:'steinmauer', a_gate:'steintor', antpriest:'tempelpriester', antheal:'heiler_antike' };   /* V2.1: Pferd ohne Sattel (frisch gezüchtet) und mit Sattel (reitbereit) */   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
@@ -4780,13 +4783,19 @@ function makeAnt(kind, color, owner, seed){
 // Beim Wechsel in die Antike bekommen alle bestehenden Gebäude ihr Antike-Aussehen
 function antSwap(){ if((G.era|0)<1) return; loadAntike().then(()=>{ if(!G || !G.builds || (G.era|0)<1) return;
   for(const b of G.builds){ if(b.dead || b.antM || !ANT_KIND[b.kind] || !b.mesh) continue;
-    const old=b.mesh, nm=makeAnt(b.kind, COLORS[b.owner], b.owner, (b.owner|0)*3+Math.round(b.x*7+b.z*13)); if(!nm) continue;
+    const old=b.mesh; let nm=makeAnt(b.kind, COLORS[b.owner], b.owner, (b.owner|0)*3+Math.round(b.x*7+b.z*13)); if(!nm) continue;
+    if(b.wallT){ const w=new T.Group(), S=.6; nm.scale.setScalar(S); w.add(nm); w.platY=(nm.platY||4.9)*S; w.slotX=(nm.slotX||.55)*S; w.slotZ=(nm.slotZ||.55)*S; nm=w; }
     nm.position.copy(old.position); nm.rotation.copy(old.rotation); nm.visible=old.visible; nm.scale.y=old.scale.y;
     if(b.built<1) nm.traverse(o=>{ if(o.material && o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.55; } });
     const par=old.parent; if(par){ par.remove(old); par.add(nm); }
     if(old.fireFx && old.fireFx.light && old.fireFx.light.parent) old.fireFx.light.parent.remove(old.fireFx.light);
     for(const k of ['doors','open']) if(old[k]!==undefined && nm[k]===undefined) nm[k]=old[k];
     nm.userData=old.userData; b.mesh=nm; b.antM=true; }
+  // V2.6: Palisaden werden zu Steinmauern, Holztore zu Stadttoren
+  if(stoneW()) for(const b of G.builds){ if(b.dead || b.antM || !b.seg || (b.kind!=='wall'&&b.kind!=='gate') || !b.mesh) continue; if(b.kind==='wall') wallUninst(b);
+    const old=b.mesh, nm=makeWallPiece(COLORS[b.owner], b.kind==='gate', b.seg.len); nm.position.copy(old.position); nm.rotation.copy(old.rotation); nm.scale.y=old.scale.y; nm.visible=true;
+    if(b.built<1) nm.traverse(o=>{ if(o.material && o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.55; } });
+    if(old.parent) old.parent.remove(old); G.scene.add(nm); nm.userData=old.userData; b.mesh=nm; b.antM=true; if(b.built>=1 && b.hp>=(b.kind==='gate'?1000:300)) b.hp=BUILD[b.kind].hp; if(b.kind==='gate') gateBlock(b); else wallInst(b); }
   // V1.8: Handelsflöße werden zu Handelsschiffen, Fischerflöße zu Fischerbooten
   if(MODELS.a_rowboat) for(const bt of (G.boats||[])){ if(bt.dead || bt.type==='trade' || (bt.mesh.userData||{}).rowb) continue; const old=bt.mesh, nm=makeBoatMesh(bt.owner); nm.position.copy(old.position); nm.rotation.copy(old.rotation); G.scene.remove(old); G.scene.add(nm); bt.mesh=nm; }
   if(MODELS.a_galley) for(const bt of (G.boats||[])){ if(bt.dead || bt.ship || bt.type!=='trade') continue; const old=bt.mesh, nm=makeGalleyMesh(bt.owner); nm.position.copy(old.position); nm.rotation.copy(old.rotation); if(bt.hut) nm.rotation.y=Math.atan2(bt.hut.x-bt.x, bt.hut.z-bt.z); G.scene.remove(old); G.scene.add(nm); bt.mesh=nm; bt.ship=true; }
@@ -4797,13 +4806,14 @@ function antSwap(){ if((G.era|0)<1) return; loadAntike().then(()=>{ if(!G || !G.
   // V1.3: auch die Menschen bekommen ihr Antike-Aussehen (Bürger, Kinder, Feldherr)
   for(const u of G.units){ if(u.dead || u.antM || !u.mesh) continue; const k=(u.mesh.userData||{}).key||'';
     if((u.kind==='worker'||u.kind==='kid') && /^cave/.test(k)){ G.nextSex=u.sex; if(u.kind==='kid') G.nextKid=true; swapUnitMesh(u, makeWorker(COLORS[u.owner])); u.antM=true; }
+    else if((u.kind==='shaman'&&MODELS.antpriest)||(u.kind==='healer'&&MODELS.antheal)){ if(!/^ant/.test(k)){ swapUnitMesh(u, makeSoldier(u.kind, COLORS[u.owner])); u.antM=true; } }   // V2.6
     else if(u.kind==='chief' && k==='chief' && MODELS.antchief){ swapUnitMesh(u, makeSoldier('chief', COLORS[u.owner])); u.antM=true; }
     else if(({club:'antleg', spear:'anthop', bow:'antbow'})[u.kind] && !/^ant/.test(k) && MODELS[({club:'antleg', spear:'anthop', bow:'antbow'})[u.kind]]){ swapUnitMesh(u, makeSoldier(u.kind, COLORS[u.owner])); u.antM=true; } }   // V1.3: Krieger werden Legionäre, Hopliten, Antike-Bogenschützen
   try{ drawPanel(); }catch(_){} }); }
 // V1.3: Modell einer Einheit austauschen (Lage, Größe, Sichtbarkeit bleiben)
 function swapUnitMesh(u, nm){ const old=u.mesh; if(!old || !nm) return;
   nm.position.copy(old.position); nm.rotation.copy(old.rotation); nm.scale.copy(old.scale); nm.visible=old.visible;
-  const par=old.parent||G.scene; par.remove(old); par.add(nm); u.mesh=nm; }
+  const par=old.parent||G.scene; par.remove(old); par.add(nm); u.mesh=nm; if(u.auraRing) nm.add(u.auraRing); }
 function modelMesh(k, width){
   const m = MODELS[k]; const bb = m.geo.boundingBox;
   const s = width / Math.max(bb.max.x-bb.min.x, bb.max.z-bb.min.z);
@@ -6775,7 +6785,7 @@ function updateBuilding(b,dt){
   if(b.kind==='gate' && b.built>=1 && b.mesh.doors){ b.gT=(b.gT||0)-dt;
     if(b.gT<=0){ b.gT=.25; b.gT=.3+Math.random()*.2; b.want = 0; const H=G.uHash; if(H){ const cx=Math.floor(b.x*.5), cz=Math.floor(b.z*.5); for(let ix=-2;ix<=2 && !b.want;ix++) for(let iz=-2;iz<=2 && !b.want;iz++){ const L=H.get((cx+ix)*65536+(cz+iz)); if(L) for(const u of L) if(!u.dead && !hostile(b.owner,u.owner) && Math.abs(u.x-b.x)<3.2 && Math.abs(u.z-b.z)<3.2){ b.want=1; break; } } } }   // V1.01: Tor fragt nur die Nachbarfelder ab (vorher alle Leute → langsam)
     const m=b.mesh, o=m.open + Math.sign((b.want||0)-m.open)*Math.min(Math.abs((b.want||0)-m.open), dt*1.6);
-    if(o!==m.open){ m.open=o; const e=o*o*(3-2*o); m.doors[0].rotation.y=-e*1.75; m.doors[1].rotation.y=e*1.75; } }
+    if(o!==m.open){ m.open=o; const e=o*o*(3-2*o); if(m.grille) m.grille(e); else { m.doors[0].rotation.y=-e*1.75; m.doors[1].rotation.y=e*1.75; } } }
   if(b.kind==='elder') updateResearch(b,dt);
   if(b.kind==='tc' && b.mesh.fireFx && !G.farView) animateFire(b.mesh.fireFx, G.t+b.x, dt);
   if(b.kind==='torch' && !G.farView) animateTorch(b, dt);
@@ -6878,10 +6888,11 @@ function aiWallRing(p, tc0, workers){
   const R0=clamp(Math.max(...own.map(b=>Math.hypot(b.x-tc.x,b.z-tc.z)+b.size*.5))+4, 12, 30);
   let best=null; for(const R of [R0, R0+3, R0+6, R0-2]){ const r=ringCells(tc,R); if(!best || r.cells.length/r.n > best.cells.length/best.n) best=r; }
   if(best.cells.length < best.n*.3){ tc.walled=true; return; }   // zu viel Wasser/Wald – dann lieber Türme
-  const cells=best.cells; cells.forEach(c=>c.gate=false); const ng=cells.length>=40?4:cells.length>=16?2:1; for(let q=0;q<ng;q++) cells[Math.floor((q+.5)*cells.length/ng)].gate=true;   // Tore immer auf gebauten Stücken
-  const cost=cells.reduce((a,c)=>a+(c.gate?BUILD.gate.cost.wood:BUILD.wall.cost.wood),0);
-  if(avail(p.id,'wood')<cost+60){ p.wallNext=G.t+20; return; }   // erst sparen
-  p.res.wood-=cost; tc.walled=true; p.wallNext=G.t+90; const id=WALL_ID++, segs=cells.map(c=>addWall(p.id,c,c.ang,id,false));
+  let cells=best.cells; cells.forEach(c=>c.gate=false); const ng=cells.length>=40?4:cells.length>=16?2:1; for(let q=0;q<ng;q++) cells[Math.floor((q+.5)*cells.length/ng)].gate=true;   // Tore immer auf gebauten Stücken
+  cells=gateMerge(cells);
+  const cost=cells.reduce((a,c)=>a+(c.gate?BUILD.gate.cost[wallR()]:BUILD.wall.cost[wallR()]),0);
+  if(avail(p.id,wallR())<cost+60){ p.wallNext=G.t+20; return; }   // erst sparen
+  p.res[wallR()]-=cost; tc.walled=true; p.wallNext=G.t+90; const id=WALL_ID++, segs=cells.map(c=>addWall(p.id,c,c.ang,id,false));
   const ws=workers.filter(u=>u.state!=='build').sort((a,b)=>Math.hypot(a.x-tc.x,a.z-tc.z)-Math.hypot(b.x-tc.x,b.z-tc.z)).slice(0,4);
   ws.forEach((u,i)=>{ const sg=segs[Math.floor(i*segs.length/Math.max(1,ws.length))]; if(sg) cmdBuild(u,sg); });
   if(G.dip[p.id] && G.dip[p.id].state==='ally' && G.rand()<.5) tripMsg('📜 '+NM(p)+': „Wir bauen eine Mauer um unser Dorf – sicher ist sicher.“');
@@ -8547,23 +8558,51 @@ function palLod(){ if(G.palLod) return G.palLod; const src=MODELS.palisade.geo; 
   const uv=[]; for(let i=0;i<pos.length;i+=3) uv.push(0,0);
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.computeVertexNormals(); g.computeBoundingSphere();
   return G.palLod=g; }
-function wallBatch(ghost){ if(!MODELS.palisade) return null;
+// V2.6: Steinmauer ab der Antike – eigenes Bündel, von weitem ein einfacher Steinblock
+const stoneW=()=>!!(G && (G.era|0)>=1 && MODELS.a_wall && MODELS.a_gate);
+function stoneBatch(ghost){ const M=MODELS.a_wall;
+  if(!G.stLod){ G.stLod=new T.BoxGeometry(.24,.5,.155); G.stLod.translate(0,.25,0); G.stLodMat=new T.MeshLambertMaterial({color:0x86725a}); G.stLodMatB=new T.MeshLambertMaterial({color:0x86725a, transparent:true, opacity:.55}); G.stGhost=M.mat.clone(); G.stGhost.transparent=true; G.stGhost.opacity=.55; }
+  return batch(ghost?'wall:steinB':'wall:stein', M.geo, ghost?G.stGhost:M.mat, {shadow:true, lod:SE_HD?null:G.stLod, lodMat:ghost?G.stLodMatB:G.stLodMat, full:true, cs:16, lr:[28,40,60,80]}); }
+function wallBatch(ghost,stone){ if(stone) return stoneBatch(ghost); if(!MODELS.palisade) return null;
   if(!ghost) return batch('wall:pal', MODELS.palisade.geo, MODELS.palisade.mat, {shadow:true, lod:SE_HD?null:palLod(), lodMat:G.palLodMat, full:true, cs:16, lr:[20,28,40,55]});   // PC-Fassung: immer das echte Modell (gebündelt), keine vereinfachte Fern-Mauer
   const gm=G.palGhostMat||(G.palGhostMat=(()=>{ const m=MODELS.palisade.mat.clone(); m.transparent=true; m.opacity=.55; return m; })());   // Baustellen: halb durchsichtig wie bisher
   return batch('wall:palB', MODELS.palisade.geo, gm, {shadow:true, lod:SE_HD?null:palLod(), lodMat:G.palLodMatB, full:true, cs:16, lr:[20,28,40,55]}); }
-function wallInst(b){ if(b.dead || b.kind!=='wall' || !b.mesh || !MODELS.palisade) return; const ghost=b.built<1;
+function wallInst(b){ if(b.dead || b.kind!=='wall' || !b.mesh) return; const ghost=b.built<1;
   if(b.wRef){ if(b.wGhost===ghost) return; wallUninst(b); }
-  const ch=b.mesh.children[0]; if(!ch || !ch.isMesh || ch.geometry!==MODELS.palisade.geo) return;
-  const B=wallBatch(ghost); if(!B) return; b.mesh.updateMatrixWorld(true); const ref=batchAdd(B, Math.floor((b.x+G.NX/2)/16)+','+Math.floor((b.z+G.NZ/2)/16), ch.matrixWorld, null); (ref.c.refs||(ref.c.refs=[]))[ref.i]=ref; b.wRef=ref; b.wGhost=ghost; b.mesh.visible=false; if(b.mesh.parent) G.scene.remove(b.mesh); }
+  const ch=b.mesh.children[0]; if(!ch || !ch.isMesh) return; const stone=!!MODELS.a_wall && ch.geometry===MODELS.a_wall.geo; if(!stone && !(MODELS.palisade && ch.geometry===MODELS.palisade.geo)) return;
+  const B=wallBatch(ghost,stone); if(!B) return; b.mesh.updateMatrixWorld(true); const ref=batchAdd(B, Math.floor((b.x+G.NX/2)/16)+','+Math.floor((b.z+G.NZ/2)/16), ch.matrixWorld, null); (ref.c.refs||(ref.c.refs=[]))[ref.i]=ref; b.wRef=ref; b.wGhost=ghost; b.mesh.visible=false; if(b.mesh.parent) G.scene.remove(b.mesh); }
 function wallProg(b){ const r=b.wRef; if(!r) return; if(b.built>=1 && b.wGhost){ wallInst(b); return; } const ch=b.mesh.children[0]; b.mesh.updateMatrixWorld(true); ch.matrixWorld.toArray(r.c.m, r.i*16); r.B.dirty=true; }   // Baustelle wächst: nur die Höhe im Bündel nachziehen
 function wallUninst(b){ const r=b.wRef; if(!r) return; b.wRef=null; b.wGhost=null; const c=r.c, last=c.n-1;
   if(r.i!==last){ c.m.copyWithin(r.i*16, last*16, last*16+16); c.c.copyWithin(r.i*3, last*3, last*3+3); const mv=c.refs[last]; if(mv){ mv.i=r.i; c.refs[r.i]=mv; } }
   c.refs[last]=undefined; c.n=Math.max(0,c.n-1); r.B.dirty=true; if(b.mesh){ b.mesh.visible=true; if(!b.mesh.parent) G.scene.add(b.mesh); } }
 function wallSweep(){ G.wSwT=(G.wSwT||0)-1; if(G.wSwT>0) return; G.wSwT=5; for(const b of G.builds) if(b.kind==='wall' && !b.dead && (!b.wRef || b.wGhost!==(b.built<1))) wallInst(b); }
+/* V2.6: Stadttor der Antike (Modell von Erdal). Das Tor ist breiter als die Lücke – die Mauerstücke daneben laufen in die Türme hinein.
+   Das Fallgitter fährt nach oben hinter den Torbogen: Stäbe werden von oben her kürzer, Querstäbe und Spitzen fahren mit. */
+const TOR_S=4, TOR_FREE=.95;   // Maßstab · halbe Durchfahrt in Metern
+function makeStoneGate(){
+  const g=new T.Group(), M=MODELS.a_gate, m=new T.Mesh(M.geo,M.mat); m.scale.setScalar(TOR_S); m.castShadow=m.receiveShadow=true; g.add(m);
+  const iron=mat(0x3a2f28), TOP=2.42, W=1.72, n=7, V=new T.Group(), bars=[], add=(geo,x,y,sx,sy,sz)=>{ const o=mesh(geo,iron,x,y,0); o.scale.set(sx,sy,sz); return o; };
+  for(let i=0;i<n;i++){ const x=(i/(n-1)-.5)*(W-.1); V.add(add(GEO.box,x,-.5,.07,1,.07)); }
+  V.position.y=TOP; g.add(V); const tips=new T.Group(); if(!GEO.tip) GEO.tip=new T.ConeGeometry(.5,1,4); for(let i=0;i<n;i++){ const c=add(GEO.tip,(i/(n-1)-.5)*(W-.1),.09,.1,.18,.1); c.rotation.x=Math.PI; tips.add(c); } g.add(tips);
+  for(let i=0;i<6;i++){ const q=add(GEO.box,0,0,W,.06,.055); g.add(q); bars.push(q); }
+  g.grille=e=>{ const up=e*1.72; V.scale.y=TOP-.18-up; tips.position.y=up; bars.forEach((q,i)=>{ const y=.36+i*.36+up; q.position.y=y; q.visible=y<TOP-.05; }); };
+  g.grille(0); g.doors=[]; g.open=0; g.stoneGate=true; return g; }
+// Neben der Durchfahrt stehen die Türme: diese Felder sind zu, nur die Mitte ist frei
+function gateBlock(b){ if(!b.mesh || !b.mesh.stoneGate || b.blk) return; b.blk=true; const a=b.seg.ang||0, ux=Math.cos(a), uz=Math.sin(a);
+  for(const k of b.seg.ks){ if(k<0) continue; const x=(k%G.NX)+.5-G.NX/2, z=Math.floor(k/G.NX)+.5-G.NZ/2; if(Math.abs((x-b.x)*ux+(z-b.z)*uz)<TOR_FREE+.45) continue; G.grid[k]=1; if(G.gateAt) delete G.gateAt[k]; b.cells.push(k); } }
+// Steintor: das Torstück und je 2 Nachbarstücke werden zu einem breiten Tor (sonst ragt die Mauer in die Durchfahrt)
+function gateMerge(cells, ang){ if(!stoneW()) return cells; const A=c=>c.ang!=null?c.ang:(ang||0), out=[], used=new Set();
+  const near=(p,q)=>p&&q&&p.ok===q.ok&&!q.gate&&Math.hypot(p.x-q.x,p.z-q.z)<1.7&&Math.abs(Math.atan2(Math.sin(A(p)-A(q)),Math.cos(A(p)-A(q))))<.35;
+  const G2=new Map(); cells.forEach((c,i)=>{ if(!c.gate) return; const L=[i]; for(let d=1;d<=2;d++) if(near(cells[i-d+1],cells[i-d])&&!used.has(i-d)) L.unshift(i-d); else break; for(let d=1;d<=2;d++) if(near(cells[i+d-1],cells[i+d])) L.push(i+d); else break;
+    L.forEach(j=>used.add(j)); const f=cells[L[0]], l=cells[L[L.length-1]];
+    G2.set(L[0],{...c, ang:A(c), x:(f.x+l.x)/2, z:(f.z+l.z)/2, len:Math.hypot(l.x-f.x,l.z-f.z)+(f.len+l.len)/2, ks:[...new Set(L.flatMap(j=>cells[j].ks))]}); });
+  cells.forEach((c,i)=>{ if(G2.has(i)) out.push(G2.get(i)); else if(!used.has(i)) out.push(c); }); return out; }
 function makeWallPiece(color, gate, len){
   len = len||1;
   geos();
+  if(gate && stoneW()) return makeStoneGate();
   const g = new T.Group();
+  if(!gate && stoneW()){ const M=MODELS.a_wall, m=new T.Mesh(M.geo,M.mat); m.scale.set(len*1.08/.24, 4.03, 3.9); m.castShadow=m.receiveShadow=true; g.add(m); return g; }
   if(gate){
     // keine braunen Pfosten: das Tor besteht nur aus Palisade (V1.78)
     // kein Querbalken oben (V1.76)
@@ -8712,6 +8751,7 @@ function roadCurveGhost(pl, pts, road=true, own=new Set(), smooth=true){
     const ks=new Set(), ux=Math.cos(ang), uz=Math.sin(ang); for(let t=-.45;t<=.45;t+=.15) ks.add(cellIdx(x+ux*sl*t, z+uz*sl*t));
     const arr=[...ks], edge=k===0||k===n-1, ok=(road ? arr.every(q=>q>=0 && G.grid[q]!==1) : arr.every(q=>q>=0 && (!G.grid[q] || (edge && own.has(q))))) && getH(x,z)>WATER_Y+.15;
     pl.cells.push({ks:road?arr.filter(q=>!G.grid[q]):arr, x, z, len:sl*1.08, ang, ok, gate: !road && pl.gate && n>=3 && (n<=30 ? k===Math.floor(n/2) : k%24===12)}); }
+  if(!road) pl.cells=gateMerge(pl.cells);
   for(const c of pl.cells){ const gh=road ? makeRoadPiece(c.x,c.z,c.len,c.ang) : makeWallPiece(COLORS[0], c.gate, c.len);
     if(!road){ gh.position.set(c.x, getH(c.x,c.z), c.z); gh.rotation.y=-c.ang; }
     gh.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=road?.8:.55; o.material.color.setHex(c.ok?0x66ff77:0xff5555); o.castShadow=false; } });
@@ -8720,9 +8760,9 @@ function roadCurveGhost(pl, pts, road=true, own=new Set(), smooth=true){
   if(road){ const m=Math.round(okCount*sl), cost=roadCost(m), pay=avail(0,'stone')>=cost; pl.cost=cost; pl.ok=okCount>0; setCost({stone:cost});
     $('#pTxt').textContent = okCount ? 'Weg: '+m+' m · '+cost+' Stein'+(pay?'':' – es fehlen '+Math.ceil(cost-avail(0,'stone'))+' Stein')+' · Kurven: ziehen oder Punkte antippen' : 'Hier kann kein Weg entstehen';
     $('#pOk').classList.toggle('dim', !pl.ok || !pay); $('#pOk').disabled=false; }
-  else { const cost=pl.cells.reduce((s,c)=>s+(c.ok?(c.gate?BUILD.gate.cost.wood:BUILD.wall.cost.wood):0),0), pay=G.players[0].res.wood>=cost;
-    pl.cost=cost; pl.ok=okCount>0; setCost({wood:cost});
-    $('#pTxt').textContent = okCount ? 'Mauer: '+okCount+' Stück · '+cost+' Holz'+(pay?'':' – es fehlen '+Math.ceil(cost-G.players[0].res.wood)+' Holz')+' · Kurven: ziehen oder Punkte antippen' : 'Hier kann keine Mauer stehen';
+  else { const cost=pl.cells.reduce((s,c)=>s+(c.ok?(c.gate?BUILD.gate.cost[wallR()]:BUILD.wall.cost[wallR()]):0),0), pay=avail(0,wallR())>=cost;
+    pl.cost=cost; pl.ok=okCount>0; setCost({[wallR()]:cost});
+    $('#pTxt').textContent = okCount ? 'Mauer: '+okCount+' Stück · '+cost+' '+wallRN()+(pay?'':' – es fehlen '+Math.ceil(cost-avail(0,wallR()))+' '+wallRN())+' · Kurven: ziehen oder Punkte antippen' : 'Hier kann keine Mauer stehen';
     $('#pOk').classList.toggle('dim', !pl.ok || !pay); $('#pOk').disabled=false; }
   undoVis();
 }
@@ -8762,7 +8802,7 @@ function updateWallGhost(){
     const ok = arr.every(k=>k>=0 && (!G.grid[k] || (edge && own.has(k)))) && getH(x,z)>WATER_Y+.15;
     pl.cells.push({ks:arr, x, z, len:seg, ok, gate: !road && pl.gate && n>=3 && (n<=30 ? i===mid : i%24===12)});
   }
-  let okCount=0;
+  let okCount=0; if(!road) pl.cells=gateMerge(pl.cells, ang);
   for(const c of pl.cells){
     const gh = road ? makeRoadPiece(c.x,c.z,c.len,ang) : makeWallPiece(COLORS[0], c.gate, c.len);
     gh.traverse(o=>{ if(o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=road?.8:.55; o.material.color.setHex(c.ok?0x66ff77:0xff5555); o.castShadow=false; } });
@@ -8770,17 +8810,17 @@ function updateWallGhost(){
     G.scene.add(gh); pl.ghosts.push(gh); if(c.ok) okCount++;
   }
   pl.ang = ang; undoVis();
-  const cost = road ? roadCost(Math.round(okCount*seg)) : pl.cells.reduce((s,c)=>s+(c.ok?(c.gate?BUILD.gate.cost.wood:BUILD.wall.cost.wood):0),0);
+  const cost = road ? roadCost(Math.round(okCount*seg)) : pl.cells.reduce((s,c)=>s+(c.ok?(c.gate?BUILD.gate.cost[wallR()]:BUILD.wall.cost[wallR()]):0),0);
   pl.cost = cost; pl.ok = okCount>0;
   const R=road?'stone':'wood', pay = avail(0,R) >= cost; setCost({[R]:cost});
-  $('#pTxt').textContent = okCount ? (road ? 'Weg: '+Math.round(okCount*seg)+' m · '+cost+' Stein'+(pay?'':' – es fehlen '+Math.ceil(cost-avail(0,'stone'))+' Stein') : okCount+' Stück · '+cost+' Holz'+(pay?'':' – es fehlen '+Math.ceil(cost-G.players[0].res.wood)+' Holz')) : 'Mit dem Finger eine Linie ziehen';
+  $('#pTxt').textContent = okCount ? (road ? 'Weg: '+Math.round(okCount*seg)+' m · '+cost+' Stein'+(pay?'':' – es fehlen '+Math.ceil(cost-avail(0,'stone'))+' Stein') : okCount+' Stück · '+cost+' '+wallRN()+(pay?'':' – es fehlen '+Math.ceil(cost-avail(0,wallR()))+' '+wallRN())) : 'Mit dem Finger eine Linie ziehen';
   $('#pOk').classList.toggle('dim', !pl.ok || !pay); $('#pOk').disabled = false;
 }
 const roadCost = m => m>0 ? Math.max(1, Math.ceil(m/3)) : 0;   /* V1.3: Weg = 1 Stein je angefangene 3 m (30 m = 10 Stein) */
 function confirmWall(){
   const pl=G.place, p=G.players[0];
   if(!pl.ok){ EE.toast(pl.kind==='road'?'Hier kann kein Weg entstehen':'Hier kann keine Mauer stehen'); return; }
-  const R=pl.kind==='road'?'stone':'wood', RN=pl.kind==='road'?'Stein':'Holz';   /* V1.2: Wege kosten etwas Stein */
+  const R=pl.kind==='road'?'stone':wallR(), RN=pl.kind==='road'?'Stein':wallRN();   /* V1.2: Wege kosten etwas Stein */
   if(avail(0,R) < pl.cost){ EE.toast('Es fehlen '+Math.ceil(pl.cost-avail(0,R))+' '+RN+' ('+pl.cost+' nötig)'); EE.sfx('error'); EE.vib(30); return; }
   p.res[R] -= pl.cost;
   const id = WALL_ID++, ang = pl.ang||0, segs=[];
@@ -8805,7 +8845,7 @@ function gateParts(w){
   const out=[w]; let lo=w, hi=w, len=w.seg.len||1;
   const nb=(e,sd)=>{ let best=null, bd=1e9; for(const o of C){ if(out.includes(o)) continue; const d=(pr(o)-pr(e))*sd, need=((o.seg.len||1)+(e.seg.len||1))/2;
       if(d>need*.4 && d<need*1.35 && d<bd){ bd=d; best=o; } } return best; };
-  while(len<GATE_W-.3){ const h=nb(hi,1), l=nb(lo,-1); if(!h && !l) break;
+  while(len<(stoneW()?5.6:GATE_W)-.3){ const h=nb(hi,1), l=nb(lo,-1); if(!h && !l) break;
     if(h && (!l || pr(hi)<=-pr(lo))){ out.push(h); hi=h; len+=h.seg.len||1; } else { out.push(l); lo=l; len+=l.seg.len||1; } }
   return out.sort((p,q)=>pr(p)-pr(q));
 }
@@ -8923,7 +8963,7 @@ function buildWallTowers(b, one){
   G.selB=null; if(plan.length===all) EE.toast(plan.length+' Mauertürme werden gebaut'); EE.sfx('place'); updateHUD(); drawPanel();
 }
 function addWallTower(owner, seg, id, done){
-  const inner=makeTower(COLORS[owner], owner), S=.6; inner.scale.setScalar(S);
+  const inner=(G.era|0)>=1 && makeAnt('tower',COLORS[owner],owner,0) || makeTower(COLORS[owner], owner), S=.6; inner.scale.setScalar(S);
   const m=new T.Group(); m.add(inner); m.platY=(inner.platY||4.9)*S; m.slotX=(inner.slotX||.55)*S; m.slotZ=(inner.slotZ||.55)*S;
   m.position.set(seg.x, getH(seg.x,seg.z)-.05, seg.z); m.rotation.y=-(seg.ang||0); G.scene.add(m);
   const cells=(seg.ks||[]).filter(k=>k>=0); for(const k of cells) G.grid[k]=1;
@@ -8948,7 +8988,12 @@ function addWall(owner, c, ang, id, road){
   const m = road ? makeRoadPiece(c.x,c.z,c.len,ang) : makeWallPiece(COLORS[owner], c.gate, c.len);
   if(!road){ m.position.set(c.x, getH(c.x,c.z)-.03, c.z); m.rotation.y = -ang; }
   G.scene.add(m);
-  if(!c.gate && !road) for(const k of c.ks) if(k>=0) G.grid[k]=1;
+  // V2.6: Felder in der Tordurchfahrt gehören dem Tor – Mauerstücke daneben dürfen sie nicht zustellen
+  const gk = k => { const t=G.gateAt && G.gateAt[k]; return !!(t && !t.dead); };
+  if(!c.gate && !road){ c.ks=c.ks.filter(k=>k<0 || !gk(k)); for(const k of c.ks) if(k>=0) G.grid[k]=1; }
+  if(c.gate && !road){ const ux=Math.cos(ang||0), uz=Math.sin(ang||0), fr=m.stoneGate?TOR_FREE+.45:.75;
+    for(const k of c.ks){ if(k<0 || G.grid[k]!==1) continue; const x=(k%G.NX)+.5-G.NX/2, z=Math.floor(k/G.NX)+.5-G.NZ/2; if(Math.abs((x-c.x)*ux+(z-c.z)*uz)>=fr) continue;
+      let w=false; for(const q of G.builds) if(q.kind==='wall' && q.cells){ const i=q.cells.indexOf(k); if(i>=0){ q.cells.splice(i,1); w=true; } } if(w) G.grid[k]=0; } }
   if(c.gate && !road){ G.gateAt=G.gateAt||{}; }
   const ring = new T.Mesh(new T.RingGeometry(.55,.68,20), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.85, depthWrite:false}));
   ring.rotation.x=-Math.PI/2; ring.position.set(c.x, m.position.y+.08, c.z); ring.visible=false; G.scene.add(ring);
@@ -8956,7 +9001,7 @@ function addWall(owner, c, ang, id, road){
   if(!road) m.scale.y=.25;
   m.traverse(o=>{ if(o.material && o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=road?.35:.55; if(road){ o.material.onBeforeCompile=torchLitShader; o.material.customProgramCacheKey=()=>'roadTL'; } } });
   if(c.gate && !road) for(const k of c.ks) if(k>=0) G.gateAt[k]=b;
-  G.builds.push(b);
+  G.builds.push(b); if(b.kind==='gate') gateBlock(b);
   return b;
 }
 

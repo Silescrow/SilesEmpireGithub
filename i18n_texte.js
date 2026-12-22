@@ -7249,6 +7249,8 @@ window.EE_TEXTE = {
 "Pferde züchten · bis 12": ["Breed horses · up to 12", "At yetiştir · 12'ye kadar"],
 "Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.": ["Horses are bred and saddled in the horse stable. Up to 12 horses have their place here – every rider's horse comes from here.", "At ahırında atlar yetiştirilir ve eyerlenir. Burada 12 ata kadar yer var – her süvarinin atı buradan gelir."],
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": ["🐴 Horse fallen – the rider fights on on foot", "🐴 At düştü – süvari yaya savaşmaya devam ediyor"],
+"Steinmauer": ["Stone Wall","Taş Sur"],
+"Stadttor": ["City Gate","Şehir Kapısı"],
 "nicht möglich: zu wenig Rohstoffe": [
 "not possible: not enough resources",
 "mümkün değil: kaynak yetersiz"

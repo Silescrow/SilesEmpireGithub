@@ -1708,6 +1708,8 @@
 "– startet von selbst, sobald es geht (fehlt:": "– начнётся само, как только сможет (не хватает:",
 "⚒ Verteilt auf": "⚒ Распределено по",
 "in der Warteschlange": "в очереди",
+"Steinmauer": "Каменная стена",
+"Stadttor": "Городские ворота",
 "nicht möglich: zu wenig Rohstoffe": "невозможно: мало ресурсов",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Лошадь пала – всадник сражается пешком",
 "Pferdestall": "Конюшня",

@@ -1708,6 +1708,8 @@
 "– startet von selbst, sobald es geht (fehlt:": "– empieza solo en cuanto se pueda (falta:",
 "⚒ Verteilt auf": "⚒ Repartido en",
 "in der Warteschlange": "en la cola",
+"Steinmauer": "Muralla de piedra",
+"Stadttor": "Puerta de la ciudad",
 "nicht möglich: zu wenig Rohstoffe": "no es posible: faltan recursos",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Caballo caído – el jinete sigue luchando a pie",
 "Pferdestall": "Establo",

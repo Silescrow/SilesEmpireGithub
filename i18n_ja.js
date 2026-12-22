@@ -1708,6 +1708,8 @@
 "– startet von selbst, sobald es geht (fehlt:": "――可能になれば自動で開始（不足：",
 "⚒ Verteilt auf": "⚒ 振り分け先：",
 "in der Warteschlange": "待機中",
+"Steinmauer": "石の城壁",
+"Stadttor": "城門",
 "nicht möglich: zu wenig Rohstoffe": "不可：資源不足",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 馬が倒れた – 騎兵は徒歩で戦い続ける",
 "Pferdestall": "厩舎",

@@ -1708,6 +1708,8 @@
 "– startet von selbst, sobald es geht (fehlt:": "– démarre seul dès que possible (manque :",
 "⚒ Verteilt auf": "⚒ Réparti sur",
 "in der Warteschlange": "dans la file",
+"Steinmauer": "Mur de pierre",
+"Stadttor": "Porte de la ville",
 "nicht möglich: zu wenig Rohstoffe": "impossible : pas assez de ressources",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Cheval tombé – le cavalier continue à pied",
 "Pferdestall": "Écurie",
