@@ -94,7 +94,7 @@ const TECH = {
   medizin:    {t:'mil', e:1, ic:'an_f_medizin',     n:'Medizin',      d:'Heiler heilen doppelt so schnell', cost:{food:200, gold:100}, time:60},
   pflug:      {t:'eco', e:1, ic:'an_f_pflug',       n:'Pflug',        d:'Nahrung +20 % schneller', cost:{wood:250, metal:40}, time:55},
   kran:       {t:'eco', e:1, ic:'an_f_kran',        n:'Baukran',      d:'Bauen 30 % schneller', cost:{wood:300, stone:100}, time:55},
-  ruder:      {t:'eco', e:1, ic:'an_f_ruder',       n:'Ruderboote',   d:'Fischerboote fangen 30 % mehr', cost:{wood:250, food:100}, time:50},
+  ruder:      {t:'eco', e:1, ic:'an_f_ruder',       n:'Ruderboote',   d:'Fischerboote fangen 30 % mehr · 🔓 Triere und Transportschiff', cost:{wood:250, food:100}, time:50},
   vorrat:     {t:'eco', e:1, ic:'an_f_vorrat',      n:'Vorratshaltung', d:'Lager und Stadtzentrum fassen 50 % mehr', cost:{wood:300, stone:150}, time:60},
   schrift:    {t:'emp', e:1, ic:'an_f_schrift',     n:'Schrift',      d:'Forschung +30 % schneller', cost:{food:200, gold:100}, time:60},
   muenzen:    {t:'emp', e:1, ic:'an_f_muenzen',     n:'Münzprägung',  d:'🔓 Rathaus – Steuern in Gold', cost:{stone:150, gold:150}, time:65},
@@ -317,7 +317,7 @@ function saveGame(split){
       bt:(G.boats||[]).filter(bt=>!bt.dead && bt.hut && liveB.indexOf(bt.hut)>=0).map(bt=>({h:liveB.indexOf(bt.hut), hp:Math.round(bt.hp), ty:bt.type, cr:bt.crew||undefined})),   // V1.05: Flöße speichern
       rf:(G.boats||[]).filter(bt=>bt.tr).flatMap(bt=>{ const L=bt.tr, out=[], g=(L.restG||0)+((L.ph==='toA'||L.ph==='out')?(L.cg||0):0), b=(L.restB||0)+((L.ph==='toA'||L.ph==='out')?(L.cb||0):0);   // laufende Floß-Lieferungen: Ware zurück
         if(g>0) out.push({o:L.from,r:L.give.r,a:g}); if(L.back && b>0) out.push({o:L.to,r:L.back.r,a:b}); if(L.ph==='back' && L.cb>0 && L.back) out.push({o:L.from,r:L.back.r,a:L.cb}); return out; }),
-      units:G.units.filter(u=>!u.dead).map(u=>({j:u.job||(u.train&&u.train.job)||undefined, i:u.inside&&!u.inside.dead?liveB.indexOf(u.inside):undefined, sl:u.inside?u.slot:undefined, k:u.kind, nm:u.name||undefined, o:u.owner, x:r1(u.x), z:r1(u.z), hp:Math.round(u.hp), c:u.carry&&u.carry.amt?[u.carry.type,u.carry.amt]:undefined, sx:u.sex, au:u.auto?1:undefined, sk:u.seek?1:undefined, ht:u.inHut?Math.round(u.hutT):undefined, ag:u.age!=null?Math.round(u.age):undefined, dz:u.dieAt!=null?Math.round(u.dieAt):undefined, pn:u.pin?1:undefined, hd:u.hold?1:undefined, ps:u.post?[r1(u.post.x),r1(u.post.z)]:undefined, lt:u.lastType||undefined, g:u.kind==='kid'?[u.stage,Math.round(u.grow)]:undefined})),
+      units:G.units.filter(u=>!u.dead).map(u=>({j:u.job||(u.train&&u.train.job)||undefined, i:u.inside&&!u.inside.dead?liveB.indexOf(u.inside):undefined, sl:u.inside?u.slot:undefined, k:u.kind, nm:u.name||undefined, o:u.owner, x:r1(u.inside&&u.inside.boat&&u.inside.hut?u.inside.hut.x:u.x), z:r1(u.inside&&u.inside.boat&&u.inside.hut?u.inside.hut.z:u.z), hp:Math.round(u.hp), c:u.carry&&u.carry.amt?[u.carry.type,u.carry.amt]:undefined, sx:u.sex, au:u.auto?1:undefined, sk:u.seek?1:undefined, ht:u.inHut?Math.round(u.hutT):undefined, ag:u.age!=null?Math.round(u.age):undefined, dz:u.dieAt!=null?Math.round(u.dieAt):undefined, pn:u.pin?1:undefined, hd:u.hold?1:undefined, ps:u.post?[r1(u.post.x),r1(u.post.z)]:undefined, lt:u.lastType||undefined, g:u.kind==='kid'?[u.stage,Math.round(u.grow)]:undefined})),
       cam:{x:r1(G.camS.x), z:r1(G.camS.z), d:r1(G.camS.dist), y:r1(G.camS.yaw)} };
     if(split && typeof requestAnimationFrame==='function'){   // V1.1 Leistung: automatisches Speichern auf 3 Bilder verteilt (sammeln · umwandeln · ablegen) – kein Ruckler mehr
       requestAnimationFrame(()=>{ let js; try{ js=JSON.stringify(sv); }catch(e){ return; } requestAnimationFrame(()=>{ try{ localStorage.setItem(SAVE_KEY, js); }catch(e){ console.warn('Speichern fehlgeschlagen', e); } }); }); return; }
@@ -603,7 +603,7 @@ function drawPanel(){
   if(G.selBoats && G.selBoats.length>1 && !G.sel.length){ const L=selBoatList(); G.selBoats=L; if(L.length===1) G.selBoat=L[0];
     if(L.length>1){ el.innerHTML=boatsPanelHTML(L); el.className='unitp'; fitPanel(el); bindPanelBtns(el); el.querySelectorAll('.sx').forEach(b=>b.onclick=()=>{ EE.click(); select([],null); drawPanel(); }); return; } }
   if(G.selBoat){ const bt=G.selBoat; if(bt.dead || (G.boats||[]).indexOf(bt)<0) G.selBoat=null;
-    else { el.innerHTML=boatPanelHTML(bt); el.className='unitp'; fitPanel(el); bindPanelBtns(el); el.querySelectorAll('.sx').forEach(b=>b.onclick=()=>{ EE.click(); select([],null); drawPanel(); }); return; } }
+    else { el.innerHTML=isMilB(bt)?shipPanelHTML(bt):boatPanelHTML(bt); el.className='unitp'; fitPanel(el); bindPanelBtns(el); el.querySelectorAll('.sx').forEach(b=>b.onclick=()=>{ EE.click(); select([],null); drawPanel(); }); return; } }
   if(G.jpop==='sol' && G.selB && G.selB===G.jpopB && G.selB.kind==='barracks' && G.selB.owner===0){ el.innerHTML=solPopHTML(); el.className='bwin'; fitPanel(el); bindPanelBtns(el); return; }
   if(G.jpop && G.selB && G.selB===G.jpopB && JOB_OF_B[G.selB.kind]===G.jpop && G.selB.owner===0){ el.innerHTML=jobPopHTML(G.jpop); el.className='bwin'; fitPanel(el); bindPanelBtns(el); return; }
   if(G.selB && G.selBs && G.selBs.length>1){
@@ -640,14 +640,14 @@ function drawPanel(){
       /* V1.0: Mine/Steinbruch bilden nicht aus – nur Arbeitsplatz; ausgebildet wird in Goldsucherhütte/Steinmetz */ }
     if(b.kind==='fisher' && b.owner===0 && b.built>=1){ const D=boatDock(b), q=b.queue.length;   // V1.0: Fischerhütte – nur Fischerfloß und Handelsfloß
       h += D ? qCards(b, qItemsFor(b), 'qall').html : `<button class="ab off" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="fx">kein Wasser nah</span></button>`;
-      if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(isBoatK(qk)?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } }
+      if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(isBoatK(qk)?boatTime(qk):WORKER_TIME)*100)|0}%"></div></div>`; } }
     { const j=b.kind==='fisher'?null:JOB_OF_B[b.kind]; if(j && b.owner===0 && b.built>=1){ const J=JOBS[j], have=G.units.filter(u=>u.owner===0 && !u.dead && u.kind==='worker' && u.job===j).length, q=b.queue.length;
       const tr=G.units.filter(u=>u.owner===0 && !u.dead && u.train && u.train.b===b).length, free=freeFarmers(0).length;
       // V2.70: genaue Zahl einstellen – − gibt einen zurück zum Bürger, + bildet genau einen aus (kein versehentliches +10 mehr)
       h += qCards(b, qItemsFor(b), 'qall').html;
       h += `<button class="ab tool" data-a="jpop-${j}"><span class="ai"><img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt=""></span>${J.pl}<span class="ac">${have}${jobRest(j)?' · ruhen':''}</span></button>`;   // V3.11: vorhandene Leute → Untermenü
       if(b.kind==='fisher'){ const D=boatDock(b), nb=boatsOf(b), qb=b.queue.filter(k=>k==='boat').length; h += D ? '' : `<button class="ab off" data-a="boat"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Floß<span class="fx">kein Wasser nah</span></button>`; }
-      if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(isBoatK(qk)?BOAT.time:WORKER_TIME)*100)|0}%"></div></div>`; } } }
+      if(q){ const qk=b.queue[0]; h += `<div class="bar"><div style="width:${(b.qT/(isBoatK(qk)?boatTime(qk):WORKER_TIME)*100)|0}%"></div></div>`; } } }
     if(b.owner===0 && b.built>=1 && d.drop){ const R=b.recv||{}, keys=d.drop.filter(k=>k in RES_DE);
       const chip=(o)=>keys.map(k=>`<span class="c">${ICON[k]||''}${Math.floor(o[k]||0)}</span>`).join('');
       }   // V1.5: „Hier abgegeben“ ersetzt durch Kapazität + Inhalt oben   // V4.03: Vorrat steht schon oben – Fenster kleiner
@@ -942,8 +942,8 @@ function updateKid(u,dt){
 // Tempo im Stadtzentrum: Hütten im selben Gebiet (+5 % je Hütte, höchstens 6) und Helfer drinnen (+10 % je Helfer, höchstens 3)
 const HELP_MAX = 3;
 // V3.89: Restsekunden der laufenden Ausbildung (Spielzeit)
-const isBoatK = k => k==='boat' || k==='tboat';   // V1.05: Fischerfloß / Handelsfloß
-const qTime = k => isBoatK(k) ? BOAT.time : (k==='worker'||k.startsWith('j-')) ? WORKER_TIME : UNIT[k] ? UNIT[k].time : WORKER_TIME;
+const isBoatK = k => k==='boat' || k==='tboat' || k==='warship' || k==='troopship';   // V1.05: Fischerfloß / Handelsfloß
+const qTime = k => isBoatK(k) ? boatTime(k) : (k==='worker'||k.startsWith('j-')) ? WORKER_TIME : UNIT[k] ? UNIT[k].time : WORKER_TIME;
 const qLeft = b => { const k=b.queue&&b.queue[0]; if(!k) return 0; return Math.max(0, Math.ceil((qTime(k)-(b.qT||0)) / (isBoatK(k)?1:trainMul(b)))); };
 function trainMul(b){
   const ak = b.owner!==0 && G.players[b.owner] ? (aiD(G.players[b.owner]).train||1) : 1;   // V4.23: KI auf Mittel/Schwer bildet schneller aus
@@ -1604,7 +1604,7 @@ addEventListener('pointercancel',()=>{ if(G){ clearTimeout(G.lpT); clearInterval
 function action(a){
   if(a==='bt-go' || a==='bt-stop'){ const bt=G.selBoat; if(!bt || bt.dead || !bt.tr) return; EE.click(); if(a==='bt-go') boatResume(bt); else boatAbort(bt); drawPanel(); return; }
   if(a==='bt-fish' || a==='bt-home'){ const LB=selBoatList(); if(!LB.length) return; EE.click();
-  for(const bt of LB){ if(bt.tr || (a==='bt-fish' && bt.type==='trade')) continue;
+  for(const bt of LB){ if(bt.tr || (a==='bt-fish' && (bt.type==='trade'||isMilB(bt)))) continue; if(isMilB(bt)){ bt.tg=null; bt.ram=false; }
     const D=bt.hut.dock; 
     if(a==='bt-fish'){ bt.hold=false; bt.st='idle'; bt.wait=0; bt.path=null; }
     else { bt.hold=true; bt.t=null; if(bt.load>0){ bt.st='back'; } else { const p=waterPath(bt.x,bt.z,D.x,D.z); bt.st=p?'ret':'idle'; bt.path=p; bt.pi=0; } }
@@ -1687,6 +1687,7 @@ function action(a){
     const base=G.rand()*Math.PI*2;
     us.forEach((u,i)=>{ u.auto=u.seek=u.hold=false; u.post=null; u.target=null; u.site=null; u.expA=base+i*2.39996; u.expN=0; exploreNext(u); });   // jede Einheit eine eigene Richtung (goldener Winkel)
     EE.toast(us.length===1?'Erkundet die Welt – tippe einen Befehl, um ihn zurückzuholen':us.length+' Einheiten erkunden die Welt in alle Richtungen'); EE.sfx('confirm'); drawPanelSoon(); return; }
+  if(a==='sh-in'||a==='sh-out'){ const bt=G.selBoat; if(bt&&bt.type==='troop'){ if(a==='sh-in') shipBoard(bt); else shipUnload(bt); } EE.click(); drawPanelSoon(); return; }   // V2.9
   if(a==='sgin'){ const c=G.sel[0]; if(c&&c.kind==='siegetower'){ const n=boardCall(c,TURM_MAX); if(n) EE.toast(n+' Krieger steigen in den Belagerungsturm'); else if(crewOf(c).length<TURM_MAX) EE.toast('Keine Fußsoldaten in der Nähe'); } EE.click(); drawPanelSoon(); return; }
   if(a==='sgout'){ const c=G.sel[0]; if(c&&crewOf(c).length) unboard(c,c.x-Math.sin(c.face)*2.4,c.z-Math.cos(c.face)*2.4); EE.click(); return; }
   if(a==='seek'){ const ss=G.sel.filter(u=>isSoldier(u) && u.owner===0 && !u.dead && !u.inside); let first=null;
@@ -1711,7 +1712,7 @@ function action(a){
     if(!canPay(p,J.cost)){ EE.toast('Nicht genug Rohstoffe'); EE.sfx('error'); return; }
     pay(p,J.cost); b.queue.push('j-'+j); EE.vib(15); updateHUD();
   } else if(a==='qx'){ const b=G.selB; if(!b||!b.queue||!b.queue.length) return; const k=b.queue.pop(), P0=G.players[0];
-    const c = k==='worker' ? workerCost(0) : isBoatK(k) ? BOAT.cost : k.startsWith('j-') ? JOBS[k.slice(2)].cost : unitCost(0,k);
+    const c = k==='worker' ? workerCost(0) : isBoatK(k) ? boatCost(k) : k.startsWith('j-') ? JOBS[k.slice(2)].cost : unitCost(0,k);
     for(const r in c) P0.res[r]+=c[r]; if(!b.queue.length) b.qT=0; updateHUD(); drawPanel(); return;
   } else if(a==='volk'){ G.volk=true; drawPanel(); return;
   } else if(a.startsWith('tax-')){ const P0=G.players[0]; P0.tax=+a.slice(4); EE.toast('Steuern: '+TAX_LV[P0.tax]); updateHappy(0); drawPanel(); return;
@@ -4778,7 +4779,7 @@ const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'ba
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
   a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
   a_galley:'galeere', a_rowboat:'fischerboot', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen',
-  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_fuchs', anthorse2:'pferd_sattel', a_stable:'pferdestall', a_wall:'steinmauer', a_gate:'steintor', antpriest:'tempelpriester', antheal:'heiler_antike', a_catapult:'katapult', a_ballista:'balliste', a_ram:'rammbock', a_siegetower:'belagerungsturm', a_siegeworks:'werkstatt' };   /* V2.1: Pferd ohne Sattel (frisch gezüchtet) und mit Sattel (reitbereit) */   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
+  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_fuchs', anthorse2:'pferd_sattel', a_stable:'pferdestall', a_wall:'steinmauer', a_gate:'steintor', antpriest:'tempelpriester', antheal:'heiler_antike', a_catapult:'katapult', a_ballista:'balliste', a_ram:'rammbock', a_siegetower:'belagerungsturm', a_siegeworks:'werkstatt', a_triere:'triere', a_troop:'transportschiff' };   /* V2.1: Pferd ohne Sattel (frisch gezüchtet) und mit Sattel (reitbereit) */   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
@@ -4820,7 +4821,7 @@ function antSwap(){ if((G.era|0)<1) return; loadAntike().then(()=>{ if(!G || !G.
     if(b.built<1) nm.traverse(o=>{ if(o.material && o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.55; } });
     if(old.parent) old.parent.remove(old); G.scene.add(nm); nm.userData=old.userData; b.mesh=nm; b.antM=true; b.dmgS=0; if(b.built>=1 && b.hp>=(b.kind==='gate'?1000:300)) b.hp=BUILD[b.kind].hp; if(b.kind==='gate') gateBlock(b); else wallInst(b); }
   // V1.8: Handelsflöße werden zu Handelsschiffen, Fischerflöße zu Fischerbooten
-  if(MODELS.a_rowboat) for(const bt of (G.boats||[])){ if(bt.dead || bt.type==='trade' || (bt.mesh.userData||{}).rowb) continue; const old=bt.mesh, nm=makeBoatMesh(bt.owner); nm.position.copy(old.position); nm.rotation.copy(old.rotation); G.scene.remove(old); G.scene.add(nm); bt.mesh=nm; }
+  if(MODELS.a_rowboat) for(const bt of (G.boats||[])){ if(bt.dead || bt.type==='trade' || isMilB(bt) || (bt.mesh.userData||{}).rowb) continue; const old=bt.mesh, nm=makeBoatMesh(bt.owner); nm.position.copy(old.position); nm.rotation.copy(old.rotation); G.scene.remove(old); G.scene.add(nm); bt.mesh=nm; }
   if(MODELS.a_galley) for(const bt of (G.boats||[])){ if(bt.dead || bt.ship || bt.type!=='trade') continue; const old=bt.mesh, nm=makeGalleyMesh(bt.owner); nm.position.copy(old.position); nm.rotation.copy(old.rotation); if(bt.hut) nm.rotation.y=Math.atan2(bt.hut.x-bt.x, bt.hut.z-bt.z); G.scene.remove(old); G.scene.add(nm); bt.mesh=nm; bt.ship=true; }
   // V1.3: Fackeln werden zu Feuerschalen
   if(MODELS.a_brazier) for(const b of G.builds){ if(b.dead || b.antM || b.kind!=='torch' || !b.mesh) continue; const old=b.mesh, nm=makeTorch();
@@ -5867,8 +5868,8 @@ function jobStepperOld(j){ const J=JOBS[j], n=jobNow(j), want=jobWant(j), wait=M
 /* V2.74: EIN System für alles, was man ausbildet (Bürger, Ochsen, Krieger, Floß – wie bei den Spezialisten):
    − / + stellt die Menge ein, „Bestätigen“ setzt alles, was du bezahlen kannst, in die Warteschlange.
    Rot = so viele gehen gerade nicht (zu wenig Rohstoffe oder kein Platz in den Hütten). Nichts passiert von selbst. */
-const qCost = k => k==='worker' ? workerCost(0) : isBoatK(k) ? BOAT.cost : unitCost(0,k);
-const qName = (k,n) => k==='worker' ? (n===1?'Bürger':'Bürger') : k==='boat' ? (antShip()?(n===1?'Fischerboot':'Fischerboote'):(n===1?'Fischerfloß':'Fischerflöße')) : k==='tboat' ? (antShip()?(n===1?'Handelsschiff':'Handelsschiffe'):(n===1?'Handelsfloß':'Handelsflöße')) : k==='ox' ? (n===1?'Ochse':'Ochsen') : k==='bow'&&n!==1 ? 'Bogenschützen' : UNIT[k] ? UNIT[k].name : (()=>{ const J=JOBS[String(k).replace(/^j-/,'')]; return J ? (n===1?J.name:J.pl) : String(k); })();   // V4.18: auch Berufe (Holzfäller, Steinhauer …)
+const qCost = k => k==='worker' ? workerCost(0) : isBoatK(k) ? boatCost(k) : unitCost(0,k);
+const qName = (k,n) => k==='worker' ? (n===1?'Bürger':'Bürger') : SHIP_K[k] ? (k==='warship'?(n===1?'Triere':'Trieren'):(n===1?'Transportschiff':'Transportschiffe')) : k==='boat' ? (antShip()?(n===1?'Fischerboot':'Fischerboote'):(n===1?'Fischerfloß':'Fischerflöße')) : k==='tboat' ? (antShip()?(n===1?'Handelsschiff':'Handelsschiffe'):(n===1?'Handelsfloß':'Handelsflöße')) : k==='ox' ? (n===1?'Ochse':'Ochsen') : k==='bow'&&n!==1 ? 'Bogenschützen' : UNIT[k] ? UNIT[k].name : (()=>{ const J=JOBS[String(k).replace(/^j-/,'')]; return J ? (n===1?J.name:J.pl) : String(k); })();   // V4.18: auch Berufe (Holzfäller, Steinhauer …)
 const qOrd = (b,k) => (G.qo && G.qo[b.id+':'+k]) || 0;
 function qAfford(k){ const p=G.players[0], c=qCost(k); let n=1e9; for(const r in c) if(c[r]>0) n=Math.min(n, Math.floor((p.res[r]||0)/c[r])); return n===1e9?99:n; }
 function mountedQueued(o){ return G.builds.filter(b=>b.owner===o&&!b.dead&&b.queue).reduce((a,b)=>a+b.queue.filter(k=>UNIT[k]&&UNIT[k].mounted).length,0); }
@@ -5959,7 +5960,7 @@ function qCards(b, items0, okAction){ const items=items0.map(it=>it.o<0?{...it,o
   const what = !any ? (W.length?'Vorgemerkt – startet, sobald es geht':'Wähle mit + aus') : kinds.length===1 ? (kinds[0].neg?kinds[0].neg+' werden wieder Bürger':kinds[0].o+' '+qName(kinds[0].k,kinds[0].o)+(kinds[0].job?' einstellen':' ausbilden')) : nTot+' bestellen';
   const bar = `<button class="ab qok sbar${any?'':' off'}${!any&&W.length?' wait':''}" data-a="${okAction}"><img class="sbi" src="${btI(any?'ok':'leer')}" alt=""><span class="sbt"><b>${what}</b>${any&&Object.keys(tot).length?`<span class="ac">${costText(tot)}</span>`:''}${hasWhy?`<small class="qwhy">${why}</small>`:''}</span></button>`;
   const stepH='<div class="qstep">Schritt '+[1,10].map(n=>`<button class="qb${(G.qStep||1)===n?' on':''}" data-a="qstep-${n}" data-n="1">${n}</button>`).join('')+'</div>';
-  return {html:'<div class="qset"><div class="qset rows'+(items.length>3?' two':'')+(b&&b.kind==='siegeworks'?' wide':'')+'">'+stepH+rowsH+bar+'</div></div>', why:P.why}; }
+  return {html:'<div class="qset"><div class="qset rows'+(items.length>3?' two':'')+(b&&(b.kind==='siegeworks'||b.kind==='fisher')?' wide':'')+'">'+stepH+rowsH+bar+'</div></div>', why:P.why}; }
 // V2.76: Vorgemerktes startet von selbst, sobald Rohstoffe und Platz da sind (du hast es ja bestellt)
 function qPendTick(){ const p=G.players[0], done=[];
   for(const b of G.builds){ if(b.owner!==0||b.dead||!b.pend) continue;
@@ -5975,7 +5976,7 @@ function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,p
   if(b.kind==='siegeworks') return ['catapult','ballista','ram','siegetower'].map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1}),{pop:false, mil:true, farmer:true}));   // V2.8
   if(b.kind==='shrine') return [it('shaman',UNIT.shaman.name,unitPic({owner:0,kind:'shaman',hp:1,maxHp:1}),{pop:false, mil:true, farmer:true})];
   const out=[]; const j=b.kind==='fisher'?null:JOB_OF_B[b.kind]; if(j){ /* V1.05: Fischerhütte – nur noch Flöße */ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
-  if(b.kind==='fisher' && boatDock(b)){ out.push(it('boat',antShip()?'Fischerboot':'Fischerfloß',antShip()?'<img class="ic" src="ui/an_fishboat.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">🐟</i>',{farmer:true})); out.push(it('tboat',antShip()?'Handelsschiff':'Handelsfloß',antShip()?'<img class="ic" src="ui/an_merchant.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">📦</i>',{farmer:true})); }
+  if(b.kind==='fisher' && boatDock(b)){ out.push(it('boat',antShip()?'Fischerboot':'Fischerfloß',antShip()?'<img class="ic" src="ui/an_fishboat.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">🐟</i>',{farmer:true})); out.push(it('tboat',antShip()?'Handelsschiff':'Handelsfloß',antShip()?'<img class="ic" src="ui/an_merchant.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">📦</i>',{farmer:true})); if(shipsOK(0)) for(const k of ['warship','troopship']) out.push(it(k,SHIP[SHIP_K[k]].n,`<img class="ic" src="ui/${SHIP[SHIP_K[k]].ic}.png" alt="">`,{farmer:true})); }   // V2.9
   return out; }
 function qStepper(b,k,pic){ const o=qOrd(b,k), inQ=b.queue.filter(x=>x===k).length, aff=qAfford(k), room=isBoatK(k)?99:qRoom(k), ok=Math.min(aff,room), short=o>ok;
   const why = !short ? '' : (o>aff ? 'Noch nötig: '+Object.entries(qCost(k)).map(([r,a])=>[r,a*o-(G.players[0].res[r]||0)]).filter(([,m])=>m>0).map(([r,m])=>Math.ceil(m)+'\u00a0'+RES_DE[r]).join(' · ') : '')+(o>room && !isBoatK(k) ? (o>aff?' · ':'Noch nötig: ')+'Platz für '+(o-room)+(isSolK(k)?' – weitere Kriegerhütte bauen':' – mehr Hütten bauen') : '');
@@ -6211,7 +6212,8 @@ function updateWorker(u,dt){
       if(followPath(u,dt)) moveTo(u,h.x,h.z); break; }
     case 'garrison': {
       const b=u.site; if(!b || b.dead){ u.state='idle'; u.site=null; break; }
-      if(!b.size){ if(near(u,b.x,b.z,b.boat?3.4:2.3)){ boardUnit(u,b); break; } u.repath-=dt; if(u.repath<=0||!u.path||u.pi>=u.path.length){ u.repath=1.2; moveTo(u,b.x,b.z); } followPath(u,dt); break; }   // V2.8: Belagerungsturm / Schiff
+      if(!b.size){ if(b.boat){ const L=u.ldg&&Math.hypot(u.ldg.x-b.x,u.ldg.z-b.z)<11?u.ldg:(u.ldg=landNear(b.x,b.z,9)); if(!L){ u.state='idle'; u.site=null; break; } if(near(u,L.x,L.z,3.2)){ if(loadOf(b)+seatOf(u)<=(b.cap||12)) boardUnit(u,b); else { u.state='idle'; u.site=null; } break; } u.repath-=dt; if(u.repath<=0||!u.path||u.pi>=u.path.length){ u.repath=1.5; moveTo(u,L.x,L.z); } followPath(u,dt); break; }
+        if(near(u,b.x,b.z,2.3)){ boardUnit(u,b); break; } u.repath-=dt; if(u.repath<=0||!u.path||u.pi>=u.path.length){ u.repath=1.2; moveTo(u,b.x,b.z); } followPath(u,dt); break; }   // V2.8: Belagerungsturm / Schiff
       if(reach(u,b.x,b.z,b.size*.5+1.4)){ enterTower(u,b); break; }
       u.repath-=dt; if(!u.path || u.pi>=u.path.length){ if(u.repath<=0){ u.repath=1; moveTo(u,b.x,b.z); } }
       followPath(u,dt); break; }
@@ -6756,7 +6758,7 @@ function updateBBar(b){
   const hpF = b.built>=1 ? b.hp/BUILD[b.kind].hp : 1;
   if(b.built<1){ f=b.built; col=0xf2a630; }
   else if(hpF<.995){ f=hpF; col = hpF>.5?0x5fe36a : hpF>.25?0xf2c230 : 0xe23b3b; }   // Lebensanzeige im Krieg
-  else if(b.queue.length && b.owner===0){ const qk=b.queue[0]; f=b.qT/(isBoatK(qk)?BOAT.time:(qk==='worker'||qk.startsWith('j-'))?WORKER_TIME:UNIT[qk].time); }
+  else if(b.queue.length && b.owner===0){ const qk=b.queue[0]; f=b.qT/(isBoatK(qk)?boatTime(qk):(qk==='worker'||qk.startsWith('j-'))?WORKER_TIME:UNIT[qk].time); }
   const small = b.kind==='wall'||b.kind==='gate'||b.kind==='road'||b.kind==='torch';
   // Palisaden: nur das Stück zeigen, an dem gerade gebaut wird (nicht über jedem Stück einen Balken)
   const show = f>=0 && !G.farView && (b.owner===0 || hpF<.995) && !(small && b.built<=0);
@@ -6821,10 +6823,10 @@ function updateBuilding(b,dt){
 
   if(b.built<1 || !b.queue.length) return;
   const p = G.players[b.owner];
-  if(isBoatK(b.queue[0])){ b.qT=Math.min(BOAT.time, b.qT+dt); if(b.qT>=BOAT.time){
+  if(isBoatK(b.queue[0])){ b.qT=Math.min(boatTime(b.queue[0]), b.qT+dt); if(b.qT>=boatTime(b.queue[0])){
       const f=freeFarmers(b.owner, b)[0]; if(!f){ if(b.owner===0 && !b.warnF){ EE.toast('Kein freier Bürger – das Floß wartet auf einen Paddler'); b.warnF=true; } if(G.selB===b) drawPanelSoon(); return; } b.warnF=false;
-      b.qT=0; const bk=b.queue.shift(); quietRemoveUnit(f); popRecount(); const bt=spawnBoat(b, bk==='tboat'?'trade':'fish', {nm:f.name||null, sx:f.sex});
-      { const d=G.dip[b.owner]; if(bt && bk==='tboat' && d && d.wantDock){ d.wantDock=0; tripMsg('🛶 '+NM(G.players[b.owner])+': „Unsere Fischerhütte steht und das Handelsfloß ist bereit – jetzt kann die Ware übers Wasser kommen!“'); EE.sfx('fanfare',.5); } } if(b.owner===0){ EE.sfx('trained',.8); updateHUD(); EE.toast(bt?(bk==='tboat'?'📦 Handelsfloß fertig'+(f.name?' – '+f.name+' paddelt':'')+' – wartet an der Hütte auf Handel':'🛶 Fischerfloß fertig'+(f.name?' – '+f.name+' paddelt':'')+' – fährt zum Fischen'):'Kein Wasser an der Fischerhütte'); if(bt && !bt.hut.firstBoat){ bt.hut.firstBoat=1; } } } if(G.selB===b) drawPanelSoon(); return; }
+      b.qT=0; const bk=b.queue.shift(); quietRemoveUnit(f); popRecount(); const bt=spawnBoat(b, SHIP_K[bk]||(bk==='tboat'?'trade':'fish'), {nm:f.name||null, sx:f.sex});
+      { const d=G.dip[b.owner]; if(bt && bk==='tboat' && d && d.wantDock){ d.wantDock=0; tripMsg('🛶 '+NM(G.players[b.owner])+': „Unsere Fischerhütte steht und das Handelsfloß ist bereit – jetzt kann die Ware übers Wasser kommen!“'); EE.sfx('fanfare',.5); } } if(b.owner===0){ EE.sfx('trained',.8); updateHUD(); EE.toast(bt&&SHIP_K[bk]?'⚓ '+SHIP[SHIP_K[bk]].n+' ist fertig gebaut':bt?(bk==='tboat'?'📦 Handelsfloß fertig'+(f.name?' – '+f.name+' paddelt':'')+' – wartet an der Hütte auf Handel':'🛶 Fischerfloß fertig'+(f.name?' – '+f.name+' paddelt':'')+' – fährt zum Fischen'):'Kein Wasser an der Fischerhütte'); if(bt && !bt.hut.firstBoat){ bt.hut.firstBoat=1; } } } if(G.selB===b) drawPanelSoon(); return; }
   if(isSolK(b.queue[0])){   // V3.19: alle bestellten Krieger – so viele freie Bürger gehen gleichzeitig zur Kriegerhütte, gehen hinein und werden dort nacheinander ausgebildet
     if(b.queue[0]==='chief' && !chiefFree(b.owner,true)){ b.queue.shift(); return; }   // nur ein Anführer
     const want=b.queue.filter(isSolK).length, room = b.queue[0]==='shaman' ? Math.max(0, shamanCap(b.owner)-G.units.filter(u=>u.owner===b.owner&&!u.dead&&u.kind==='shaman').length) : b.queue[0]==='healer' ? Math.max(0, healerCap(b.owner)-G.units.filter(u=>u.owner===b.owner&&!u.dead&&u.kind==='healer').length) : Math.max(0, milCap(b.owner)-milNow(b.owner));
@@ -7000,6 +7002,8 @@ function updateAIWar(p, mine, tc){
         const nT=(G.boats||[]).filter(bt=>bt.owner===p.id && bt.type==='trade').length, wantT=G.t<600?2:G.builds.some(b=>b.owner===p.id&&b.kind==='market'&&!b.dead)?4:3;   // V1.01: KI nutzt Fahrzeuge gern – mehrere Handelsflöße (schneller und sicherer)
         const nF=(G.boats||[]).filter(bt=>bt.owner===p.id && bt.type==='fish').length;   // V1.1: Inselländer zuerst Fischerboote (bis 3) für Nahrung
         const k=aiIsland(p) ? (nF<1?'boat':!has('trade')?'tboat':nF<3&&(p.res.food||0)<400?'boat':nT<wantT&&(p.res.wood||0)>120?'tboat':null) : (!has('trade')?'tboat':!has('fish')?'boat':nT<wantT&&(p.res.wood||0)>120?'tboat':null); if(k && canPay(p,BOAT.cost)){ pay(p,BOAT.cost); fh.queue.push(k); } } } }
+  // V2.9: im Krieg baut die KI Trieren (bis 2, schwer 3) – sie jagen Schiffe und beschießen Häfen
+  if((atWar||aiAtWar(p.id)) && shipsOK(p.id) && G.t>400){ const fh=G.builds.find(b=>b.owner===p.id && b.kind==='fisher' && b.built>=1 && !b.dead && boatDock(b)); if(fh && !fh.queue.length && (G.boats||[]).filter(b=>b.owner===p.id&&b.type==='war').length<2+((p.diff|0)>1?1:0) && canPay(p,SHIP.war.cost)){ pay(p,SHIP.war.cost); fh.queue.push('warship'); } }
   // V2.38: Marktplatz für Handel und Geschenke
   if(isUnlocked(p.id,'market') && !G.builds.some(b=>b.owner===p.id && b.kind==='market') && G.t>100 && workers.length>=4 && !G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house')) aiPlace(p,'market',tc.x,tc.z,10,18,free,2);
   const building = G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house');
@@ -7129,7 +7133,7 @@ function makeBoatMesh(owner){ const g=new T.Group();
   g.add(man); g.userData={pad, net, man, rig, raft, catch:catchM, rowb:!!rowb}; return g; }
 // V1.8: ab der Antike ist das Handelsfloß eine Galeere (Handelsschiff) mit Ladung an Deck
 const antShip = () => ((G&&G.era)|0)>=1 && !!MODELS.a_galley;
-const boatName = bt => bt.type==='trade' ? (bt.ship?'Handelsschiff':'Handelsfloß') : (bt.mesh&&bt.mesh.userData&&bt.mesh.userData.rowb?'Fischerboot':'Fischerfloß');
+const boatName = bt => isMilB(bt) ? SHIP[bt.type].n : bt.type==='trade' ? (bt.ship?'Handelsschiff':'Handelsfloß') : (bt.mesh&&bt.mesh.userData&&bt.mesh.userData.rowb?'Fischerboot':'Fischerfloß');
 function makeGalleyMesh(owner){ const g=new T.Group(), m=modelMesh('a_galley', 7.2); m.rotation.y=Math.PI/2; g.add(m); m.updateMatrixWorld(true);
   const bb=new T.Box3().setFromObject(m); m.position.y=-bb.min.y-.45; const deck=bb.max.y-bb.min.y-.45;
   const amp=new T.MeshStandardMaterial({color:0xa8552e, roughness:.85}), box=new T.MeshStandardMaterial({color:0x7a5532, roughness:.9}), sack=new T.MeshStandardMaterial({color:0xcdb88a, roughness:1});
@@ -7142,14 +7146,14 @@ function makeGalleyMesh(owner){ const g=new T.Group(), m=modelMesh('a_galley', 7
   const pad=new T.Group(); g.userData={pad, net:new T.Group(), man:new T.Group(), rig:null, raft:null, catch:new T.Group(), ship:true, cargo}; return g; }
 function spawnBoat(hut, type, crew){ const D=boatDock(hut); if(!D) return null;
   let px=D.x, pz=D.z; { const n=(G.boats||[]).filter(o=>o.hut===hut).length; if(n){ const a=n*2.4, r=2.4*Math.ceil(n/6); if(isWater(D.x+Math.cos(a)*r, D.z+Math.sin(a)*r,.2)){ px=D.x+Math.cos(a)*r; pz=D.z+Math.sin(a)*r; } } }   // nicht übereinander
-  const ship=(type==='trade') && antShip(); if(ship){ const dx=D.x-hut.x, dz=D.z-hut.z, dl=Math.hypot(dx,dz)||1; for(const k of [6,5,4,3]){ const qx=D.x+dx/dl*k, qz=D.z+dz/dl*k; if(isWater(qx,qz,.2)){ px=qx; pz=qz; break; } } }   // V1.8: die Galeere liegt weiter draußen, nicht im Hafen
-  const m=ship?makeGalleyMesh(hut.owner):makeBoatMesh(hut.owner); m.position.set(px, WATER_Y, pz); if(ship) m.rotation.y=Math.atan2(hut.x-px, hut.z-pz); G.scene.add(m);
-  const bt={owner:hut.owner, hut, x:px, z:pz, mesh:m, st:'idle', load:0, t:null, wait:0, ph:G.rand()*6, boat:true, hp:BOAT_HP, maxHp:BOAT_HP, type:type||'fish', crew:crew||null, ship:ship||undefined};   // V1.05: Fischerfloß oder Handelsfloß, ein Bürger paddelt
+  const mil=SHIP[type]&&MODELS[SHIP[type].k], ship=((type==='trade') && antShip())||mil; if(ship){ const dx=D.x-hut.x, dz=D.z-hut.z, dl=Math.hypot(dx,dz)||1; for(const k of [6,5,4,3]){ const qx=D.x+dx/dl*k, qz=D.z+dz/dl*k; if(isWater(qx,qz,.2)){ px=qx; pz=qz; break; } } }   // V1.8: die Galeere liegt weiter draußen, nicht im Hafen
+  const m=mil?makeShipMesh(type,hut.owner):ship?makeGalleyMesh(hut.owner):makeBoatMesh(hut.owner); m.position.set(px, WATER_Y, pz); if(mil) m.rotation.y=Math.atan2(px-hut.x, pz-hut.z); else if(ship) m.rotation.y=Math.atan2(hut.x-px, hut.z-pz); G.scene.add(m);
+  const bt={owner:hut.owner, hut, x:px, z:pz, mesh:m, st:'idle', load:0, t:null, wait:0, ph:G.rand()*6, boat:true, hp:mil?SHIP[type].hp:BOAT_HP, maxHp:mil?SHIP[type].hp:BOAT_HP, ph0:G.rand()*6, cap:mil?SHIP[type].cap:undefined, hold:mil?true:undefined, type:type||'fish', crew:crew||null, ship:ship||undefined};   // V1.05: Fischerfloß oder Handelsfloß, ein Bürger paddelt
   if(bt.type==='trade' && m.userData.net) m.userData.net.visible=false;
   (G.boats||(G.boats=[])).push(bt); return bt; }
 function removeBoat(bt){ bt.dead=true; G.scene.remove(bt.mesh); const i=G.boats.indexOf(bt); if(i>=0) G.boats.splice(i,1); }
 function boatsOf(b){ return (G.boats||[]).filter(o=>o.hut===b).length; }
-function boatMove(bt,tx,tz,dt){ const dx=tx-bt.x, dz=tz-bt.z, d=Math.hypot(dx,dz); if(d<.6) return true;
+function boatMove(bt,tx,tz,dt){ if(isMilB(bt)) return shipMove(bt,tx,tz,dt); const dx=tx-bt.x, dz=tz-bt.z, d=Math.hypot(dx,dz); if(d<.6) return true;
   const st=Math.min(d, (bt.ship?2.6:BOAT.speed)*dt),   /* V1.8: Galeere 2,6 (Tempo-Regel) */ nx=bt.x+dx/d*st, nz=bt.z+dz/d*st; bt.x=nx; bt.z=nz;
   const want=Math.atan2(dx,dz), m=bt.mesh; let df=want-m.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); m.rotation.y+=df*Math.min(1,dt*3); bt.row=true; return false; }
 
@@ -7248,13 +7252,13 @@ function raftLoad(L){ if(L.restG==null){ L.restG=L.give.a; L.restB=L.back?L.back
   const g=Math.min(RAFT_CAP, L.restG), last=g>=L.restG, b=last ? L.restB : Math.round(L.restB*g/L.restG);
   L.cg=g; L.cb=b; L.restG-=g; L.restB-=b; L.trip++; }
 function boatHit(bt, dmg, src){ if(bt.dead) return; bt.hp-=dmg; if(bt.owner===0) G.fightT=G.t;
-  if(bt.owner===0 && !bt.warned){ bt.warned=1; EE.toast('⚠️ Dein Floß wird beschossen!'); }
-  if(bt.hp<=0){ bt.dead=true; const L=bt.tr; if(bt.owner===0 && bt.crew) setTimeout(()=>EE.toast('💀 '+(bt.crew.nm||'Der Paddler')+' ist mit dem Floß untergegangen'),1200);
+  if(bt.owner===0 && !bt.warned){ bt.warned=1; EE.toast(isMilB(bt)?'⚠️ Dein Schiff wird angegriffen!':'⚠️ Dein Floß wird beschossen!'); } bt.hitR=Math.max(bt.hitR||0,.02);
+  if(bt.hp<=0){ bt.dead=true; const L=bt.tr; if(bt.owner===0 && bt.crew && !isMilB(bt)) setTimeout(()=>EE.toast('💀 '+(bt.crew.nm||'Der Paddler')+' ist mit dem Floß untergegangen'),1200);
     if(L && L.restG>0){ G.players[L.from].res[L.give.r]+=L.restG; if(L.restB>0 && L.back) G.players[L.to].res[L.back.r]+=L.restB; L.restG=L.restB=0; }   // V1.05: noch nicht verladene Ware bleibt zuhause
     if(L && (L.ph==='toA'||L.ph==='out') && L.back && L.cb>0){ G.players[L.to].res[L.back.r]+=L.cb; if(L.to===0||L.from===0) setTimeout(()=>EE.toast('💰 Bezahlt wird nur, was ankommt – '+L.cb+' '+RES_DE[L.back.r]+' gehen an '+(L.to===0?'dich':NM(G.players[L.to]))+' zurück'),2600); L.cb=0; }   // V1.0: versenkte Ladung wird nicht bezahlt
-    if(bt.owner===0) EE.toast(L && L.ph!=='home' ? '💥 Floß versenkt – '+(L.ph==='back'&&L.back?(L.cb||0)+' '+RES_DE[L.back.r]:(L.cg||0)+' '+RES_DE[L.give.r])+' verloren' : '💥 Dein Floß wurde versenkt');
+    if(bt.owner===0) EE.toast(L && L.ph!=='home' ? '💥 Floß versenkt – '+(L.ph==='back'&&L.back?(L.cb||0)+' '+RES_DE[L.back.r]:(L.cg||0)+' '+RES_DE[L.give.r])+' verloren' : isMilB(bt) ? '💥 '+SHIP[bt.type].n+' versenkt' : '💥 Dein Floß wurde versenkt');
     else if(L && L.to===0 && L.ph!=='back' && L.ph!=='home') EE.toast('💥 Das Floß mit deiner Lieferung wurde versenkt');
-    sfxAt('hit',bt.x,bt.z); removeBoat(bt); } }
+    sfxAt('hit',bt.x,bt.z); if(isMilB(bt)){ for(const u of crewOf(bt)) quietRemoveUnit(u); const i=G.boats.indexOf(bt); if(i>=0) G.boats.splice(i,1); sinkShip(bt); if(bt.owner===0) updateHUD(); } else removeBoat(bt); } }
 // V2.3: Boote fahren nie über Land – ist die gerade Linie nicht frei, suchen sie einen Wasserweg (um Halbinseln und Inseln herum)
 function boatTo(bt,tx,tz,dt){
   const key=Math.round(tx)+','+Math.round(tz);
@@ -7371,7 +7375,7 @@ function setBoatSel(L, keepUnits){ if(!keepUnits) select([],null); G.selBoats=L;
 let lastBoatTap={t:0,b:null};
 function boatTapSel(bh, add){ const now=performance.now();
   if(now-lastBoatTap.t<350 && lastBoatTap.b===bh){ const L=(G.boats||[]).filter(b=>b.owner===0 && !b.dead && b.type===bh.type && (()=>{ const p=toScreen(b.x,WATER_Y,b.z); return p.ok&&p.x>0&&p.y>0&&p.x<G.W&&p.y<G.H; })());   // Doppeltipp: alle gleichen Flöße im Bild
-    setBoatSel(L); if(L.length>1) EE.toast(L.length+' '+(bh.type==='trade'?'Handelsflöße':'Fischerflöße')+' ausgewählt'); }
+    setBoatSel(L); if(L.length>1) EE.toast(L.length+' '+(isMilB(bh)?qName(bh.type==='war'?'warship':'troopship',2):bh.type==='trade'?'Handelsflöße':'Fischerflöße')+' ausgewählt'); }
   else if(add){ const L=selBoatList(); setBoatSel(L.includes(bh)?L.filter(b=>b!==bh):[...L,bh]); }
   else setBoatSel([bh]);
   lastBoatTap={t:now,b:bh}; EE.click(); }
@@ -7382,11 +7386,12 @@ function boatsGo(L,x,z){ if(L.length===1){ boatGo(L[0],x,z); return; }
   marker(x,z,0xffffff); EE.vib(10); drawPanel(); }
 function boatGo(bt,x,z,quiet){
   if(!isWater(x,z,.2)){ if(!quiet) EE.toast('Dort ist kein Wasser'); return true; }
-  const fr=FISH.filter(r=>r.alive && r.amt>0 && Math.hypot(r.x-x,r.z-z)<7).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
+  const fr=isMilB(bt)?null:FISH.filter(r=>r.alive && r.amt>0 && Math.hypot(r.x-x,r.z-z)<7).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
   const p=waterPath(bt.x,bt.z,x,z); if(!p){ if(!quiet) EE.toast('Dorthin kommt das Floß nicht'); return true; }
   if(bt.load>0 && !fr){ /* Fang behalten */ }
   if(fr){ const sp=boatSlot(fr,bt); if(sp){ bt.t=fr; bt.sp=sp; bt.hold=false; bt.st='mvf'; bt.path=waterPath(bt.x,bt.z,sp.x,sp.z)||p; bt.pi=0; if(!quiet){ marker(fr.x,fr.z,0xffd24a); EE.vib(10); drawPanel(); } return true; } }
-  if(bt.type!=='trade' && !bt.tr){ const g=fishGround(x,z); bt.t=g; bt.sp={x,z}; bt.hold=false; bt.st='mvf'; bt.path=p; bt.pi=0; if(!quiet){ marker(x,z,0xffd24a); EE.toast('🎣 Das Floß fischt hier'); EE.vib(10); drawPanel(); } return true; }   // V1.1: Fischerfloß fischt überall im Wasser
+  if(isMilB(bt)){ bt.tg=null; bt.ram=false; bt.bk=0; }
+  if(bt.type!=='trade' && !isMilB(bt) && !bt.tr){ const g=fishGround(x,z); bt.t=g; bt.sp={x,z}; bt.hold=false; bt.st='mvf'; bt.path=p; bt.pi=0; if(!quiet){ marker(x,z,0xffd24a); EE.toast('🎣 Das Floß fischt hier'); EE.vib(10); drawPanel(); } return true; }   // V1.1: Fischerfloß fischt überall im Wasser
   if(bt.tr){ bt.paused=true; bt.hold=true; bt.st='mv'; bt.path=p; bt.pi=0; if(!quiet){ marker(x,z,0xffffff); EE.vib(10); drawPanel(); } return true; }   // Lieferung unterbrechen – später fortsetzen
   bt.hold=true; bt.t=null; bt.st='mv'; bt.path=p; bt.pi=0; if(!quiet){ marker(x,z,0xffffff); EE.vib(10); drawPanel(); } return true; }
 function trGoal(bt){ const L=bt.tr, F=L.F; return (L.ph==='out') ? F.DB : F.DA; }
@@ -7405,14 +7410,15 @@ function boatStatus(bt){ const L=bt.tr;
   if(bt.st==='tr' && L){ const Q=cnD(G.players[L.to]);
     return L.ph==='toA'?'Fährt zum Beladen':L.ph==='out'?'Bringt '+(L.cg||L.give.a)+' '+RES_DE[L.give.r]+' zu '+Q:L.ph==='back'?'Bringt '+(L.cb||0)+' '+RES_DE[L.back.r]+' zurück':L.ph==='reload'?'Fährt zur nächsten Fuhre':'Fährt heim'; }
   return ({idle:bt.hold?'Wartet hier':'Sucht Fische', ret:'Fährt zur Fischerhütte', go:'Fährt zum Fischschwarm', mvf:'Fährt zum Fischschwarm', fish:'Fischt', back:'Bringt Fisch zur Hütte', mv:'Fährt los'})[bt.st]||''; }
-function boatsPanelHTML(L){ const nF=L.filter(b=>b.type!=='trade').length, nT=L.length-nF, busy=L.filter(b=>b.tr).length;
+function boatsPanelHTML(L){ const nM=L.filter(isMilB).length, nT=L.filter(b=>b.type==='trade').length, nF=L.length-nT-nM, busy=L.filter(b=>b.tr).length;
   let h=`<div class="selx kompakt"><div class="grp">`;
   if(nF) h+=`<button class="gpic" aria-label="${nF} Fischerflöße"><img class="th" src="ui/ic_einbaum.png" alt=""><b>${nF}</b><span class="gnm">Fischer</span></button>`;
   if(nT) h+=`<button class="gpic" aria-label="${nT} Handelsflöße"><img class="th" src="ui/ic_einbaum.png" alt=""><b>${nT}</b><span class="gnm">Handel</span></button>`;
+  for(const ty in SHIP){ const n=L.filter(b=>b.type===ty).length; if(n) h+=`<button class="gpic" aria-label="${n} ${SHIP[ty].n}"><img class="th" src="ui/${SHIP[ty].ic}.png" alt=""><b>${n}</b></button>`; }   // V2.9
   h+=`<button class="pclose sx" aria-label="Auswahl aufheben">✕</button></div></div>`;
   if(nF) h+=`<button class="ab tool" data-a="bt-fish"><span class="ai"><img class="ic" src="ui/ic_einbaum.png" alt=""></span>Fischen</button>`;
   h+=`<button class="ab tool" data-a="bt-home"><span class="ai"><img class="ic" src="ui/ic_fischer.png" alt=""></span>Zur Hütte</button>`;
-  h+=`<small class="bthint"><b>${L.length} Flöße ausgewählt</b>${busy?' · '+busy+' mit Lieferung':''}<br>Wasser antippen = alle fahren hin${nF?' · Fischschwarm = alle fischen dort':''}</small>`;
+  h+=`<small class="bthint"><b>${L.length} ${nM?'Schiffe':'Flöße'} ausgewählt</b>${busy?' · '+busy+' mit Lieferung':''}<br>Wasser antippen = alle fahren hin${nF?' · Fischschwarm = alle fischen dort':''}</small>`;
   return h; }
 function boatPanelHTML(bt){ const hp=Math.max(0,bt.hp)/BOAT_HP, ld=bt.cargo>0?bt.cargo+' Ware':Math.floor(bt.load)+'/'+BOAT.cap+' Fisch';
   let h=`<div class="selx kompakt"><div class="grp"><button class="gpic" aria-label="Floß"><img class="th" src="ui/ic_einbaum.png" alt=""><span class="gnm lg">${bt.type==="trade"?"Handel":"Fischer"}</span><i style="width:${Math.round(hp*100)}%;background:${hp>.5?'#62e06a':hp>.25?'#f2c230':'#e23b3b'}"></i></button><button class="pclose sx" aria-label="Auswahl aufheben">✕</button></div><small><b class="unm">Floß</b> – ${boatStatus(bt)} · ${ld}</small></div>`;
@@ -7426,18 +7432,19 @@ function boatPanelHTML(bt){ const hp=Math.max(0,bt.hp)/BOAT_HP, ld=bt.cargo>0?bt
 function updateBoats(dt){
   if(!G.boats || !G.boats.length) return;
   { const L=G.boats; for(let i=0;i<L.length;i++){ const a=L[i]; if(a.dead) continue; for(let j=i+1;j<L.length;j++){ const b=L[j]; if(b.dead) continue;   // V1.2: Flöße fahren nicht ineinander
-      const dx=b.x-a.x, dz=b.z-a.z; if(Math.abs(dx)>3.2||Math.abs(dz)>3.2) continue; const d=Math.hypot(dx,dz); if(d>=3.2) continue;
-      const k=(3.2-d)*.5*Math.min(1,dt*6), ux=d>.01?dx/d:Math.cos(i), uz=d>.01?dz/d:Math.sin(i);
+      const dx=b.x-a.x, dz=b.z-a.z; const sR=3.2+(isMilB(a)?1.1:0)+(isMilB(b)?1.1:0); if(Math.abs(dx)>sR||Math.abs(dz)>sR||(a.ram&&a.tg===b)||(b.ram&&b.tg===a)) continue; const d=Math.hypot(dx,dz); if(d>=sR) continue;
+      const k=(sR-d)*.5*Math.min(1,dt*6), ux=d>.01?dx/d:Math.cos(i), uz=d>.01?dz/d:Math.sin(i);
       if(isWater(a.x-ux*k,a.z-uz*k,.15)){ a.x-=ux*k; a.z-=uz*k; } if(isWater(b.x+ux*k,b.z+uz*k,.15)){ b.x+=ux*k; b.z+=uz*k; } } } }
   for(const bt of G.boats.slice()){
     const h=bt.hut; if(!h || h.dead){ removeBoat(bt); continue; }
     const D=h.dock; bt.row=false; const m=bt.mesh, U=m.userData;
     boatDefense(bt,dt); if(bt.dead) continue;
+    if(isMilB(bt)){ shipTick(bt,dt); if(bt.dead) continue; }   // V2.9
     if(bt.st==='tr'){ raftTrip(bt,dt); if(bt.dead) continue; }
     else if(bt.st==='ret'){ if(boatPath(bt,dt)){ bt.st='idle'; bt.wait=.5; } }
     else if(bt.st==='mv'){ bt.row=true; if(boatPath(bt,dt)){ bt.st='idle'; bt.wait=.5; } }
     else if(bt.st==='mvf'){ bt.row=true; const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st='idle'; bt.hold=false; } else if(boatPath(bt,dt)){ bt.st=bt.sp&&Math.hypot(bt.sp.x-bt.x,bt.sp.z-bt.z)>.8?'go':'fish'; } }
-    else if(bt.st==='idle'){ bt.wait-=dt; if(bt.wait<=0 && !bt.hold && bt.type!=='trade'){ bt.wait=3; const r=boatTarget(bt); if(r){ bt.t=r; bt.st='go'; } } }
+    else if(bt.st==='idle'){ bt.wait-=dt; if(bt.wait<=0 && !bt.hold && bt.type!=='trade' && !isMilB(bt)){ bt.wait=3; const r=boatTarget(bt); if(r){ bt.t=r; bt.st='go'; } } }
     else if(bt.st==='go'){ const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st=bt.load>0?'back':'idle'; }
       else if(boatTo(bt, bt.sp.x, bt.sp.z, dt)){ bt.st='fish'; bt.toKey=null; } }
     else if(bt.st==='fish'){ const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st=bt.load>0?'back':'idle'; }
@@ -7447,11 +7454,11 @@ function updateBoats(dt){
         p.res.food+=got; h.bonus=(h.bonus||0)+bt.load*(f-1); h.recv=h.recv||{}; h.recv.food=(h.recv.food||0)+got; h.boatFood=(h.boatFood||0)+got; bt.load=0; bt.st='idle'; bt.wait=.5;
         if(bt.owner===0){ updateHUD(); if(G.selB===h) drawPanelSoon(); } } }
     { const ls=bt.st+(bt.tr?bt.tr.ph:'')+(bt.hold?1:0)+Math.floor(bt.load/10); const isSel=G.selBoat===bt||(G.selBoats&&G.selBoats.includes(bt)); if(isSel && bt._ls!==ls){ bt._ls=ls; drawPanelSoon(); } }
-    if((G.selBoat===bt||(G.selBoats&&G.selBoats.includes(bt))) && !U.selR){ U.selR=new T.Mesh(new T.RingGeometry(1.6,1.85,36), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.85, side:T.DoubleSide, depthWrite:false})); U.selR.rotation.x=-Math.PI/2; U.selR.position.y=.1; m.add(U.selR); }
+    if((G.selBoat===bt||(G.selBoats&&G.selBoats.includes(bt))) && !U.selR){ U.selR=new T.Mesh(new T.RingGeometry(U.mil?4.6:1.6,U.mil?4.85:1.85,40), new T.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.85, side:T.DoubleSide, depthWrite:false})); U.selR.rotation.x=-Math.PI/2; U.selR.position.y=.1; m.add(U.selR); }
     if(U.selR) U.selR.visible = G.selBoat===bt || !!(G.selBoats&&G.selBoats.includes(bt));
     const near=Math.abs(bt.x-G.camS.x)<160 && Math.abs(bt.z-G.camS.z)<160;
     if(near){ bt.ph+=dt*(bt.row?3.2:.8);
-      m.position.set(bt.x, WATER_Y+.04+Math.sin(G.t*1.7+bt.ph*.3)*.03, bt.z); m.rotation.z=Math.sin(G.t*1.3+bt.ph)*.04;
+      m.position.set(bt.x, WATER_Y+.04+(U.mil?0:Math.sin(G.t*1.7+bt.ph*.3)*.03), bt.z); if(U.mil) poseShip(bt,dt); else m.rotation.z=Math.sin(G.t*1.3+bt.ph)*.04;
       if(U.rig) poseRig(U.rig,'paddle', bt.row?bt.ph:0); U.pad.rotation.x = bt.row ? Math.sin(bt.ph)*.7 : 0; U.pad.position.x = bt.row ? Math.cos(bt.ph*.5)*.08 : 0; U.net.visible = bt.st==='fish'; U.catch.visible = bt.load>3 || bt.cargo>0; U.catch.scale.set(.6+bt.load/BOAT.cap*.6,.35,1+bt.load/BOAT.cap); }
     else m.position.set(bt.x, WATER_Y, bt.z);
   }
@@ -8190,6 +8197,7 @@ function initInput(){
 const PC = {keys:new Set(), mx:-1, my:-1, inside:false, groups:{}, lastGrp:{n:0,t:0}, lastClick:{t:0,u:null}};
 function pcCommandAt(sx,sy){
   if(G.place){ cancelPlace(); return; }
+  { const S0=selBoatList(); if(S0.length && fleetTap(sx,sy,S0)) return; const bh=pickBoat(sx,sy); if(bh && bh.owner===0 && bh.type==='troop'){ const ss=G.sel.filter(u=>u.owner===0&&isSoldier(u)&&!u.dead&&!u.inside); if(ss.length){ shipBoard(bh,ss); return; } } }   // V2.9
   { const SB=selBoatList(); if(SB.length){ const g=groundAt(sx,sy); if(g && isWater(g.x,g.z,.2)){ boatsGo(SB,g.x,g.z); return; } } }
   const mine=G.sel.filter(u=>u.owner===0); if(!mine.length) return;
   const hit=pickAt(sx,sy);
@@ -8200,7 +8208,7 @@ function pcCommandAt(sx,sy){
 }
 function pcSelectAt(sx,sy,add){
   if(G.place){ tapAt(sx,sy); confirmPlace(); return; }
-  { const bh=pickBoat(sx,sy); if(bh){ if(bh.owner===0) boatTapSel(bh,add); else EE.toast('Floß aus '+cn(G.players[bh.owner],1)); return; } }
+  { const bh=pickBoat(sx,sy); if(bh){ if(bh.owner===0) boatTapSel(bh,add); else EE.toast((isMilB(bh)?boatName(bh)+' aus ':'Floß aus ')+cn(G.players[bh.owner],1)); return; } }
   const hit=pickAt(sx,sy), now=performance.now();
   if(hit && hit.u && hit.u.owner===0){
     if(now-PC.lastClick.t<350 && PC.lastClick.u && kindKey(PC.lastClick.u)===kindKey(hit.u)){ // Doppelklick: alle gleichen im Bild
@@ -8431,8 +8439,10 @@ function tapAt(sx,sy){
   if(G.place){ const g=groundAt(sx,sy); if(g){ if(G.place.line){ const pl=G.place; let gx=g.x, gz=g.z; if(pl.tapped && pl.kind==='wall' && pl.trail && pl.trail.length>=3 && Math.hypot(gx-pl.ax,gz-pl.az)<Math.max(2.5,G.camS.dist*.05)){ gx=pl.ax; gz=pl.az; EE.toast('Mauerring geschlossen – ✓ zum Bauen'); }   // V3.76: Mauerzug zum Ring schließen
       if(pl.tapped){ (pl.trail||(pl.trail=[[pl.ax,pl.az],[pl.bx,pl.bz]])).push([gx,gz]); } pl.tapped=true; pl.bx=gx; pl.bz=gz; updateWallGhost(); } else { rowClear(G.place); G.place.x=g.x; G.place.z=g.z; } } return; }
   // V1.05: Flöße antippen und lenken (volle Kontrolle – später auch Kriegsschiffe)
+  { const S0=selBoatList(); if(S0.length && fleetTap(sx,sy,S0)) return; }   // V2.9: Trieren greifen an
   { const bh=pickBoat(sx,sy);
-    if(bh){ if(bh.owner===0) boatTapSel(bh,false); else EE.toast('Floß aus '+cn(G.players[bh.owner],1)); return; }
+    if(bh && bh.owner===0 && bh.type==='troop'){ const ss=G.sel.filter(u=>u.owner===0&&isSoldier(u)&&!u.dead&&!u.inside); if(ss.length){ shipBoard(bh,ss); return; } }   // Krieger ausgewählt: an Bord gehen
+    if(bh){ if(bh.owner===0) boatTapSel(bh,false); else EE.toast((isMilB(bh)?boatName(bh)+' aus ':'Floß aus ')+cn(G.players[bh.owner],1)); return; }
     const SB=selBoatList(); if(SB.length){ const g=groundAt(sx,sy); if(g && isWater(g.x,g.z,.2)){ boatsGo(SB,g.x,g.z); return; } if(!G.sel.some(u=>u.owner===0)){ G.selBoat=null; G.selBoats=[]; drawPanel(); } } }
   const hit = pickAt(sx,sy);
   const mine = G.sel.filter(u=>u.owner===0);
@@ -9754,6 +9764,74 @@ function towerOver(u,t){ const a=t.seg.ang||0; let nx=-Math.sin(a), nz=Math.cos(
 function updateSiegeAll(dt){ while(BOLTS.length && (G.t-BOLTS[0].t>14 || G.t<BOLTS[0].t || BOLTS.length>14)){ const q=BOLTS.shift().m; if(q.parent) q.parent.remove(q); } updateShots(dt); wallShake(dt); G.sgT=(G.sgT||0)-dt; if(G.sgT>0) return; const st=.25; G.sgT=st; const L=G.units.filter(isSiege); if(!L.length) return; const W=G.builds.filter(b=>b.kind==='siegeworks'&&b.built>=1&&!b.dead);
   for(let i=0;i<L.length;i++){ const u=L[i]; if(u.hp<u.maxHp&&W.some(b=>b.owner===u.owner&&Math.hypot(b.x-u.x,b.z-u.z)<13)) u.hp=Math.min(u.maxHp,u.hp+u.maxHp*.012*st*2);
     for(let j=i+1;j<L.length;j++){ const o=L[j], ex=o.x-u.x, ez=o.z-u.z, d=Math.hypot(ex,ez); if(d<2.5&&d>.01){ const p=(2.5-d)*.18, ax=ex/d*p, az=ez/d*p; if(freeCell(o.x+ax,o.z+az)){ o.x+=ax; o.z+=az; } if(freeCell(u.x-ax,u.z-az)){ u.x-=ax; u.z-=az; } } } } }
+
+/* ============================================================
+   V2.9 KRIEGSSCHIFFE: Triere (Pfeile und Rammsporn) und Transportschiff (12 Plätze) – mit Physik
+   Schiffe haben Schwung, drehen langsam, legen sich in die Kurve, stampfen in den Wellen und ziehen eine Bugwelle.
+   Die Ruder tauchen im Takt ein. Versenkte Schiffe bekommen Schlagseite und gehen langsam unter.
+   ============================================================ */
+const SHIP={ war:{k:'a_triere', n:'Triere', len:8.6, draft:.095, hp:420, v:3.6, turn:.62, cost:{wood:260,metal:60,gold:40}, time:35, ic:'an_trireme', R:17},
+  troop:{k:'a_troop', n:'Transportschiff', len:7.4, draft:.27, hp:320, v:2.8, turn:.5, cost:{wood:220,stone:0,gold:30}, time:28, cap:12, ic:'an_transport'} };
+delete SHIP.troop.cost.stone;
+const SHIP_K={warship:'war', troopship:'troop'}, isMilB=bt=>!!(bt&&SHIP[bt.type]);
+const boatCost=k=>SHIP_K[k]?SHIP[SHIP_K[k]].cost:BOAT.cost, boatTime=k=>SHIP_K[k]?SHIP[SHIP_K[k]].time:BOAT.time, shipsOK=o=>((G&&G.era)|0)>=1&&!!MODELS.a_triere&&!!MODELS.a_troop&&hasTech(o,'ruder');
+const boatMax=bt=>SHIP[bt.type]?SHIP[bt.type].hp:BOAT_HP;
+function wakeTex(){ if(G.wkT) return G.wkT; const c=document.createElement('canvas'); c.width=64; c.height=128; const x=c.getContext('2d'); for(const s of [-1,1]) for(let i=0;i<60;i++){ const t=i/60, px=32+s*(4+t*25), a=(1-t)*.5; x.fillStyle=`rgba(255,255,255,${a*.5})`; x.beginPath(); x.ellipse(px+(Math.random()-.5)*4,6+t*118,2+t*5,3+t*4,0,0,6.3); x.fill(); }
+  for(let i=0;i<70;i++){ const t=Math.random(); x.fillStyle=`rgba(255,255,255,${(1-t)*.22})`; x.beginPath(); x.arc(32+(Math.random()-.5)*(10+t*26),t*124,1+Math.random()*3,0,6.3); x.fill(); } return G.wkT=new T.CanvasTexture(c); }
+function makeShipMesh(type,owner){ const S=SHIP[type], P0=siegeParts(S.k); if(!P0) return null; const M=MODELS[S.k], bb=M.geo.boundingBox, s=S.len/(bb.max.z-bb.min.z), g=new T.Group(), hull=new T.Group(), b=new T.Group(), P={}; b.scale.setScalar(s); hull.add(b); g.add(hull);
+  if(!M.hell){ M.hell=1; M.mat.color=new T.Color(1.15,1.12,1.05); }
+  for(const n in P0){ const o=new T.Mesh(P0[n].g,M.mat); o.castShadow=o.receiveShadow=true; if(n==='rumpf'){ b.add(o); continue; } const pv=new T.Group(), p=P0[n].p; pv.position.set(...p); o.position.set(-p[0],-p[1],-p[2]); pv.add(o); b.add(pv); P[n]=pv; }
+  const H=(bb.max.y-bb.min.y)*s, dy=-S.draft*(type==='war'?S.len*.5:S.len*.32); b.position.y=dy; const fl=new T.Mesh(GEO.box,mat(COLORS[owner])); fl.scale.set(.03,.34,.7); fl.position.set(0,dy+H+.12,-.35); hull.add(fl); const po=new T.Mesh(GEO.box,mat(0x4a3018)); po.scale.set(.05,.5,.05); po.position.set(0,dy+H+.05,0); hull.add(po);
+  const wk=new T.Mesh(new T.PlaneGeometry(S.len*.62,S.len*1.35), new T.MeshBasicMaterial({map:wakeTex(),transparent:true,opacity:0,depthWrite:false})); wk.rotation.set(-Math.PI/2,0,Math.PI); wk.position.set(0,.05,-S.len*.28); wk.renderOrder=2; g.add(wk);
+  const nil=()=>new T.Group(); g.userData={pad:nil(),net:nil(),man:nil(),rig:null,raft:null,catch:nil(),ship:true,mil:{hull,P,s,wk,H,dy}}; return g; }
+// Fahren mit Schwung: das Schiff fährt in Bugrichtung, nicht seitwärts
+function shipMove(bt,tx,tz,dt){ const S=SHIP[bt.type], m=bt.mesh, dx=tx-bt.x, dz=tz-bt.z, d=Math.hypot(dx,dz); if(d<1.6){ return true; }
+  let df=Math.atan2(dx,dz)-m.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); const v=bt.v||0, last=bt.pi==null||!bt.path||bt.pi>=bt.path.length-1, want=S.v*(bt.ram?1.55:1)*Math.max(.12,Math.cos(df))*(last&&!bt.ram?clamp(d/7,.25,1):1);
+  bt.v=v<want?Math.min(want,v+dt*(bt.ram?1.6:.75)):Math.max(want,v-dt*1.1); const tr=S.turn*(.45+.55*Math.min(1,bt.v/1.5)); bt.w=clamp(df*1.6,-tr,tr); m.rotation.y+=bt.w*dt; const f=m.rotation.y; let nx=bt.x+Math.sin(f)*bt.v*dt, nz=bt.z+Math.cos(f)*bt.v*dt;
+  if(isWater(nx,nz,.12)){ bt.x=nx; bt.z=nz; } else { bt.v*=.5; const st=.6*dt; nx=bt.x+dx/d*st; nz=bt.z+dz/d*st; if(isWater(nx,nz,.05)||!isWater(bt.x,bt.z,.05)){ bt.x=nx; bt.z=nz; } }
+  bt.mvT=G.t; bt.row=true; return false; }
+function poseShip(bt,dt){ const m=bt.mesh, L=m.userData.mil; if(!L) return; const S=SHIP[bt.type]; if(bt.mvT!==G.t){ bt.v=Math.max(0,(bt.v||0)-dt*.8); bt.w=(bt.w||0)*Math.max(0,1-dt*2); if(bt.v>.05){ const f=m.rotation.y, nx=bt.x+Math.sin(f)*bt.v*dt, nz=bt.z+Math.cos(f)*bt.v*dt; if(isWater(nx,nz,.3)){ bt.x=nx; bt.z=nz; } else bt.v=0; } }   // ausgleiten
+  const v=bt.v||0, k=v/S.v; bt.lean=(bt.lean||0)+(clamp((bt.w||0)*k*.28,-.16,.16)-(bt.lean||0))*Math.min(1,dt*1.5); bt.hitR=(bt.hitR||0)*Math.max(0,1-dt*.9);
+  const t=G.t*1.1+bt.ph0; L.hull.rotation.z=bt.lean+Math.sin(t*1.2)*.028+Math.sin(G.t*4.2)*bt.hitR; L.hull.rotation.x=Math.sin(t*.9+1)*.02-k*.022; L.hull.position.y=Math.sin(t)*.05;
+  L.wk.material.opacity=clamp(k*.75,0,.8); L.wk.visible=k>.05; L.wk.scale.y=.6+k*.5;
+  bt.op=(bt.op||0)+dt*(1.6+k*2.6)*(v>.15?1:0); const amp=bt._oa=(bt._oa||0)+((v>.15?1:0)-(bt._oa||0))*Math.min(1,dt*2), c=Math.sin(bt.op), e=Math.cos(bt.op);   // Ruderschlag: eintauchen, durchziehen, ausheben, vorholen
+  for(const [n,sg] of [['ol',1],['or',-1]]){ const o=L.P[n]; if(!o) continue; o.rotation.z=sg*(amp*(c*.17-.02)+(1-amp)*.1); o.rotation.y=sg*amp*e*.1; const z0=o.userData.z0??(o.userData.z0=o.position.z); o.position.z=z0+amp*e*.35/L.s; }
+}
+/* ---- Kampf auf See ---- */
+function shipFoe(bt,R){ let best=null, bd=R; for(const o of G.boats||[]){ if(o.dead||!hostile(bt.owner,o.owner)) continue; const d=Math.hypot(o.x-bt.x,o.z-bt.z)-4; if(d<bd){ bd=d; best=o; } } if(best) return best;
+  for(const u of G.units){ if(!alive(u)||u.inside||!hostile(bt.owner,u.owner)||!isSoldier(u)) continue; const d=Math.hypot(u.x-bt.x,u.z-bt.z); if(d<bd){ bd=d; best=u; } } if(best) return best;
+  for(const b of G.builds){ if(b.dead||b.kind==='road'||b.kind==='field'||!hostile(bt.owner,b.owner)) continue; const d=Math.hypot(b.x-bt.x,b.z-bt.z)-b.size*.5; if(d<bd){ bd=d; best=b; } } return best; }
+function shipTick(bt,dt){ const S=SHIP[bt.type]; if(bt.type==='war'){
+    const T0=bt.tg; if(T0&&!alive(T0)&&!(T0.boat&&!T0.dead)){ bt.tg=null; bt.ram=false; if(bt.st==='atk') bt.st='idle'; }
+    bt.fT=(bt.fT||0)-dt; if(bt.fT<=0){ bt.fT=.5; const t=(bt.tg&&Math.hypot(bt.tg.x-bt.x,bt.tg.z-bt.z)-(bt.tg.size?bt.tg.size*.5:0)<S.R)?bt.tg:shipFoe(bt,S.R); if(t&&(bt.vT||0)<=G.t){ bt.vT=G.t+2.6; const a=bt.mesh.rotation.y; for(let i=0;i<4;i++){ const q=(i-1.5)*1.5, x=bt.x+Math.sin(a)*q, z=bt.z+Math.cos(a)*q; setTimeout(()=>{ if(G&&!bt.dead&&(alive(t)||(t.boat&&!t.dead))) shootArrow({x,z,owner:bt.owner,kind:'bow'},t,(t.boat?9:t.size?4:7)*(.85+Math.random()*.3),WATER_Y+1.5); },i*90); } sfxAt('bow',bt.x,bt.z,.9); } }
+    if(bt.st==='atk'&&bt.tg){ const t=bt.tg, d=Math.hypot(t.x-bt.x,t.z-bt.z);
+      if(t.boat){ if(bt.bk>G.t){ boatTo(bt,bt.bx,bt.bz,dt); bt.ram=false; } else { bt.ram=d<16; const rch=S.len*.5+(isMilB(t)?1.4:1); if(d<rch+.6&&(bt.v||0)>1.1){ shipRam(bt,t); } else boatTo(bt,t.x,t.z,dt); if(d<rch&&(bt.v||0)<=1.1){ backOff(bt,t); } } }
+      else if(d-(t.size?t.size*.5:0)>S.R-3){ if(!bt.path||bt.pi>=bt.path.length){ const w=waterNear(t.x,t.z,S.R-4,bt); bt.path=w?waterPath(bt.x,bt.z,w.x,w.z):null; bt.pi=0; if(!bt.path){ bt.st='idle'; bt.tg=null; if(bt.owner===0) EE.toast('Dorthin kommt das Schiff nicht'); } } else boatPath(bt,dt); } } }
+  if(bt.st==='idle'&&bt.owner!==0&&bt.type==='war'){ bt.aiT=(bt.aiT||0)-dt; if(bt.aiT<=0){ bt.aiT=4; let best=null,bd=110; for(const o of G.boats){ if(o.dead||!hostile(bt.owner,o.owner)) continue; const d=Math.hypot(o.x-bt.x,o.z-bt.z); if(d<bd){ bd=d; best=o; } } if(!best) for(const b of G.builds){ if(b.dead||b.kind!=='fisher'||!hostile(bt.owner,b.owner)) continue; const d=Math.hypot(b.x-bt.x,b.z-bt.z); if(d<bd+60){ bd=d; best=b; } } if(best) shipAttack(bt,best); } } }
+function backOff(bt,t){ const a=bt.mesh.rotation.y, L=[[.9,14],[-.9,14],[1.8,12],[-1.8,12],[3.1,12]]; bt.bk=G.t+6; bt.bx=bt.x; bt.bz=bt.z; bt.ram=false; for(const [o,r] of L){ const x=bt.x+Math.sin(a+o)*r, z=bt.z+Math.cos(a+o)*r; if(isWater(x,z,.3)&&waterLine(bt.x,bt.z,x,z)){ bt.bx=x; bt.bz=z; break; } } }
+function shipRam(bt,t){ const v=bt.v, f=bt.mesh.rotation.y, dx=Math.sin(f), dz=Math.cos(f), side=Math.abs(Math.sin(f-t.mesh.rotation.y)), dmg=(35+v*26)*(.55+side*.75)*atkMulB(bt);   // Aufprall: schneller und von der Seite = mehr Schaden
+  boatHit(t,dmg,bt); boatHit(bt,dmg*.12,null); sfxAt('chop',t.x,t.z,1); sfxAt('stone',t.x,t.z,.6); const px=t.x-dx*.8, pz=t.z-dz*.8; chunks(px,WATER_Y+.6,pz,8,.1,dx,dz,2.4,5,mat(0x6b4a2a)); dustPuff(px,WATER_Y+.3,pz,6,1.2,0xe6f4ff); G.camShk=Math.max(G.camShk||0,clamp(1-Math.hypot(t.x-G.camS.x,t.z-G.camS.z)/26,0,1)*.16);
+  if(!t.dead){ t.hitR=.12; for(let q=1.6;q>.2;q-=.3){ const x=t.x+dx*q, z=t.z+dz*q; if(isWater(x,z,.2)){ t.x=x; t.z=z; break; } } } bt.hitR=.05; bt.v=v*.15; backOff(bt,t); }
+const atkMulB=bt=>hasTech(bt.owner,'schmelzofen')?1.2:1;
+function waterNear(x,z,R,bt){ let best=null,bd=1e9; for(let r=0;r<=R;r+=2) for(let a=0;a<6.28;a+=r?Math.max(.2,2.5/r):7){ const px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r; if(!isWater(px,pz,.3)) continue; const d=Math.hypot(px-bt.x,pz-bt.z); if(d<bd){ bd=d; best={x:px,z:pz}; } } return best; }
+function shipAttack(bt,t){ if(bt.type!=='war') return false; bt.tg=t; bt.st='atk'; bt.hold=true; bt.path=null; bt.toKey=null; bt.bk=0; return true; }
+function fleetAttack(L,t){ let n=0; for(const bt of L) if(shipAttack(bt,t)) n++; if(n){ marker(t.x,t.z,0xff4444); EE.vib(12); EE.toast(n===1?'⚔️ Die Triere greift an':'⚔️ '+n+' Trieren greifen an'); drawPanel(); } return n; }
+// Untergehen: Schlagseite, das Heck sinkt zuerst, Luftblasen
+function sinkShip(bt){ const m=bt.mesh, L=m.userData.mil; if(!L){ G.scene.remove(m); return; } L.wk.visible=false; const sd=Math.random()<.5?-1:1; let t=0, y0=m.position.y, l=performance.now(), bub=0; const go=()=>{ if(!G){ return; } const n=performance.now(), d=Math.min(.3,(n-l)/1000); l=n; if(!G.paused) t+=d; const e=Math.min(1,t/7); L.hull.rotation.z+=(sd*e*.75-L.hull.rotation.z)*Math.min(1,d*2); L.hull.rotation.x+=(-e*.42-L.hull.rotation.x)*Math.min(1,d*2); m.position.y=y0-Math.pow(Math.max(0,t-1.5)/9,1.6)*(L.H+2.5); bub-=d; if(bub<=0&&t<9){ bub=.35; dustPuff(m.position.x+(Math.random()-.5)*4,WATER_Y+.1,m.position.z+(Math.random()-.5)*4,1,.7,0xe6f4ff); } if(t<10.5) requestAnimationFrame(go); else G.scene.remove(m); }; go(); }
+/* ---- Truppentransport ---- */
+const seatOf=u=>isSiege(u)?3:u.mounted?2:1, loadOf=c=>crewOf(c).reduce((a,u)=>a+seatOf(u),0);
+function landNear(x,z,R){ for(let r=1;r<=R;r+=.75) for(let a=0;a<6.28;a+=Math.max(.15,1/r)){ const px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r, k=cellIdx(px,pz); if(k>=0&&!G.grid[k]&&getH(px,pz)>WATER_Y+.12) return {x:px,z:pz,r}; } return null; }
+function shipBoard(bt,us){ const L=landNear(bt.x,bt.z,9); if(!L){ if(bt.owner===0) EE.toast('Fahr das Schiff näher ans Ufer'); return 0; } let free=SHIP.troop.cap-loadOf(bt)-G.units.filter(u=>u.state==='garrison'&&u.site===bt&&!u.dead).reduce((a,u)=>a+seatOf(u),0), n=0;
+  const S=us||G.units.filter(u=>u.owner===bt.owner&&isSoldier(u)&&!u.dead&&!u.inside&&u.state!=='garrison'&&Math.hypot(u.x-bt.x,u.z-bt.z)<40).sort((a,b)=>Math.hypot(a.x-bt.x,a.z-bt.z)-Math.hypot(b.x-bt.x,b.z-bt.z)); if(free<=0){ if(bt.owner===0) EE.toast('Schon voll besetzt'); return 0; }
+  for(const u of S){ const w=seatOf(u); if(w>free) continue; free-=w; n++; u.state='garrison'; u.site=bt; u.target=null; u.repath=0; u.path=null; u.ldg=L; } if(bt.owner===0) EE.toast(n?n+' Krieger gehen an Bord':'Keine Krieger in der Nähe'); return n; }
+function shipUnload(bt){ const L=landNear(bt.x,bt.z,9); if(!L){ if(bt.owner===0) EE.toast('Fahr das Schiff näher ans Ufer'); return 0; } const n=unboard(bt,L.x,L.z,bt.owner!==0); if(n&&bt.owner===0) EE.toast('⚓ '+n+' Krieger sind an Land'); return n; }
+function shipPanelHTML(bt){ const S=SHIP[bt.type], hp=clamp(bt.hp/S.hp,0,1), ld=bt.type==='troop'?loadOf(bt):0;
+  let h=`<div class="selx kompakt"><div class="grp"><button class="gpic" aria-label="${S.n}"><img class="th" src="ui/${S.ic}.png" alt=""><i style="width:${Math.round(hp*100)}%;background:${hp>.5?'#62e06a':hp>.25?'#f2c230':'#e23b3b'}"></i></button><button class="pclose sx" aria-label="Auswahl aufheben">✕</button></div></div>`;
+  if(bt.type==='troop'){ h+=`<button class="ab tool${ld>=S.cap?' off':''}" data-a="sh-in"><span class="ai"><img class="ic" src="ui/ic_krieger.png" alt=""></span>Einsteigen<span class="ac">${ld}/${S.cap}</span></button>`; h+=`<button class="ab tool${ld?'':' off'}" data-a="sh-out"><span class="ai"><img class="ic" src="ui/ic_krieger.png" alt=""></span>An Land</button>`; }
+  h+=`<button class="ab tool" data-a="bt-home"><span class="ai"><img class="ic" src="ui/bm_fisher.png" alt=""></span>Zum Hafen</button><button class="ab tool" data-a="bt-follow"><span class="ai"><img class="ic" src="ui/ic_folgen.png" alt=""></span>Folgen</button>`;
+  return h+`<small class="bthint"><b>${S.n}</b>${bt.type==='war'?' · ':'<br>'}Zustand ${Math.ceil(bt.hp)}/${S.hp}${bt.type==='war'?'<br>':''}${bt.type==='war'?'Wasser antippen = hinfahren<br>Feind antippen = rammen und beschießen':''}</small>`; }
+// Feind antippen, während Trieren ausgewählt sind
+function fleetTap(sx,sy,SB){ const W=SB.filter(b=>b.type==='war'); if(!W.length) return false; const bh=pickBoat(sx,sy); if(bh&&bh.owner!==0){ if(!hostile(0,bh.owner)){ EE.toast('Ihr habt keinen Krieg mit '+cn(G.players[bh.owner],1)); return true; } fleetAttack(W,bh); return true; } if(bh) return false; const hit=pickAt(sx,sy), t=hit&&(hit.u||hit.b); if(t&&t.owner!=null&&t.owner!==0&&hostile(0,t.owner)){ fleetAttack(W,t); return true; } return false; }
 
 window.EEGame = { perfTest:()=>perfTest(), tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), offer:(i,s)=>showOffer(i,s), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{civPos:()=>CIV_POS, rigPic:(kind,mode,ph,yaw)=>{ const g=makeSoldier(kind,COLORS[0]); poseRig(g,mode||'idle',ph||0); g.rotation.y=yaw||0; const r=G.renderer, S=300, sc=new T.Scene(); sc.add(new T.HemisphereLight(0xfff6e8,0x5a4a38,1.7)); const d=new T.DirectionalLight(0xffffff,2.3); d.position.set(3,6,5); sc.add(d); sc.add(g); g.updateMatrixWorld(true); const cam=new T.PerspectiveCamera(30,1,.02,500); const H=1.6*HUMAN; cam.position.set(0,H*.6,H*3.4); cam.lookAt(0,H*.5,0); const rt=new T.WebGLRenderTarget(S,S); r.setRenderTarget(rt); r.setClearColor(0x2a3040,1); r.clear(); r.render(sc,cam); const px=new Uint8Array(S*S*4); r.readRenderTargetPixels(rt,0,0,S,S,px); r.setRenderTarget(null); const cv=document.createElement('canvas'); cv.width=cv.height=S; const x=cv.getContext('2d'), im=x.createImageData(S,S); for(let j=0;j<S;j++) im.data.set(px.subarray((S-1-j)*S*4,(S-j)*S*4), j*S*4); x.putImageData(im,0,0); return cv.toDataURL(); }, extort:i=>extort(i), news:()=>{ G.newsT=0; allyNews(1); },ask:(i,pay)=>showAsk(i, pay?pickL(G.players[i],'hp',KING_HELP_PAY).replace('{L}','120 Holz'):pickL(G.players[i],'h',KING_HELP),'Krieger schicken',()=>{},()=>{}, pay?{h:`Lohn: <img src="${mkI(MKI_R.wood)}" alt="">120 Holz`}:{h:'⚔ '+CN(G.players[i])+' wird angegriffen',warn:1},'Nicht helfen'),  offerAlly:i=>showOffer(i||1,'ally'), hh:(x,z)=>getH(x,z), openEra:e=>{ ERA_OPEN[e]=true; }, wallT:(pts)=>{ const id=(G.wallIdN=(G.wallIdN||0)+1)+9000, out=[]; for(let i=0;i+1<pts.length;i++){ const [x0,z0]=pts[i], [x1,z1]=pts[i+1], L=Math.hypot(x1-x0,z1-z0), n=Math.round(L), ang=Math.atan2(z1-z0,x1-x0); for(let k=0;k<n;k++){ const t=(k+.5)/n, x=x0+(x1-x0)*t, z=z0+(z1-z0)*t; const b=addWall(0,{ks:[cellIdx(x,z)],x,z,len:L/n,gate:false},ang,id,false); b.built=1; b.hp=BUILD.wall.hp; out.push(b); } } return out.length; }, act:a=>action(a), spawnW:(x,z)=>spawnWorker(0,x,z), spawnU:(k,x,z)=>spawnWorker(0,x,z,k), gatherAll:()=>{ const P=G.players[0]; const r=G.res.filter(r=>r.alive&&r.kind==='wood').sort((a,b)=>Math.hypot(a.x-P.tc.x,a.z-P.tc.z)-Math.hypot(b.x-P.tc.x,b.z-P.tc.z)).find(r=>Math.hypot(r.x-P.tc.x,r.z-P.tc.z)>22); for(const u of G.units) if(u.owner===0&&u.kind==='worker'){ u.job='holz'; cmdGather(u,r); } return r&&Math.round(Math.hypot(r.x-P.tc.x,r.z-P.tc.z)); }, addB:(k,x,z)=>addBuilding(k,0,x,z,true), put:(t,a)=>{ const r=putRes(0,t,a); updateHUD(); return r; }, panel:()=>drawPanel(), cap:()=>storeCap(0), setEra:e=>setEra(e), roadLine:(x0,z0,n)=>{ for(let i=0;i<n;i++){ const x=x0+i*1.2, ks=[]; for(const dz of [-.6,0,.6]) for(const dx of [-.6,0,.6]) ks.push(cellIdx(x+dx,z0+dz)); const b=addWall(0,{ks:[...new Set(ks)],x,z:z0,len:1.2,gate:false},0,800,true); finishBuilding(b); } return true; }, path:(x0,z0,x1,z1)=>findPath(x0,z0,x1,z1), pathR:(x0,z0,x1,z1)=>findPath(x0,z0,x1,z1,true), onRoad:(x,z)=>{ const c=cellIdx(x,z); return c>=0&&!!G.road[c]; }, roads:(n,done)=>{ const p=G.players[0].tc||G.builds[0]; let k=0; for(let i=0;i<n;i++){ const a=i*0.37, r=8+i*.04, x=p.x+Math.cos(a)*r, z=p.z+Math.sin(a)*r; const b=addWall(0,{ks:[],x,z,len:1.2,gate:false},a+1.57,900+i,true); if(done!==false) finishBuilding(b); k++; } return k; }, place:k=>startPlace(k), bm:()=>{ const ws=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,3); select(ws,null); G.buildMenu=true; G.bTab='wirt'; drawPanel(); }, selW:()=>{ const ws=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,3); select(ws,null); }, mstyle:v=>{ G.mapStyle=v; G.bVar=null; G.bmBaseC=null; }, bvar:v=>{ G.bVar=v; if(G.border3D){ G.scene.remove(G.border3D); G.border3D=null; } }, look:(lon,lat,d)=>{ G.camS.x=fromLon(lon); G.camS.z=fromLat(lat); G.camS.dist=d; }, bmLook:(lon,lat,z)=>{ G.bmView={z, cx:fromLon(lon), cz:fromLat(lat)}; openBigMap(); }, army:n=>{ const t=G.players[0].tc; const us=[]; for(let i=0;i<n;i++){ const u=spawnWorker(0,t.x+8+(i%10),t.z+8+(i/10|0),['club','spear','bow'][i%3]); us.push(u); } select(us,null); }, atk:()=>{ const e=G.players[1].tc; for(const u of G.units) if(u.owner===0 && !u.dead) cmdAttack(u,e); G.selB=e; G.sel=[]; G.camS.x=e.x; G.camS.z=e.z; drawPanel(); }, hit:()=>{ const t=G.players[0].tc, e=G.players[1]; damage(t,1,{owner:1,x:t.x+3,z:t.z}); const et=e.tc; if(et) damage(et,1,{owner:0,x:et.x,z:et.z}); }, big:()=>openBigMap(), job:(k,pop)=>{ const t=G.players[0].tc; const b=addBuilding(k,0,t.x-9,t.z+7,true); b.built=1; G.selB=b; G.sel=[]; if(pop){ const j=JOB_OF_B[k]; G.jpop=j; G.jpopB=b; G.jh=G.jh||{}; } drawPanel(); }, dip:t=>{ openDip(t); }, selBar:()=>{ const t=G.players[0].tc; const b=addBuilding('barracks',0,t.x+9,t.z+6,true); b.built=1; b.queue.push('bow'); b.qT=4; G.selB=b; G.sel=[]; drawPanel(); }, offer:()=>{ showOffer(1,'peace'); document.querySelector('#oMore').click(); }, selTc:()=>{ const t=G.players[0].tc; t.queue.push('worker','worker'); t.qT=7; G.selB=t; G.sel=[]; drawPanel(); }, mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{spawnBoat:(h,t)=>spawnBoat(h,t||'fish'), fishTest:()=>{ const p=G.players[0], t=p.tc; p.tech=Object.assign(p.tech||{},{trap:1}); p.res.wood=3000; const W=coastNear(t.x,t.z,150); if(!W) return 'keine Küste'; const ok=aiPlace(p,'fisher',W.x,W.z,0,6,[],0); const h=G.builds.find(b=>b.owner===0&&b.kind==='fisher'&&!b.dead); if(!h) return 'Hütte nicht gesetzt'; finishBuilding(h); const D=boatDock(h); const bt=D?spawnBoat(h,'fish'):null; const near=FISH.filter(r=>r.alive&&D&&Math.hypot(r.x-D.x,r.z-D.z)<BOAT.range).length; window._bt=bt; return {coast:[Math.round(W.x-t.x),Math.round(W.z-t.z)], dock:!!D, boat:!!bt, fischImUmkreis:near, fischGesamt:FISH.filter(r=>r.alive).length}; }, mktDiag:(r,a,price)=>{ const f={id:-7, from:0, r, a, price}; return G.players.slice(1).map(p=>{ const i=p.id, M=bidMax(i,f); return p.civ[0].slice(0,8)+' trade'+(canTrade(i)?1:0)+' sea:'+(seaBlock(0,i)||'-').slice(0,18)+' need'+needOf(i,r).toFixed(2)+' G'+Math.round(p.res.gold)+' F'+Math.round(p.res.food)+' max'+Math.round(M.v||0)+'('+(M.r||'')+')'; }); }, rm:r=>removeRes(r), needs:()=>({t:Math.round(happyTarget(0)), a:adultsOf(0), s:soldiersOf(0), n:needsNow().map(N=>N.k+':'+N.v(0)).join(' ')}), tip:r=>resTipText(r), move:(u,x,z,used)=>cmdMove(u,x,z,used), showOffer:(i,s)=>showOffer(i,s), extort:i=>extort(i), allyReq:(p,s,t,th)=>allyRequests(p,s,t,th), boat:(h,ty)=>spawnBoat(h,ty,{nm:'Test',sx:'m'}), selBoats:(l)=>setBoatSel(l), sel:(us)=>select(us,null), wp:(a,b,c,d)=>waterPath(a,b,c,d), fl:(lon,lat)=>({x:fromLon(lon),z:fromLat(lat)}), dockB:(b)=>boatDock(b), seaErr:(a,b)=>seaErr(a,b), isW:(x,z)=>isWater(x,z,.35), raftFor:(o,A,B)=>raftFor(o,A,B), mkt:(o)=>marketOf(o), glb:(b)=>parseGLB(b), rig:(k,h,c)=>makeRigged(k,h,c), rigInfo:k=>{ const r=RIGS[k]; return r&&{J:Object.fromEntries(Object.entries(r.J).map(([a,v])=>[a,[v.x/r.H,v.y/r.H,v.z/r.H].map(t=>+t.toFixed(3))])), restZ:r.restZ}; }, pose:(g,m,ph)=>poseRig(g,m,ph), T:()=>T, road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
