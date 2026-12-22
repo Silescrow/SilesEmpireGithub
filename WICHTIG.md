@@ -37,7 +37,7 @@ Kurz die wichtigsten Regeln:
 - **Versionen (alt, Stand 15.12.2026, Nutzer: „Ab jetzt kannst du Version 0.1 immer weiter gehen“):** Ab V1.1 wird NICHT mehr auf V1.0 zusammengefasst. **Jedes Update +0.1: V1.1, V1.2 …** – je ein normaler Commit „Siles Empire V1.x“ (kein Löschen alter Commits), Anzeige „Version 1.x“ (VER in index.html), version.txt, Build-Nummer (v.txt/CUR_VER/?v=b…) steigt immer. Backup „10. Alle Versionen“: je Version eine eigene Zip dazu („SilesEmpire V1.x Code.zip“), alte bleiben. (Stand 11.12.2026):** Spiel-Repo beginnt mit einem Commit „Siles Empire V1.0“. **Jedes Update +0.1: V1.1, V1.2 …** – je ein Commit „Siles Empire V1.x“, Anzeige „Version 1.x · Early Access“ im Menü. Aktuell **V1.0**
 - **10 Sprachen** (de, en, tr, zh, ru, fr, pl, es, pt, ja): jeder neue sichtbare Text in alle Sprachen; Fenster auf 740×360 und auf Russisch prüfen (kein Scrollen, nichts abgeschnitten)
 - Icons: dem Nutzer einen englischen Prompt geben, er macht sie mit Gemini
-- **Antike bleibt gesperrt**, bis sie komplett fertig ist
+- **Antike ist freigeschaltet** (Erdals „Go“, 22.12.2026, V3.1) – ältere Einträge mit „Antike bleibt GESPERRT“ gelten nicht mehr. Mittelalter und später bleiben gesperrt
 - Vor dem Einbauen erst sagen, was geplant ist; Assets zuerst hier im Backup-Repo sichern; vorher immer den neuesten Stand holen
 
 ## STAND / WO ES WEITERGEHT
