@@ -1300,7 +1300,7 @@ body:has(#offer:not(.hidden)) #panel,body:has(#dip:not(.hidden)) #panel,body:has
 #panel .rcard.rec{border-color:#f0d39a!important;box-shadow:0 0 0 1px #f0d39a88,0 0 12px #f0d39a66!important}
 #panel .rtab.rec::after{content:"";position:absolute;top:4px;right:5px;width:8px;height:8px;border-radius:50%;background:#ffd35a;box-shadow:0 0 6px #ffd35a}
 #panel .rtab{position:relative}
-#panel .qset.rows.two{display:grid!important;grid-template-columns:1fr 1fr;gap:4px 6px}#panel .qset.rows.two>.qstep,#panel .qset.rows.two>.qok{grid-column:1/-1}#panel .qset.rows.two .qc.qrw .qco{font-size:10px}#panel .qset.rows.two .qc.qrw .qmid{min-width:0!important;flex:1}#panel .qset.rows.two .qc.qrw .qb.one{min-width:34px!important;height:34px!important;font-size:19px}#panel .qset.rows.two .qc.qrw{min-width:0}#panel .qset.rows.two .qc.qrw .qnm{font-size:11.5px;white-space:nowrap}#panel .qset.rows.two .qc.qrw .qn{min-width:20px;font-size:17px}
+#panel .qset.rows.two.wide .qc.qrw .qmid{min-width:184px!important}#panel .qset.rows.two.wide .qco{white-space:nowrap;overflow:visible!important}#panel .qset.rows.two.wide .qtx{min-width:112px;overflow:visible!important}#panel .qset.rows.two{display:grid!important;grid-template-columns:1fr 1fr;gap:4px 6px}#panel .qset.rows.two>.qstep,#panel .qset.rows.two>.qok{grid-column:1/-1}#panel .qset.rows.two .qc.qrw .qco{font-size:10px}#panel .qset.rows.two .qc.qrw .qmid{min-width:0!important;flex:1}#panel .qset.rows.two .qc.qrw .qb.one{min-width:34px!important;height:34px!important;font-size:19px}#panel .qset.rows.two .qc.qrw{min-width:0}#panel .qset.rows.two .qc.qrw .qnm{font-size:11.5px;white-space:nowrap}#panel .qset.rows.two .qc.qrw .qn{min-width:20px;font-size:17px}
 img.th.hero{object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 3px #000c)}
 #panel .ab.tool.hero{gap:2px;min-width:96px!important;flex:0 0 96px!important}#panel .ab.tool.hero .ac{display:flex!important;flex-direction:row!important;flex-wrap:wrap;justify-content:center;gap:0 5px}#panel .ab.tool.hero .hn{white-space:nowrap}#panel .ab.tool.hero .hp{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 2px 4px #000d) drop-shadow(0 0 6px #f0d39a55)}#panel .ab.tool.hero .hn{font-size:10.5px;line-height:1.05;text-align:center}#panel .ab.tool.hero.off .hp{filter:grayscale(.5)}
 /* V1.02: Forschungshaus schöner – Kopf oben, Reiter mit Namen, Nummern verdecken nichts */
@@ -1447,7 +1447,7 @@ img.th.hero{object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 3px #000
   <div class="stage" id="stage">
     <div class="bar"><div class="fill" id="fill"></div><div class="btxt" id="btxt">Lade … 0 %</div></div>
     <div class="tip" id="tip"></div>
-    <div class="ver2">Version 2.7</div>
+    <div class="ver2">Version 2.8</div>
     <div class="snd" id="soundHint">Tippe für Ton und Vollbild</div>
   </div>
 </section>
@@ -1468,7 +1468,7 @@ img.th.hero{object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 3px #000
   <div class="corner2">
     <button class="ico" id="bSound" aria-label="Ton an/aus"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ver">Siles Empire · V2.7</div>
+  <div class="ver">Siles Empire · V2.8</div>
 
   <div class="dlg hidden" id="dPlay"><div class="card wide"><button class="winx" data-close aria-label="Schließen">✕</button>
     <div class="wz"><span class="wztabs" id="wzTabs" hidden></span><button class="mebtn" id="meBtn"><img class="mic" src="ui/m_krone.png" alt=""><span id="meName"></span> <i>✎</i></button><b id="wzT" hidden></b><span id="wzH">Tippe das Volk an, mit dem du spielen willst</span><button class="wzdice wzreg" id="wzReg" style="display:none" aria-label="Region"><span>🌍</span><small id="wzRegT">Alle Völker</small></button><button class="wzdice" id="wzDice" aria-label="Zufällig"><img class="mic" src="ui/m_zufall.png" alt=""><small>Zufall</small></button></div>
@@ -1506,10 +1506,10 @@ img.th.hero{object-fit:contain;border-radius:0;filter:drop-shadow(0 2px 3px #000
 <div class="toast hidden" id="toast"></div>
 
 <div id="updBar" class="hidden"><div class="uic"><svg viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ut"><b>Neues Update</b><span id="updTxt"></span><div class="ub"><div id="updFill"></div></div></div><i id="updPct"></i></div>
-<script src="i18n_texte.js?v=b194"></script>
-<script src="i18n.js?v=b194"></script>
-<script src="i18n_spr.js?v=b194"></script>
-<script src="audio.js?v=b194"></script>
+<script src="i18n_texte.js?v=b195"></script>
+<script src="i18n.js?v=b195"></script>
+<script src="i18n_spr.js?v=b195"></script>
+<script src="audio.js?v=b195"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -2064,7 +2064,7 @@ document.addEventListener('click',e=>{ if(e.target.closest('.seg[data-k="map"]')
 if(!S.ai) S.ai=3; if(S.ai>AI_MAX) S.ai=AI_MAX; if(S.map>3) S.map=3; drawAI(); drawPicks(); drawMore(); drawWz();
 
 // Update: neue Version auf GitHub? Dann unten klein mit Balken automatisch herunterladen und neu starten
-const CUR_VER='194';   // unsichtbare Update-Nummer (steht in v.txt) – angezeigt wird die Version, jedes Update +0.1 (V1.1, V1.2 …)
+const CUR_VER='195';   // unsichtbare Update-Nummer (steht in v.txt) – angezeigt wird die Version, jedes Update +0.1 (V1.1, V1.2 …)
 const triedUpd=(location.search.match(/update=([0-9.]+)/)||[])[1]||sessionStorage.getItem('ee_upd');
 if(location.search.includes('update=')){ try{ sessionStorage.setItem('ee_upd',triedUpd); }catch(e){} history.replaceState(null,'',location.pathname); }   // Link bleibt immer gleich
 let updVer=null, updState='', updating=false;
@@ -2107,7 +2107,7 @@ checkUpdate(); setInterval(checkUpdate, 120000); document.addEventListener('visi
 
 $('#bStart').addEventListener('click',()=>{if((S.epoch|0)>=EPOCH_READY){ toast('Diese Epoche kommt bald'); vib(20); return; }fanfare();vib(40);closeAll();
   if(window.EEGame)window.EEGame.start();else toast('Spiel wird noch geladen …')});
-window.EE={civBy,eraName,stoneSym:c=>symOf(c),VER:'2.7',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
+window.EE={civBy,eraName,stoneSym:c=>symOf(c),VER:'2.8',get AI_MAX(){return AI_MAX},S,CIVS,click,vib,toast,save,fanfare,applyVol,sfx:(n,v)=>{ if(audioOn) EEAudio.sfx(n,v); },music:m=>{ if(audioOn) EEAudio.play(m); },ambient:o=>{ if(audioOn) EEAudio.ambient(o); },showMenu:(running)=>{if(updState==='ready'){ setTimeout(installUpdate,50); }let has=running; try{ has=has||!!localStorage.getItem('ee_save_v1'); }catch(e){} $('#menu').classList.remove('hidden'); $('#bResume').classList.toggle('hidden',!has); $('[data-open=dPlay]').textContent=has?'Neu starten':'Spielen'; $('[data-open=dPlay]').classList.toggle('main',!has);},hideMenu:()=>{$('#menu').classList.add('hidden')}};
 document.querySelectorAll('.ver2').forEach(e=>e.textContent='Version '+EE.VER+' · Early Access'); document.querySelectorAll('.ver').forEach(e=>e.textContent='Siles Empire · V'+EE.VER);   // V1.03: Versionsnummer überall gleich (nur EE.VER ändern)
 $('#bQuit').addEventListener('click',()=>{click();
   try{ if(window.EEGame) EEGame.save(); }catch(e){}
@@ -2135,11 +2135,11 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 }
 </script>
-<script src="three.min.js?v=b194"></script>
-<script src="namen.js?v=b194"></script>
-<script src="game.js?v=b194"></script>
-<script src="silescrow.js?v=b194"></script>
-<script src="online.js?v=b194"></script>
+<script src="three.min.js?v=b195"></script>
+<script src="namen.js?v=b195"></script>
+<script src="game.js?v=b195"></script>
+<script src="silescrow.js?v=b195"></script>
+<script src="online.js?v=b195"></script>
 <script>
 // Silescrow ID: gleiches Konto-, Cloud-, Freunde- und Admin-System wie in allen Silescrow-Spielen
 SC.init({ id:'earth-empire', name:'Siles Empire', version:EE.VER, pflicht:true,

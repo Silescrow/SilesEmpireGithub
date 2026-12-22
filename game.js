@@ -69,6 +69,7 @@ const BUILD = {
   townhall:{name:'Rathaus', size:8, cost:{wood:200, stone:250, gold:100}, time:70, hp:2500},   // V1.3 Antike: Steuern, Bürger im Gebiet +25 %, Grenzschutz
   farm:  {name:'Bauernhof', size:8, cost:{wood:150}, time:40, hp:900, drop:['food']},              // V1.3 Antike: Felder nur in seiner Nähe, Sammelstelle für Getreide
   field: {name:'Feld', size:7, cost:{wood:60}, time:12, hp:150},                                   // V1.3 Antike: Getreide wächst (gesät → grün → reif → Stoppeln)
+  siegeworks:{name:'Belagerungswerkstatt', size:9, cost:{wood:300, stone:150, metal:40}, time:60, hp:1600},   // V2.8 Antike: baut Katapult, Balliste, Rammbock, Belagerungsturm
   stable:{name:'Pferdestall', size:10, cost:{wood:220, stone:60}, time:50, hp:1400},              // V2.2 Antike: 2 × 2 Kacheln, Pferde züchten (bis 12)
   arena: {name:'Arena', size:9, cost:{wood:150, stone:400, gold:150}, time:90, hp:2200},          // V1.3 Antike: Spiele – Volk froher                                     // V2.58: Kronenstab mit Flamme – nachts ein warmer Lichtkreis
 };
@@ -88,7 +89,7 @@ const TECH = {
   cave:   {t:'emp', n:'Höhlenmalerei',     d:'Forschung +30 % schneller · 🔓 Heiligtum mit Schamane', cost:{food:80, stone:40}, time:35},
   council:{t:'emp', n:'Stammesrat',        d:'Bürger 20 % billiger · 🔓 Marktplatz', cost:{food:150, wood:80}, time:50},   // V2.60: ohne Gold – sonst Sackgasse (erst der Markt bringt Gold)
   schmelzofen:{t:'mil', e:1, ic:'an_f_schmelzofen', n:'Bronzeguss',   d:'Krieger +20 % Angriff', cost:{wood:200, stone:150, metal:60}, time:60},
-  katapult:   {t:'mil', e:1, ic:'an_f_katapult',    n:'Belagerungskunst', d:'Krieger +50 % Schaden an Gebäuden', cost:{wood:250, stone:100}, time:60},
+  katapult:   {t:'mil', e:1, ic:'an_f_katapult',    n:'Belagerungskunst', d:'🔓 Belagerungswerkstatt · Schaden an Gebäuden +50 %', cost:{wood:250, stone:100}, time:60},
   pferdezucht:{t:'mil', e:1, ic:'an_f_pferdezucht', n:'Pferdezucht',  d:'Alle Menschen +10 % schneller', cost:{food:300, gold:80}, time:65},
   medizin:    {t:'mil', e:1, ic:'an_f_medizin',     n:'Medizin',      d:'Heiler heilen doppelt so schnell', cost:{food:200, gold:100}, time:60},
   pflug:      {t:'eco', e:1, ic:'an_f_pflug',       n:'Pflug',        d:'Nahrung +20 % schneller', cost:{wood:250, metal:40}, time:55},
@@ -119,7 +120,7 @@ const AGE_COST = e => ({food:800*e, wood:600*e, stone:400*e, gold:200*e});
 const AGE_TIME = 60;
 /* V2.2: Kachelsystem – das Land ist in Kacheln (5 × 5 m) eingeteilt. Normale Gebäude belegen 1 Kachel, große 2 × 2 Kacheln (so viel wie 4 Häuser).
    Mauern, Tore, Wege und Fackeln werden frei gezogen; Hafen/Fischerhütte (Küste) und Minen/Steinbruch (auf dem Vorkommen) stehen frei, wo die Rohstoffe sind. */
-const KACHEL=5, TILE2=new Set(['tc','stable','arena','townhall','farm','field']), NO_TILE=new Set(['wall','gate','road','torch','fisher','goldmine','ironmine','quarry']);   // V2.3: Arena, Rathaus, Bauernhof, Feld auch 2 × 2 (Felder mit Feldwegen dazwischen)
+const KACHEL=5, TILE2=new Set(['tc','stable','siegeworks','arena','townhall','farm','field']), NO_TILE=new Set(['wall','gate','road','torch','fisher','goldmine','ironmine','quarry']);   // V2.3: Arena, Rathaus, Bauernhof, Feld auch 2 × 2 (Felder mit Feldwegen dazwischen)
 function tileN(k){ return NO_TILE.has(k) ? 0 : TILE2.has(k) ? 2 : 1; }
 function tileSnap(k,x,z){ const n=tileN(k); if(!n || (G && G.noSnap)) return [x,z];
   return n===1 ? [(Math.floor(x/KACHEL)+.5)*KACHEL, (Math.floor(z/KACHEL)+.5)*KACHEL] : [Math.round(x/KACHEL)*KACHEL, Math.round(z/KACHEL)*KACHEL]; }
@@ -133,7 +134,7 @@ function setEra(e){ G.era=e; G.age=e+1; G.epoch=e; eraNames(e); if(e>=1) antSwap
    // so viele Forschungen der Epoche braucht man zum Aufsteigen
 // V2.49: Forschung schaltet Gebäude frei (später genauso: z. B. Verbrennungsmotor → Panzerfabrik). Ohne Eintrag = von Anfang an da.
 const MINE_CAP = 50;   // V1.02: 50 Arbeiter je Steinbruch / Goldmine (vorher 20)
-const UNLOCK = { townhall:'muenzen', arena:'diplomatie', goldmine:'pick', ironmine:'pick', fisher:'trap', forester:'axe', goldhut:'pick', pen:'tame', tower:'fire', shrine:'cave', market:'council' };
+const UNLOCK = { siegeworks:'katapult', townhall:'muenzen', arena:'diplomatie', goldmine:'pick', ironmine:'pick', fisher:'trap', forester:'axe', goldhut:'pick', pen:'tame', tower:'fire', shrine:'cave', market:'council' };
 // V2.66: manche Gebäude brauchen erst ein anderes (Goldmine → Goldsucherhütte, Steinbruch → Steinmetz)
 const REQB = { goldmine:'goldhut', quarry:'mason', ironmine:'mason', field:'farm' };
 const MINE_TYPE = {quarry:'stone', goldmine:'gold', ironmine:'metal'}, isMineK = k => !!MINE_TYPE[k], MINE_OF = {stone:'quarry', gold:'goldmine', metal:'ironmine'};
@@ -141,7 +142,7 @@ const DEPW = { stone:{n:'Steinfelsen', der:'Der nächste Steinfelsen', ein:'eine
   gold:{n:'Golderz', der:'Das nächste Golderz', ein:'Golderz', m:'Goldmine', em:'eine Goldmine', leer:'die Goldmine ist leer', ic:'⛏', col:0xffd24a},
   metal:{n:'Eisenerz', der:'Das nächste Eisenerz', ein:'Eisenerz', m:'Eisenmine', em:'eine Eisenmine', leer:'die Eisenmine ist leer', ic:'⚒', col:0xd8dde4} };   // V1.2
 const hasB = (o,k) => G.builds.some(b=>b.owner===o && b.kind===k && !b.dead);
-const ERA_B = { townhall:1, arena:1, farm:1, field:1, stable:1 };   // V1.3: Gebäude erst ab dieser Epoche
+const ERA_B = { siegeworks:1, townhall:1, arena:1, farm:1, field:1, stable:1 };   // V1.3: Gebäude erst ab dieser Epoche
 const eraOK = k => ((G&&G.era)|0) >= (ERA_B[k]|0);
 const isUnlocked = (o,kind) => eraOK(kind) && (!UNLOCK[kind] || hasTech(o, UNLOCK[kind])) && (!REQB[kind] || hasB(o,REQB[kind]));
 const lockWhy = k => UNLOCK[k] && !hasTech(0,UNLOCK[k]) ? TECH[UNLOCK[k]].n : REQB[k] && !hasB(0,REQB[k]) ? 'erst '+BUILD[REQB[k]].name : '';
@@ -153,7 +154,7 @@ function bcost(o,k){ const c=BUILD[k].cost||{}, g=GROW[k]; if(!g || !G) return c
 const unlocksOf = k => Object.keys(UNLOCK).filter(b=>UNLOCK[b]===k);
 // V1.01: Militär-Forschungen schalten Krieger frei (keine Prozent-Boni mehr) – Speerträger gibt es von Anfang an
 const UNIT_UNLOCK = { club:'flint', bow:'sling', healer:'poison', chief:'paint' };   // Glaubensfigur: kommt mit dem Heiligtum (Höhlenmalerei)
-const unitOK = (o,k) => (!UNIT[k] || !UNIT[k].mounted || ((G&&G.era)|0)>=1) && (!UNIT_UNLOCK[k] || hasTech(o,UNIT_UNLOCK[k]));   // V1.5: Reiter erst ab der Antike
+const unitOK = (o,k) => (!UNIT[k] || !(UNIT[k].mounted||UNIT[k].siege) || ((G&&G.era)|0)>=1) && (!UNIT_UNLOCK[k] || hasTech(o,UNIT_UNLOCK[k]));   // V1.5: Reiter erst ab der Antike
 const unitUnlocksOf = k => Object.keys(UNIT_UNLOCK).filter(u=>UNIT_UNLOCK[u]===k);
 // Empfohlene Reihenfolge der Forschung (Wirtschaft zuerst, Gold an 3. Stelle, Militär zum Schluss)
 const TECH_REC = ['basket','axe','pick','trap','cave','council','fire','tame','flint','sling','paint','poison', 'pflug','muenzen','kran','vorrat','aquaedukt','schrift','ruder','diplomatie','schmelzofen','medizin','katapult','pferdezucht'];
@@ -525,7 +526,7 @@ function updateHUD(){
 // (später auch für Reiter, Schiffe, Panzer, Flugzeuge, Hubschrauber …)
 // V2.61: Spezialisten haben eigene Knöpfe (Holzfäller, Steinhauer …) – „Bürger“ wählt nur die einfachen Bürger.
 // Wird ein Spezialist zurück zum Bürger umgeschult, zählt er sofort wieder bei „Bürger“.
-const KIND_ORDER = ['worker','worker.holz','worker.stein','worker.gold','worker.jagd','worker.fisch','worker.forst','chief','club','spear','bow','hspear','hbow','healer','shaman','horse'];
+const KIND_ORDER = ['worker','worker.holz','worker.stein','worker.gold','worker.jagd','worker.fisch','worker.forst','chief','club','spear','bow','hspear','hbow','catapult','ballista','ram','siegetower','healer','shaman','horse'];
 const kindKey = u => u.kind==='worker' && u.job ? 'worker.'+u.job : u.kind;
 const kindName = k => k==='army' ? 'Krieger' : k==='allpeople' ? 'Leute' : k==='worker' ? 'freie Bürger' : k.startsWith('worker.') ? JOBS[k.slice(7)].pl : (UNIT_DE[k]||k);
 // V2.65: Forschungsfenster darf nie über Minikarte, Haus- und Kompass-Knopf reichen – bei wenig Platz Karten 2 × 2
@@ -671,6 +672,7 @@ function drawPanel(){
       h += `<div class="info hint"><small>Tipp: Krieger auswählen und auf den Turm tippen</small></div>`; }
     if(b.owner===0 && b.built>=1 && (b.kind==='pen'||b.kind==='stable')){ const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }
     if(b.owner===0 && b.built>=1 && b.kind==='shrine'){ const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }   // V1.01: Heiler ausbilden   // V2.1: Ochsen züchten
+    if(b.owner===0 && b.built>=1 && b.kind==='siegeworks'){ const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }   // V2.8
     if(b.owner===0 && b.built>=1 && b.kind==='barracks'){
       const q=b.queue.length;
       { const Q=qCards(b, qItemsFor(b), 'qall'); h += Q.html; }
@@ -715,6 +717,9 @@ function drawPanel(){
         h += `<button class="ab${s0.conv||cc>0?' lock':''}" data-a="fconv"><span class="ai"><img class="ic" src="ui/ic_bekehren.png" alt=""></span>Bekehren<span class="ac">${s0.conv?'betet':cc>0?cc+' s':'bereit'}</span></button>`;
         h += `<button class="ab${bc>0?' lock':''}" data-a="fbless"><span class="ai"><img class="ic" src="ui/ic_segen.png" alt=""></span>Segen<span class="ac">${s0.blessOn>G.t?'✨ '+Math.ceil(s0.blessOn-G.t)+' s':bc>0?bc+' s':'bereit'}</span></button>`; }
     }
+    if(ws[0].owner===0 && ws.length===1 && ws[0].kind==='siegetower' && !G.buildMenu){ const n=crewOf(ws[0]).length;   // V2.8: Krieger steigen in den Belagerungsturm
+      h += `<button class="ab tool${n>=TURM_MAX?' off':''}" data-a="sgin"><span class="ai"><img class="ic" src="ui/ic_krieger.png" alt=""></span>Einsteigen<span class="ac">${n}/${TURM_MAX}</span></button>`;
+      if(n) h += `<button class="ab tool" data-a="sgout"><span class="ai"><img class="ic" src="ui/ic_krieger.png" alt=""></span>Aussteigen</button>`; }
     // „Hier bleiben“ entfernt: wie in Empire Earth 2 bleiben Einheiten ohnehin dort, wo man sie hinschickt
     if(ws[0].owner===0 && ws.some(u=>isSoldier(u)) && !G.buildMenu){ const f=FORMS.find(x=>x[0]===(G.form||'block'));
       if(G.formMenu){ h += `<button class="pclose" data-a="form" aria-label="Formationen schließen">✕</button>`;
@@ -749,7 +754,7 @@ function drawPanel(){
 }
 /* V2.94: Baumenü mit 4 Reitern – auch ohne Auswahl über den Bauen-Knopf (Hammer) unten links */
 const BTABS=[['wohnen','Wohnen','ui/bd_wohnen.png'],['wirt','Wirtschaft','ui/tab_eco.png'],['mil','Militär','ui/tab_mil.png'],['weg','Wege & Licht','ui/ic_fackel.png']];
-const BTAB_OF={stable:'wirt',farm:'wirt',field:'wirt',tc:'wohnen',house:'wohnen',store:'wohnen',shrine:'wohnen',townhall:'wohnen',arena:'wohnen',lumber:'wirt',hunter:'wirt',fisher:'wirt',forester:'wirt',pen:'wirt',market:'wirt',mason:'wirt',quarry:'wirt',goldhut:'wirt',goldmine:'wirt',ironmine:'wirt',elder:'wirt',   /* V1.2: 4 Reiter; Wirtschaft blättert (6 je Seite) */barracks:'mil',tower:'mil',wall:'mil',road:'weg',torch:'weg'};
+const BTAB_OF={stable:'wirt',farm:'wirt',field:'wirt',tc:'wohnen',house:'wohnen',store:'wohnen',shrine:'wohnen',townhall:'wohnen',arena:'wohnen',lumber:'wirt',hunter:'wirt',fisher:'wirt',forester:'wirt',pen:'wirt',market:'wirt',mason:'wirt',quarry:'wirt',goldhut:'wirt',goldmine:'wirt',ironmine:'wirt',siegeworks:'mil',elder:'wirt',   /* V1.2: 4 Reiter; Wirtschaft blättert (6 je Seite) */barracks:'mil',tower:'mil',wall:'mil',road:'weg',torch:'weg'};
 function tutTab(){ const S=(G.tut|0)<TUT.length && TUT[G.tut|0]; return S && S.hi ? BTAB_OF[S.hi] : null; }
 function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
   h += `<button class="pclose" data-a="bback" aria-label="Baumenü schließen">✕</button>`;
@@ -769,6 +774,7 @@ function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
     goldhut:()=>`<button class="ab" data-a="b-goldhut"><span class="ai"><img class="ic" src="ui/bm_goldhut.png" alt=""></span>Goldsucher<span class="fx">${SPECIAL_INFO.goldhut.short}</span><span class="ac">${costText(bcost(0,'goldhut'))}</span></button>`,
     goldmine:()=>`<button class="ab" data-a="b-goldmine"><span class="ai"><img class="ic" src="ui/bm_goldmine.png" alt=""></span>Goldmine<span class="fx">auf Golderz · ${mineAmt('goldmine')} Gold</span><span class="ac">${costText(bcost(0,'goldmine'))}</span></button>`,
     ironmine:()=>`<button class="ab" data-a="b-ironmine"><span class="ai"><img class="ic" src="ui/bm_ironmine.png" alt=""></span>Eisenmine<span class="fx">auf Eisenerz · ${mineAmt('ironmine')} Eisen</span><span class="ac">${costText(bcost(0,'ironmine'))}</span></button>`,
+    siegeworks:()=>`<button class="ab" data-a="b-siegeworks"><span class="ai"><img class="ic" src="ui/an_siegeworks.png" alt=""></span>Belagerungswerkstatt<span class="ac">${costText(bcost(0,'siegeworks'))}</span></button>`,
     stable:()=>`<button class="ab" data-a="b-stable"><span class="ai"><img class="ic" src="ui/an_pferdestall.png" alt=""></span>Pferdestall<span class="fx">${SPECIAL_INFO.stable.short}</span><span class="ac">${costText(bcost(0,'stable'))}</span></button>`,
     pen:()=>`<button class="ab" data-a="b-pen"><span class="ai"><img class="ic" src="ui/bm_pen.png" alt=""></span>Viehgehege<span class="fx">${SPECIAL_INFO.pen.short}</span><span class="ac">${costText(bcost(0,'pen'))}</span></button>`,
     market:()=>`<button class="ab" data-a="b-market"><span class="ai"><img class="ic" src="ui/bm_market.png" alt=""></span>Marktplatz<span class="ac">${costText(bcost(0,'market'))}</span></button>`,
@@ -785,7 +791,7 @@ function buildMenuBody(free){ let h=''; const tab=G.bTab||'wohnen', tt=tutTab();
   };
   // V4.02: feste, sinnvolle Reihenfolge (Wichtigstes zuerst), Gesperrtes ans Ende
   /* V1.1: Reihenfolge wie im Spielverlauf – zuerst was man von Anfang an braucht (Holzfäller …), dann was die Forschung freischaltet, in Reihenfolge der Forschungen. Bleibt fest (nichts rutscht beim Freischalten). */
-  const ORD=['house','store','tc', 'lumber','farm','field','hunter','mason','quarry','elder', 'barracks','wall', 'road','torch',
+  const ORD=['house','store','tc', 'lumber','farm','field','hunter','mason','quarry','elder', 'barracks','wall','siegeworks', 'road','torch',
     'forester', 'goldhut','goldmine','ironmine', 'fisher', 'shrine', 'market', 'tower', 'pen', 'stable', 'townhall', 'arena'];   // Steinaxt → Hartsteinhacke → Fallen → Höhlenmalerei → Stammesrat → Feuer hüten → Tierzähmung
   const ks=ORD.filter(k=>B[k] && BTAB_OF[k]===tab && eraOK(k)), ok=k=>isUnlocked(0,k) && !tutLocked(k);
   /* V2.13: Wirtschaft in Seiten zu 6 Karten (eine Reihe), ‹ › links und rechts; andere Reiter wie bisher */
@@ -838,6 +844,7 @@ function buildPic(kind, fallback){
   return src ? img(src) : fallback;
 }
 function unitPic(u){
+  if(SIEGE_IC[u.kind]) return `<img class="th" src="ui/${SIEGE_IC[u.kind]}.png" alt="">`;   // V2.8
   if(u.kind==='ox') return OX_SVG;
   if(u.kind==='horse') return `<img class="th" src="ui/an_f_pferdezucht.png" alt="">`;   // V1.9
   if(u.kind==='kid') return `<img class="th" src="ui/ic_kind.png" alt="">`;
@@ -1058,6 +1065,12 @@ Object.defineProperty(UNIT.chief,'name',{get:()=>LEADER_N[(G&&G.era)|0]}); Objec
 UNIT.hspear={name:'Speerreiter', hpH:110, hp:150, atk:11, range:1.9, cd:1.1, speed:5.4, bld:.5, cost:{food:80,wood:30,gold:50}, time:16, mounted:true};
 UNIT.hbow={name:'Bogenreiter', hpH:90, hp:90, atk:6, range:22, cd:1.5, speed:5.2, bld:.3, cost:{food:70,wood:50,gold:40}, time:16, ranged:true, mounted:true};
 UNIT_DE.hspear='Speerreiter'; UNIT_DE.hbow='Bogenreiter';
+/* V2.8: Kampfmaschinen aus der Belagerungswerkstatt (je ein Mann Besatzung) */
+UNIT.catapult={name:'Katapult', hp:260, atk:72, range:29, minR:6, cd:6, speed:1.55, bld:1, splash:1.9, cost:{wood:180,stone:60,metal:30}, time:30, ranged:true, siege:true};
+UNIT.ballista={name:'Balliste', hp:190, atk:44, range:27, minR:2.5, cd:3.8, speed:1.9, bld:.4, cost:{wood:140,gold:30,metal:40}, time:24, ranged:true, siege:true};
+UNIT.ram={name:'Rammbock', hp:560, atk:60, range:1.7, cd:2.9, speed:1.5, bld:2, cost:{wood:220,metal:40}, time:28, siege:true};
+UNIT.siegetower={name:'Belagerungsturm', hp:720, atk:26, range:20, minR:2, cd:3.6, speed:1.25, bld:.4, cost:{wood:320,stone:40,metal:40}, time:38, ranged:true, siege:true};
+UNIT_DE.catapult='Katapulte'; UNIT_DE.ballista='Ballisten'; UNIT_DE.ram='Rammböcke'; UNIT_DE.siegetower='Belagerungstürme';
 UNIT_DE.chief='Anführer'; UNIT_DE.shaman='Glaubensfiguren'; UNIT_DE.healer='Heiler';
 const isSoldier = u => u.kind!=='worker' && u.kind!=='kid' && u.kind!=='ox' && u.kind!=='horse' && u.kind!=='shaman' && u.kind!=='healer';
 UNIT.ox = {name:'Ochse', hp:140, atk:0, range:.9, cd:2, speed:2.3, bld:0, cost:{food:80}, time:10}; UNIT_DE.ox='Ochsen';
@@ -1104,6 +1117,7 @@ function makeMounted(kind, color){   // V1.5: Reiter = ein Modell (Reiter + Pfer
   g.body=body; g.mounted=true; g.load=new T.Object3D(); g.load.visible=false; g.userData.key=kind; return g;
 }
 function makeSoldier(kind, color){
+  if(UNIT[kind] && UNIT[kind].siege){ const g=makeSiege(kind,color); if(g) return g; kind='spear'; }   // V2.8
   if(UNIT[kind] && UNIT[kind].mounted){ const g=makeMounted(kind, color); if(g) return g; kind=kind==='hbow'?'bow':'spear'; }
   const antC = kind==='chief' && (G&&G.era|0)>=1 && MODELS.antchief;   // V1.3: Feldherr ab der Antike
   const own = antC || ((kind==='shaman'||kind==='healer') && (G&&G.era|0)>=1 && MODELS[kind==='shaman'?'antpriest':'antheal']) || ((kind==='chief'||kind==='shaman'||kind==='healer') && MODELS[kind]);   // V1.02: eigene Modelle für Anführer und Heiler (Skelett automatisch)
@@ -1128,7 +1142,7 @@ function updateBar(u){
   if(!u.bar){ u.bar=makeBar(); G.scene.add(u.bar); }
   const f=u.mounted&&u.maxHpH ? clamp((u.hp+Math.max(0,u.hpH))/(u.maxHp+u.maxHpH),0,1) : clamp(u.hp/u.maxHp,0,1), show=!G.farView && (u.ring.visible || f<.999);
   u.bar.visible=show; if(!show) return;
-  u.bar.position.set(u.x, u.mesh.position.y+2.05*HUMAN+.1, u.z); u.bar.quaternion.copy(G.cam.quaternion); u.bar.fg.scale.x=.86*f;
+  u.bar.position.set(u.x, u.mesh.position.y+(u.mesh.siege?u.mesh.siege.H+.3:2.05*HUMAN+.1), u.z); u.bar.quaternion.copy(G.cam.quaternion); u.bar.fg.scale.x=.86*f;
   u.bar.fg.material.color.setHex(f>.5?0x5fe36a:f>.25?0xf2c230:0xe23b3b);
 }
 const alive = t => t && t.hp>0 && !t.dead;
@@ -1178,7 +1192,8 @@ function damage(t, dmg, src){
   if(src && src.x!=null && t.x!=null){ const dh=getH(src.x,src.z)-getH(t.x,t.z); if(dh>2) dmg*=1+Math.min(.3,(dh-2)*.025); else if(dh<-2) dmg*=Math.max(.8,1+(dh+2)*.015); }   /* V3.14: Höhenvorteil wie EE2 – von oben mehr Schaden, bergauf weniger */
   if(t.owner===0 || (src && src.owner===0)) G.fightT=G.t;   // Kampf mit uns: Kriegsmusik
   if(src && src.owner!=null && t.owner!=null && src.owner!==t.owner && G.players[t.owner]) G.players[t.owner].lastFoe=src.owner;
-  if(!t.size) bloodFx(t.x,t.z,5+(G.rand()*4|0), G.rand()<.35?.35:0);
+  const sgT=!t.size && isSiege(t); if(sgT){ const sr=src&&UNIT[src.kind]; if(sr&&sr.ranged&&!sr.siege) dmg*=.22; else if(sr&&src.kind==='chief') dmg*=1; if(src&&src.x!=null){ const L=Math.hypot(t.x-src.x,t.z-src.z)||1; t.hitDir={x:(t.x-src.x)/L,z:(t.z-src.z)/L,p:1.6}; } }   // V2.8: Pfeile richten an Kampfmaschinen wenig aus
+  if(!t.size && !sgT) bloodFx(t.x,t.z,5+(G.rand()*4|0), G.rand()<.35?.35:0);
   if(src && G.reg && friendlyLand(src.owner, src.x, src.z)) dmg *= 1.15; // Heimvorteil wie in EE2
   if(t.blessT>G.t && !t.size && t.hp-dmg<1) dmg=Math.max(0,t.hp-1);   // Segen der Glaubensfigur: 15 s lang stirbt niemand
   if(t.mounted && t.hpH>0 && !t.size){   // V2.3: Treffer geht ans Pferd oder an den Reiter
@@ -1187,7 +1202,7 @@ function damage(t, dmg, src){
   t.hp -= dmg;
   if(t.owner===0) G.alarmAt={x:t.x,z:t.z,t:G.t};
   if(G.reg && t.x!=null){ const rid=regionAt(t.x,t.z); if(rid>=0){ if(t.owner===0) (G.alarmR||(G.alarmR={}))[rid]=G.t; else if(src && src.owner===0) (G.atkR||(G.atkR={}))[rid]=G.t; } }   // V3.97: Gebiete mit Kämpfen merken (für Karte)
-  if(t.size){ if(t.owner===0 && !G.alarmT){ G.alarmT=8; EE.toast('⚠️ '+BUILD[t.kind].name+' wird angegriffen!'); EE.sfx('error',.6); } if(t.hp<=0) destroyBuilding(t); return; }
+  if(t.size){ if(t.owner===0 && !G.alarmT){ G.alarmT=8; EE.toast('⚠️ '+BUILD[t.kind].name+' wird angegriffen!'); EE.sfx('error',.6); } if(t.hp<=0) destroyBuilding(t); else if(t.seg) wallStage(t); return; }
   if(t.owner===0 && !G.alarmT){ G.alarmT=8; EE.toast('Deine Leute werden angegriffen!'); EE.vib(40); }
   if(t.hp<=0){ if(t.trip && src && src.owner!=null) t.robBy=src.owner; killUnit(t); return; }   // V1.0: wer einen Träger tötet, raubt seine Ware
   if(isSoldier(t) && (t.state==='idle' || t.state==='move' && t.owner!==0) && src && alive(src)) cmdAttack(t, src);
@@ -1410,6 +1425,7 @@ function killUnit(u, natural){
   if(u.kind==='chief' && !u.dead){ const p=G.players[u.owner]; p.chiefT=G.t+CHIEF_WAIT;   // Anführer gefallen: Krieger in der Nähe verlieren kurz den Mut
     for(const s of G.units) if(s.owner===u.owner && isSoldier(s) && (s.x-u.x)**2+(s.z-u.z)**2<144) s.fear=G.t+20;
     if(u.owner===0){ EE.toast('💀 Dein '+UNIT.chief.name+' ist gefallen – deine Krieger verlieren kurz den Mut. In '+CHIEF_WAIT/60+' Minuten kannst du einen neuen ausbilden'); EE.sfx('error',.8); } }
+  if(isSiege(u)){ siegeBreak(u); return; }   // V2.8
   if(!natural) bloodFx(u.x,u.z,10,.8);
   u.dead=true; u.hp=0; const i=G.units.indexOf(u); if(i>=0) G.units.splice(i,1);
   if(!isSoldier(u)) G.players[u.owner].pop = Math.max(0, G.players[u.owner].pop-1);
@@ -1427,7 +1443,7 @@ const DEBRIS = {list:[], dust:[]};
 function shatterBuilding(b){
   const root=b.mesh; root.updateMatrixWorld(true);
   const box=new T.Box3().setFromObject(root), size=box.getSize(new T.Vector3()), ctr=box.getCenter(new T.Vector3());
-  const N = b.kind==='wall'||b.kind==='gate' ? 2 : G.gfx===0 ? 3 : 4, NY=N+1;
+  const N = b.kind==='wall'||b.kind==='gate' ? (G.gfx===0?2:3) : G.gfx===0 ? 3 : 4, NY=N+1;
   const cx=size.x/N||1, cy=size.y/NY||1, cz=size.z/N||1, made=[];
   root.traverse(o=>{
     if(!o.isMesh || o.isInstancedMesh || !o.geometry || !o.geometry.attributes.position || !o.visible) return;
@@ -1450,7 +1466,8 @@ function shatterBuilding(b){
       const m=new T.Mesh(geo, mat); m.position.set(sx,sy,sz); m.castShadow=G.gfx>0; m.frustumCulled=true; G.scene.add(m);
       // Wucht: nach außen und oben, oben liegende Teile fliegen weiter; dazu zufälliges Drehen
       const dx=sx-ctr.x, dz=sz-ctr.z, dl=Math.hypot(dx,dz)||1, hgt=(sy-box.min.y)/(size.y||1), push=1.2+G.rand()*2.2+hgt*2;
-      made.push({m, vx:dx/dl*push+(G.rand()-.5), vy:1+G.rand()*2.5+hgt*1.5, vz:dz/dl*push+(G.rand()-.5),
+      const hD=b.hitDir&&(b.hitDir.t==null||G.t-b.hitDir.t<4)?b.hitDir:null, hq=hD?hD.p*(.5+hgt*1.1)*(.6+G.rand()*.7):0, sf=hD?.35:1;   // V2.8: Einsturz in Schussrichtung
+      made.push({m, keep:b.kind==='wall'||b.kind==='gate'?26:0, vx:dx/dl*push*sf+(G.rand()-.5)+(hD?hD.x*hq:0), vy:1+G.rand()*2.5*sf+hgt*1.5, vz:dz/dl*push*sf+(G.rand()-.5)+(hD?hD.z*hq:0),
         wx:(G.rand()-.5)*6, wy:(G.rand()-.5)*4, wz:(G.rand()-.5)*6, r:Math.max(.08,Math.min(r,.6)), t:0, rest:false, delay:hgt*.25*G.rand()});
     }
     g.dispose();
@@ -1475,9 +1492,9 @@ function updateDebris(dt){
         if(d.vy<-1.2){ d.vy=-d.vy*.28; d.vx*=.55; d.vz*=.55; d.wx*=.5; d.wy*=.5; d.wz*=.5; }   // aufschlagen und abprallen
         else { d.vy=0; d.vx*=.86; d.vz*=.86; d.wx*=.8; d.wz*=.8; d.wy*=.8; }                     // rutschen/rollen
         if(Math.hypot(d.vx,d.vz)<.12 && Math.abs(d.vy)<.2){ d.rest=true; d.restT=d.t; } }
-    } else if(d.t-d.restT>8){ m.position.y-=dt*.35; m.scale.setScalar(Math.max(.05,1-(d.t-d.restT-8)/4)); if(d.t-d.restT>12){ G.scene.remove(m); m.geometry.dispose(); DEBRIS.list.splice(i,1); } }
+    } else if(d.t-d.restT>(d.keep||8)){ const kp=d.keep||8; m.position.y-=dt*.35*(d.s0?.4:1); m.scale.setScalar((d.s0||1)*Math.max(.05,1-(d.t-d.restT-kp)/4)); if(d.t-d.restT>kp+4){ G.scene.remove(m); m.geometry.dispose(); DEBRIS.list.splice(i,1); } }
   }
-  for(let i=DEBRIS.dust.length-1;i>=0;i--){ const p=DEBRIS.dust[i]; p.t+=dt; const s=p.s; s.position.x+=p.vx*dt; s.position.z+=p.vz*dt; s.position.y+=dt*.4; s.scale.setScalar(1.5+p.t*1.6); s.material.opacity=.55*Math.max(0,1-p.t/3.5); if(p.t>3.5){ G.scene.remove(s); s.material.dispose(); DEBRIS.dust.splice(i,1); } }
+  for(let i=DEBRIS.dust.length-1;i>=0;i--){ const p=DEBRIS.dust[i]; p.t+=dt; const s=p.s; s.position.x+=p.vx*dt; s.position.z+=p.vz*dt; s.position.y+=dt*.4; s.scale.setScalar((p.s0||1.5)+p.t*1.6*(p.s0?p.s0/1.5:1)); s.material.opacity=.55*Math.max(0,1-p.t/3.5); if(p.t>3.5){ G.scene.remove(s); s.material.dispose(); DEBRIS.dust.splice(i,1); } }
 }
 function destroyBuilding(b){ rbDel(b); wallUninst(b);
   if(b.seg && b.kind!=='road') G.wallVer=(G.wallVer||0)+1;
@@ -1670,6 +1687,8 @@ function action(a){
     const base=G.rand()*Math.PI*2;
     us.forEach((u,i)=>{ u.auto=u.seek=u.hold=false; u.post=null; u.target=null; u.site=null; u.expA=base+i*2.39996; u.expN=0; exploreNext(u); });   // jede Einheit eine eigene Richtung (goldener Winkel)
     EE.toast(us.length===1?'Erkundet die Welt – tippe einen Befehl, um ihn zurückzuholen':us.length+' Einheiten erkunden die Welt in alle Richtungen'); EE.sfx('confirm'); drawPanelSoon(); return; }
+  if(a==='sgin'){ const c=G.sel[0]; if(c&&c.kind==='siegetower'){ const n=boardCall(c,TURM_MAX); if(n) EE.toast(n+' Krieger steigen in den Belagerungsturm'); else if(crewOf(c).length<TURM_MAX) EE.toast('Keine Fußsoldaten in der Nähe'); } EE.click(); drawPanelSoon(); return; }
+  if(a==='sgout'){ const c=G.sel[0]; if(c&&crewOf(c).length) unboard(c,c.x-Math.sin(c.face)*2.4,c.z-Math.cos(c.face)*2.4); EE.click(); return; }
   if(a==='seek'){ const ss=G.sel.filter(u=>isSoldier(u) && u.owner===0 && !u.dead && !u.inside); let first=null;
     for(const u of ss){ const t=seekFoe(u); u.seek=!!t; u.auto=false; u.post=null; u.hold=false; if(u.pin) setPin(u,false); if(t){ cmdAttack(u,t); first=first||t; } }
     if(first){ iconMarker(first,'sword'); marker(first.x,first.z,0xff4444); EE.toast(ss.length+(ss.length===1?' Soldat sucht':' Soldaten suchen')+' Gegner'); } else EE.toast('Kein Gegner gefunden – du bist mit niemandem im Krieg');
@@ -1784,7 +1803,7 @@ function action(a){
   } else if(a==='helpout'){ helpersOut(G.selB); drawPanel();
   } else if(a==='crewin'){ const b=G.selB, free=TOWER_MAX-crew(b).length-G.units.filter(u=>u.state==='garrison'&&u.site===b).length;
     if(free<=0){ EE.toast('Der Wachturm ist voll'); return; }
-    const s=G.units.filter(u=>u.owner===0 && isSoldier(u) && !u.inside && !u.dead && u.state!=='garrison').sort((p,q)=>(p.state==='idle'?0:50)+Math.hypot(p.x-b.x,p.z-b.z)-(q.state==='idle'?0:50)-Math.hypot(q.x-b.x,q.z-b.z)).slice(0,free);
+    const s=G.units.filter(u=>u.owner===0 && isSoldier(u) && !isSiege(u) && !u.inside && !u.dead && u.state!=='garrison').sort((p,q)=>(p.state==='idle'?0:50)+Math.hypot(p.x-b.x,p.z-b.z)-(q.state==='idle'?0:50)-Math.hypot(q.x-b.x,q.z-b.z)).slice(0,free);
     if(!s.length){ EE.toast('Keine Krieger frei – bilde welche in der Kriegerhütte aus'); return; }
     s.forEach(u=>cmdGarrison(u,b)); EE.toast(s.length+' Krieger '+(s.length>1?'gehen':'geht')+' in den Wachturm');
   } else if(a==='crewout'){ crewOut(G.selB); drawPanel();
@@ -4675,6 +4694,10 @@ function parseGLB(buf){
   if(at.TEXCOORD_0!=null) geo.setAttribute('uv', new T.BufferAttribute(accArr(at.TEXCOORD_0),2));
   geo.setIndex(new T.BufferAttribute(accArr(pr.indices),1));
   if(at.NORMAL==null) geo.computeVertexNormals();
+  if(j.extras && j.extras.teile){   // V2.8: Dreiecke mit eigener Textur-Zelle – weiche Flächen glätten, harte Kanten behalten
+    const P=geo.attributes.position.array, N=geo.attributes.normal.array, O=new Float32Array(N), M=new Map(), n=P.length/3;
+    for(let i=0;i<n;i++){ const k=Math.round(P[i*3]*2e4)+'_'+Math.round(P[i*3+1]*2e4)+'_'+Math.round(P[i*3+2]*2e4), L=M.get(k); if(L) L.push(i); else M.set(k,[i]); }
+    for(const L of M.values()) if(L.length>1) for(const i of L){ let x=0,y=0,z=0; const a=O[i*3], b=O[i*3+1], c=O[i*3+2]; for(const q of L){ const u=O[q*3], v=O[q*3+1], w=O[q*3+2]; if(a*u+b*v+c*w>.62){ x+=u; y+=v; z+=w; } } const l=Math.hypot(x,y,z)||1; N[i*3]=x/l; N[i*3+1]=y/l; N[i*3+2]=z/l; } }
   geo.computeBoundingBox();
   const bb = geo.boundingBox, c = new T.Vector3(); bb.getCenter(c);
   geo.translate(-c.x, -bb.min.y, -c.z); geo.computeBoundingBox();
@@ -4688,7 +4711,7 @@ function parseGLB(buf){
       if(Math.max(img.width,img.height)>tq.max){ const f=tq.max/Math.max(img.width,img.height), c=document.createElement('canvas'); c.width=Math.round(img.width*f); c.height=Math.round(img.height*f); const x=c.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(img,0,0,c.width,c.height); src=c; }
       const t=new T.Texture(src); t.flipY=false; t.colorSpace=T.SRGBColorSpace; t.anisotropy=tq.an; t.needsUpdate=true; mat.map=t; mat.needsUpdate=true; res(); }; img.onerror=res; img.src=URL.createObjectURL(blob); });
   }
-  return texP.then(()=>({geo, mat}));
+  return texP.then(()=>({geo, mat, teile:j.extras&&j.extras.teile}));   // V2.8: bewegliche Teile (Räder, Wurfarm …)
 }
 /* V1.8: Modelle MIT Skelett und Animationen (Meshy „animate“: Reiter mit Gehen/Rennen) – eigener kleiner glTF-Leser für Haut, Knochen und Bewegungen */
 function parseSkinGLB(buf){
@@ -4755,7 +4778,7 @@ const ANT_FILES = { antm:'bauer', antm2:'wanderer', antf:'aegypterin', antf2:'ba
   a_tc:'stadtzentrum', a_house:'wohnhaus', a_house2:'wohnhaus2', a_barr:'kaserne', a_tower:'wachturm', a_temple:'tempel', a_lumber:'holzfaeller', a_mason:'steinmetz',
   a_goldmine:'goldmine', a_hunter:'jaeger', a_fisher:'fischer', a_market:'markt', a_forester:'foerster', a_goldhut:'goldsucher', a_store:'lager', a_pen:'stall', a_quarry:'steinbruch',
   a_galley:'galeere', a_rowboat:'fischerboot', a_library:'bibliothek', a_brazier:'feuerschale', a_townhall:'rathaus', a_farm:'scheune', a_arena:'arena', a_harbor:'hafen', antchief:'feldherr', antkid_m:'junge', antkid_f:'maedchen',
-  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_fuchs', anthorse2:'pferd_sattel', a_stable:'pferdestall', a_wall:'steinmauer', a_gate:'steintor', antpriest:'tempelpriester', antheal:'heiler_antike' };   /* V2.1: Pferd ohne Sattel (frisch gezüchtet) und mit Sattel (reitbereit) */   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
+  antleg:'legionaer', anthop:'hoplit', antbow:'bogenschuetze', aw_sword:'schwert', aw_spear:'speer', antrs:'reiter_speer', antrb:'reiter_bogen', anthorse:'pferd_fuchs', anthorse2:'pferd_sattel', a_stable:'pferdestall', a_wall:'steinmauer', a_gate:'steintor', antpriest:'tempelpriester', antheal:'heiler_antike', a_catapult:'katapult', a_ballista:'balliste', a_ram:'rammbock', a_siegetower:'belagerungsturm', a_siegeworks:'werkstatt' };   /* V2.1: Pferd ohne Sattel (frisch gezüchtet) und mit Sattel (reitbereit) */   /* V1.9: Pferd fürs Viehgehege */   /* V1.5: Reiter */   /* V1.3 (17.12. abends): Antike-Krieger (Meshy) + Antike-Waffen */   /* V1.3: TRELLIS-Modelle */
 let antReady=null;
 let antKey='';
 function loadAntike(){ const ky=(((window.EE&&EE.S&&EE.S.gfx)|0)===0)+'/'+(((window.EE&&EE.S&&EE.S.tex)??1)|0); if(antReady && antKey!==ky) antReady=null; antKey=ky; if(antReady) return antReady;
@@ -4767,7 +4790,7 @@ const SKIN_KEYS=new Set([]);   // V1.8 Reiter mit Meshy-Skelett – V2.0 wieder 
 const ANT_KIND = { tc:[['a_tc'],6.4], house:[['a_house','a_house2'],3.7], barracks:[['a_barr'],4.6], tower:[['a_tower'],3.0], elder:[['a_library'],5.4], shrine:[['a_temple'],4.2],
   lumber:[['a_lumber'],4.0], mason:[['a_mason'],4.2], goldmine:[['a_goldmine'],4.4], hunter:[['a_hunter'],4.0], fisher:[['a_harbor'],4.8], market:[['a_market'],4.4],
   forester:[['a_forester'],4.2], goldhut:[['a_goldhut'],3.6], store:[['a_store'],4.3], pen:[['a_pen'],5.2], quarry:[['a_quarry'],4.6],
-  farm:[['a_farm'],8.4], townhall:[['a_townhall'],8.2], arena:[['a_arena'],9.6], ironmine:[['a_goldmine'],4.4], stable:[['a_stable'],9.6] };   // V1.3
+  farm:[['a_farm'],8.4], townhall:[['a_townhall'],8.2], arena:[['a_arena'],9.6], ironmine:[['a_goldmine'],4.4], stable:[['a_stable'],9.6], siegeworks:[['a_siegeworks'],8.4] };   // V1.3
 function makeAnt(kind, color, owner, seed){
   if(kind==='field') return makeField();
   const e=ANT_KIND[kind]; if(!e || (G.era|0)<1) return null;
@@ -4795,7 +4818,7 @@ function antSwap(){ if((G.era|0)<1) return; loadAntike().then(()=>{ if(!G || !G.
   if(stoneW()) for(const b of G.builds){ if(b.dead || b.antM || !b.seg || (b.kind!=='wall'&&b.kind!=='gate') || !b.mesh) continue; if(b.kind==='wall') wallUninst(b);
     const old=b.mesh, nm=makeWallPiece(COLORS[b.owner], b.kind==='gate', b.seg.len); nm.position.copy(old.position); nm.rotation.copy(old.rotation); nm.scale.y=old.scale.y; nm.visible=true;
     if(b.built<1) nm.traverse(o=>{ if(o.material && o.isMesh){ o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.55; } });
-    if(old.parent) old.parent.remove(old); G.scene.add(nm); nm.userData=old.userData; b.mesh=nm; b.antM=true; if(b.built>=1 && b.hp>=(b.kind==='gate'?1000:300)) b.hp=BUILD[b.kind].hp; if(b.kind==='gate') gateBlock(b); else wallInst(b); }
+    if(old.parent) old.parent.remove(old); G.scene.add(nm); nm.userData=old.userData; b.mesh=nm; b.antM=true; b.dmgS=0; if(b.built>=1 && b.hp>=(b.kind==='gate'?1000:300)) b.hp=BUILD[b.kind].hp; if(b.kind==='gate') gateBlock(b); else wallInst(b); }
   // V1.8: Handelsflöße werden zu Handelsschiffen, Fischerflöße zu Fischerbooten
   if(MODELS.a_rowboat) for(const bt of (G.boats||[])){ if(bt.dead || bt.type==='trade' || (bt.mesh.userData||{}).rowb) continue; const old=bt.mesh, nm=makeBoatMesh(bt.owner); nm.position.copy(old.position); nm.rotation.copy(old.rotation); G.scene.remove(old); G.scene.add(nm); bt.mesh=nm; }
   if(MODELS.a_galley) for(const bt of (G.boats||[])){ if(bt.dead || bt.ship || bt.type!=='trade') continue; const old=bt.mesh, nm=makeGalleyMesh(bt.owner); nm.position.copy(old.position); nm.rotation.copy(old.rotation); if(bt.hut) nm.rotation.y=Math.atan2(bt.hut.x-bt.x, bt.hut.z-bt.z); G.scene.remove(old); G.scene.add(nm); bt.mesh=nm; bt.ship=true; }
@@ -5487,7 +5510,7 @@ function spawnDeer(x,z,kind){
 const AURA_R=8, HEAL_R=7, CHIEF_WAIT=120;
 /* V1.1x: Glaubensfigur – Bekehren (eine feindliche Einheit, 5 s beten, dann Pause) und Segen (Soldaten in der Nähe sterben 15 s lang nicht) */
 const CONV_R=9, CONV_T=5, CONV_CD=45, BLESS_R=10, BLESS_T=15, BLESS_CD=90;
-const noConv = u => u.kind==='chief'||u.kind==='shaman'||u.kind==='healer'||u.kind==='kid';
+const noConv = u => isSiege(u)||u.kind==='chief'||u.kind==='shaman'||u.kind==='healer'||u.kind==='kid';
 function convTarget(s){ let best=null, bd=CONV_R*CONV_R; for(const u of G.units){ if(u.dead||u.inside||noConv(u)||!hostile(s.owner,u.owner)) continue; const d=(u.x-s.x)**2+(u.z-s.z)**2; if(d<bd){ bd=d; best=u; } } return best; }
 function startConvert(s){ if(!s||s.dead||s.conv) return 'busy'; if((s.convCD||0)>G.t) return 'cd'; const t=convTarget(s); if(!t) return 'none';
   s.conv={t, end:G.t+CONV_T}; s.state='idle'; s.path=null; s.target=null; s.face=Math.atan2(t.x-s.x,t.z-s.z); return 'ok'; }
@@ -5560,7 +5583,7 @@ function spawnWorker(owner,x,z,kind){
   ring.visible=false; G.scene.add(ring);
   const U = UNIT[kind];
   const sx0 = (m.userData.key==='cavef'||/^antf/.test(m.userData.key||'')||m.userData.key==='antkid_f')?'f':'m', nm0=G.nextName||pickName(owner, sx0); G.nextName=null;   // V1.0: jeder Mensch hat einen Vornamen passend zur Herkunft
-  const u = {kind, name:kind==='ox'?undefined:nm0, hp:U.hp, maxHp:U.hp, cd:0, sex:sx0, owner, x, z, mesh:m, ring, state:'idle', path:null, pi:0, carry:{type:null,amt:0},
+  const u = {kind, name:kind==='ox'||U.siege?undefined:nm0, hp:U.hp, maxHp:U.hp, cd:0, sex:sx0, owner, x, z, mesh:m, ring, state:'idle', path:null, pi:0, carry:{type:null,amt:0},
              target:null, site:null, speed:U.speed, phase:Math.random()*6, face:0, repath:0, gt:0, lastType:null};
   if(kind==='worker') u.age = G.rand()*AGE_OLD*.45;          // Erwachsene starten verschieden alt
   if(U.mounted){ u.mounted=true; u.hpH=u.maxHpH=U.hpH||100; }   // V2.3: Pferd hat ein eigenes Leben
@@ -5905,7 +5928,7 @@ function solPopHTML(){ const have=milNow(0), rel=Math.min(G.sh||0,have), QS=G.qS
     + `<div class="qc qrw${rel?' set':''}"><button class="qb sm one" data-a="sh-p"${nb} aria-label="weniger behalten"${have-rel>0?'':' disabled'}>−</button><span class="qmid"><span class="qpi">${pic}</span><span class="qtx"><b class="qnm">Behalten</b><span class="qco">von ${have}</span></span><b class="qn${rel?' neg':''}">${have-rel}</b></span><button class="qb sp one" data-a="sh-m"${nb} aria-label="mehr behalten"${rel>0?'':' disabled'}>+</button></div>`
     + `<button class="ab qok sbar${rel?'':' off'}" data-a="srelok"><img class="sbi" src="${btI(rel?'ok':'leer')}" alt=""><span class="sbt"><b>${rel?rel+' werden wieder Bürger':'Mit − weniger behalten'}</b>${rel?`<span class="ac">${have-rel} Krieger bleiben</span>`:''}</span></button></div></div>`;
   return h; }
-function solRelease(k){ const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.inside&&isSoldier(u)).sort((a,b)=>(a.state==='idle'?0:1)-(b.state==='idle'?0:1)); let back=0;
+function solRelease(k){ const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.inside&&isSoldier(u)&&!isSiege(u)).sort((a,b)=>(a.state==='idle'?0:1)-(b.state==='idle'?0:1)); let back=0;
   for(const u of us.slice(0,k)){ const x=u.x, z=u.z; quietRemoveUnit(u); G.nextName=u.name; G.nextSex=u.sex; const w=spawnWorker(0,x,z,'worker'); w.auto=true; autoJob(w); back++; }
   if(back) popRecount(); return back; }
 function jobRelease(j,k){ const us=G.units.filter(u=>u.owner===0&&!u.dead&&!u.inside&&u.kind==='worker'&&u.job===j&&!u.train)
@@ -5936,7 +5959,7 @@ function qCards(b, items0, okAction){ const items=items0.map(it=>it.o<0?{...it,o
   const what = !any ? (W.length?'Vorgemerkt – startet, sobald es geht':'Wähle mit + aus') : kinds.length===1 ? (kinds[0].neg?kinds[0].neg+' werden wieder Bürger':kinds[0].o+' '+qName(kinds[0].k,kinds[0].o)+(kinds[0].job?' einstellen':' ausbilden')) : nTot+' bestellen';
   const bar = `<button class="ab qok sbar${any?'':' off'}${!any&&W.length?' wait':''}" data-a="${okAction}"><img class="sbi" src="${btI(any?'ok':'leer')}" alt=""><span class="sbt"><b>${what}</b>${any&&Object.keys(tot).length?`<span class="ac">${costText(tot)}</span>`:''}${hasWhy?`<small class="qwhy">${why}</small>`:''}</span></button>`;
   const stepH='<div class="qstep">Schritt '+[1,10].map(n=>`<button class="qb${(G.qStep||1)===n?' on':''}" data-a="qstep-${n}" data-n="1">${n}</button>`).join('')+'</div>';
-  return {html:'<div class="qset"><div class="qset rows'+(items.length>3?' two':'')+'">'+stepH+rowsH+bar+'</div></div>', why:P.why}; }
+  return {html:'<div class="qset"><div class="qset rows'+(items.length>3?' two':'')+(b&&b.kind==='siegeworks'?' wide':'')+'">'+stepH+rowsH+bar+'</div></div>', why:P.why}; }
 // V2.76: Vorgemerktes startet von selbst, sobald Rohstoffe und Platz da sind (du hast es ja bestellt)
 function qPendTick(){ const p=G.players[0], done=[];
   for(const b of G.builds){ if(b.owner!==0||b.dead||!b.pend) continue;
@@ -5949,6 +5972,7 @@ function qItemsFor(b){ const qn=k=>b.queue.filter(x=>x===k).length, it=(k,name,p
   if(b.kind==='stable') return MODELS.anthorse ? [it('horse','Pferd','<img class="ic" src="ui/an_f_pferdezucht.png" alt="">')] : [];   // V2.2: Pferde nur noch im Pferdestall
   if(b.kind==='pen') return [it('ox','Ochse','<img class="ic" src="ui/ic_ochse.png" alt="">')];   // V1.9: ab der Antike auch Pferde   // V2.1: Ochsen kommen aus dem Viehgehege
   if(b.kind==='barracks') return ['spear','club','bow','hspear','hbow','healer'].filter(k=>unitOK(0,k)).map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1}),{pop:false, mil:true, farmer:true}));
+  if(b.kind==='siegeworks') return ['catapult','ballista','ram','siegetower'].map(k=>it(k,UNIT[k].name,unitPic({owner:0,kind:k,hp:1,maxHp:1}),{pop:false, mil:true, farmer:true}));   // V2.8
   if(b.kind==='shrine') return [it('shaman',UNIT.shaman.name,unitPic({owner:0,kind:'shaman',hp:1,maxHp:1}),{pop:false, mil:true, farmer:true})];
   const out=[]; const j=b.kind==='fisher'?null:JOB_OF_B[b.kind]; if(j){ /* V1.05: Fischerhütte – nur noch Flöße */ const J=JOBS[j], n=jobNow(j); out.push({k:'j-'+j, job:j, name:J.pl, pic:`<img class="ic" src="ui/ic_${JOB_IC[j]}.png" alt="">`, cost:J.cost, o:Math.max(0,jobOrd(j)), inQ:n.tr, w:Math.max(0,jobWant(j)-n.have-n.tr), m:'jo-'+j+'-m', p:'jo-'+j+'-p', farmer:true}); }
   if(b.kind==='fisher' && boatDock(b)){ out.push(it('boat',antShip()?'Fischerboot':'Fischerfloß',antShip()?'<img class="ic" src="ui/an_fishboat.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">🐟</i>',{farmer:true})); out.push(it('tboat',antShip()?'Handelsschiff':'Handelsfloß',antShip()?'<img class="ic" src="ui/an_merchant.png" alt="">':'<img class="ic" src="ui/ic_einbaum.png" alt=""><i class="tbtag">📦</i>',{farmer:true})); }
@@ -6048,6 +6072,7 @@ const SPECIAL_INFO = {
   mason:{short:'Steinhauer', long:'Bildet Steinhauer aus – nur sie bauen Stein ab. Der Steinmetz verarbeitet den Stein: +20 % bei jeder Abgabe.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Stein extra'},
   hunter:{short:'Jäger', long:'Bildet Jäger aus – nur sie jagen Tiere. Fleisch hier abgegeben bringt +15 % Nahrung.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
   fisher:{short:'Fischer', long:'Steht an der Küste. Baut Fischerflöße (fischen, +25 % Nahrung) und Handelsflöße (Ware übers Wasser). Je Floß paddelt ein Bürger.', stat:b=>'bisher +'+Math.floor(b.bonus||0)+' Nahrung extra'},
+  siegeworks:{short:'Kampfmaschinen', long:'Baut Katapult, Balliste, Rammbock und Belagerungsturm. Kampfmaschinen in der Nähe werden hier repariert.', stat:b=>G.units.filter(u=>u.owner===b.owner&&!u.dead&&isSiege(u)).length+' im Einsatz'},
   stable:{short:'Pferde züchten · bis 12', long:'Im Pferdestall werden Pferde gezüchtet und gesattelt. Bis zu 12 Pferde haben hier ihren Platz – jedes Reiter-Pferd kommt von hier.', stat:b=>horsesIn(b)+' von '+HORSE_STABLE+' Pferden'},
   pen:{short:'+30 Nahrung · Ochsen', long:'Die Tiere im Gehege liefern von selbst Nahrung: 30 pro Minute, ohne Bürger. Hier werden auch die Ochsen gezüchtet.', stat:b=>'bisher '+Math.floor(b.bonus||0)+' Nahrung geliefert'},
   torch:{short:'Licht in der Nacht', long:'Brennt Tag und Nacht. Nachts wirft die Fackel einen warmen Lichtkreis auf den Boden – schön an Wegen, Toren, Mauern und vor den Hütten.', stat:b=>(G.dn&&G.dn.night>.05)?'leuchtet gerade':'leuchtet, sobald es dunkel wird'},
@@ -6082,6 +6107,7 @@ function followPath(u,dt){
   const dx=tx-u.x, dz=tz-u.z, d=Math.hypot(dx,dz);
   let gk=1; if(u.mounted){ const L=u.path[u.path.length-1], E=(u.target && u.target.x!=null) ? u.target : u.state==='move' && u.goal ? u.goal : {x:L[0],z:L[1]}, rem=Math.hypot(E.x-u.x,E.z-u.z);   // Ziel = Befehlsziel (nicht nur das Wegstück)   // V2.2: Reiter fahren von selbst hoch und bremsen vor dem Ziel – Trab → Galopp → Trab
     if(G.t-(u.lastMv??-9)>.6) u.acc=0; u.lastMv=G.t; u.acc=Math.min(1,(u.acc||0)+dt/3.5); gk=.5+.7*Math.min(u.acc, clamp(rem/7,.3,1)); u.gk=gk; }
+  if(isSiege(u)) gk=siegeStep(u,dx,dz,dt);   // V2.8: schwer anrollen, langsam drehen
   const ck = cellIdx(u.x,u.z), step = u.speed*gk*dt*(ck>=0 && G.road[ck] ? 1.5 : 1)*(hasTech(u.owner,'pferdezucht')?1.1:1);
   // Tore: eigene und Verbündete gehen durch, Feinde bleiben vor dem geschlossenen Tor stehen (und greifen es an)
   if(G.gateAt){ const nk=cellIdx(u.x+dx/d*Math.max(step,.35), u.z+dz/d*Math.max(step,.35)), gt=nk>=0 && nk!==ck ? G.gateAt[nk] : null;
@@ -6090,7 +6116,7 @@ function followPath(u,dt){
   /* V1.03: Wegpunkt gilt schon aus 0,3 m als erreicht (im Gedränge wird man daran vorbeigeschoben – sonst dreht man sich um den Punkt im Kreis) */
   const mid=u.pi<u.path.length-1; let past=false; if(mid && d<3){ const [nx,nz]=u.path[u.pi+1]; past = Math.hypot(nx-u.x,nz-u.z) < Math.hypot(nx-tx,nz-tz); }   // V1.1: schon am Zwischenpunkt vorbei?
   if(d<=step+.05 || (mid && (d<1.2 || past))){ if(d<=step+.05 && !mid){ u.x=tx; u.z=tz; } u.pi++;   /* V1.1: Zwischenpunkte gelten ab 1,2 m – im Gedränge kein Stop-and-go mehr */ if(u.pi>=u.path.length){ u.pathEnd=true; return true; } return false; }
-  u.x += dx/d*step; u.z += dz/d*step; { let df=Math.atan2(dx,dz)-u.face; df=Math.atan2(Math.sin(df),Math.cos(df)); const mx=9*dt; u.face += Math.abs(df)<=mx ? df : Math.sign(df)*mx; }   /* V1.03: höchstens ~1,5 Umdrehungen pro Sekunde – kein Kreiseln */
+  u.x += dx/d*step; u.z += dz/d*step; { let df=Math.atan2(dx,dz)-u.face; df=Math.atan2(Math.sin(df),Math.cos(df)); const mx=(isSiege(u)?.95:9)*dt; u.face += Math.abs(df)<=mx ? df : Math.sign(df)*mx; }   /* V1.03: höchstens ~1,5 Umdrehungen pro Sekunde – kein Kreiseln */
   u.moving=true;
   return false;
 }
@@ -6143,7 +6169,7 @@ function updateWorker(u,dt){
   u.moving=false; u.working=false;
   const gatherRate = ((u.owner===0 && G.civ[0]==='China') ? 1.15 : 1) * (u.owner!==0 ? aiD(G.players[u.owner]).gather : 1) * harvK() * (u.ageSt==='alt' ? .75 : 1);
   if(u.inside && u.inside.kind==='tower'){ updateTowerCrew(u,dt); u.ring.visible=false; return; }
-  if(isSoldier(u)){ u.scanT=(u.scanT||0)-dt; if(u.scanT<=0){ u.scanT=.5; if(u.state==='idle'){ const f=nearestFoe(u, u.pin ? UNIT[u.kind].range+.6 : UNIT[u.kind].ranged?10:7); if(f) cmdAttack(u,f);
+  if(isSoldier(u)){ u.scanT=(u.scanT||0)-dt; if(u.scanT<=0){ u.scanT=.5; if(u.state==='idle'){ const f=nearestFoe(u, u.pin ? UNIT[u.kind].range+.6 : isSiege(u)?(u.kind==='ram'?0:UNIT[u.kind].range-3):UNIT[u.kind].ranged?10:7); if(f) cmdAttack(u,f);
       else if(u.post && Math.hypot(u.post.x-u.x,u.post.z-u.z)>1.6){ u.state='move'; u.goal={x:u.post.x,z:u.post.z,tries:0}; moveTo(u,u.post.x,u.post.z); } } } }   // nach dem Kampf zurück an den Platz
   if(u.inside){ u.x=u.inside.x; u.z=u.inside.z; u.mesh.position.set(u.x,-100,u.z); u.ring.visible=false; if(u.inHut){ const stay=(u.kind==='kid'||u.ageSt==='greis') && nightNow(); if(!stay) u.hutT-=dt; if((u.hutT<=0 && !stay) || u.inside.dead){ exitHut(u); return; } } else if(u.inside.dead){ u.inside=null; } return; }
   if((u.kind==='kid' || u.ageSt==='greis') && homeLife(u,dt)) { /* geht heim */ }
@@ -6185,10 +6211,12 @@ function updateWorker(u,dt){
       if(followPath(u,dt)) moveTo(u,h.x,h.z); break; }
     case 'garrison': {
       const b=u.site; if(!b || b.dead){ u.state='idle'; u.site=null; break; }
+      if(!b.size){ if(near(u,b.x,b.z,b.boat?3.4:2.3)){ boardUnit(u,b); break; } u.repath-=dt; if(u.repath<=0||!u.path||u.pi>=u.path.length){ u.repath=1.2; moveTo(u,b.x,b.z); } followPath(u,dt); break; }   // V2.8: Belagerungsturm / Schiff
       if(reach(u,b.x,b.z,b.size*.5+1.4)){ enterTower(u,b); break; }
       u.repath-=dt; if(!u.path || u.pi>=u.path.length){ if(u.repath<=0){ u.repath=1; moveTo(u,b.x,b.z); } }
       followPath(u,dt); break; }
     case 'attack': {
+      if(isSiege(u)){ siegeAttack(u,dt); break; }   // V2.8
       if(u.target && u.target.inside && u.target.inside.kind==='tower') u.target=u.target.inside;
       const t=u.target; if(!alive(t)){ u.target=null; let nx=u.seek && u.owner===0 ? seekFoe(u) : null;
         // V2.41: nach einem zerstörten Gebäude (oder besiegten Feind) selbst weiterkämpfen – nächster Feind oder nächstes feindliches Gebäude in der Nähe
@@ -6312,7 +6340,8 @@ function updateWorker(u,dt){
   let df = u.face - m.rotation.y; df = Math.atan2(Math.sin(df),Math.cos(df)); m.rotation.y += df*Math.min(1,dt*10);
   u.phase += dt*(u.moving?8.5*Math.min(1.2,(u.speed||2.2)/(3.1*WALK_K)):u.working?6:2);
   if(m.isRigged && u.kind==='worker') fishSpear(m, u.working && u.state==='gather' && u.target && u.target.fish);
-  if(m.isRigged){ const shoot = u.working && UNIT[u.kind] && UNIT[u.kind].ranged; if(m.bowK) setBowSlot(m, shoot); if(!G.farView && m.visible) poseRig(m, u.moving?'walk':shoot?'shoot':u.working?'work':'idle', shoot ? 1-clamp(u.cd/UNIT[u.kind].cd,0,1) : u.phase); if(u.stoop && m.rig && m.rig.spine){ m.rig.spine.rotation.x+=u.stoop; m.rig.neck && (m.rig.neck.rotation.x-=u.stoop*.5); } }
+  if(m.siege) poseSiege(u,dt);   // V2.8
+  else if(m.isRigged){ const shoot = u.working && UNIT[u.kind] && UNIT[u.kind].ranged; if(m.bowK) setBowSlot(m, shoot); if(!G.farView && m.visible) poseRig(m, u.moving?'walk':shoot?'shoot':u.working?'work':'idle', shoot ? 1-clamp(u.cd/UNIT[u.kind].cd,0,1) : u.phase); if(u.stoop && m.rig && m.rig.spine){ m.rig.spine.rotation.x+=u.stoop; m.rig.neck && (m.rig.neck.rotation.x-=u.stoop*.5); } }
   else if(m.mounted){ u.mounted=true;
     if(m.body.quad && m.body.quad.horse){ const gk=u.moving?(u.gk||.5):0, trot=gk<.8; m.body.quad.gait=trot?'trot':'gallop';   // V2.2: Gangart und Schrittfrequenz passend zum Tempo
       u.hph=(u.hph||0)+dt*(u.moving ? 2*Math.PI*(u.speed*gk)/(trot?2.1:3.6) : 1); }
@@ -6331,7 +6360,7 @@ function updateWorker(u,dt){
   }
   m.load.visible = u.carry.amt>0.5;
   if(m.load.visible) m.load.material = mat(LOADCOL[u.carry.type]);
-  u.ring.position.set(u.x, m.position.y+.06, u.z); u.ring.scale.setScalar(1);
+  u.ring.position.set(u.x, m.position.y+.06, u.z); u.ring.scale.setScalar(m.siege?2.6:1);
   updateBar(u);
 }
 let panelT = 0; function drawPanelSoon(){ panelT = .25; }
@@ -6813,7 +6842,7 @@ function updateBuilding(b,dt){
       if(UNIT[qk].mounted){ const hs=horsesOf(b.owner).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z)); if(hs[0]){ quietRemoveUnit(hs[0]); if(b.owner===0) updateHUD(); } }   // das Pferd wird zum Reitpferd
       const a=G.rand()*6.28; let sx=b.x+Math.cos(a)*(b.size*.5+1.2), sz=b.z+Math.sin(a)*(b.size*.5+1.2); const k=cellIdx(sx,sz); if(k<0||G.grid[k]){ const nf=nearestFree(Math.floor(sx+G.NX/2),Math.floor(sz+G.NZ/2)); if(nf>=0){ sx=nf%G.NX-G.NX/2+.5; sz=((nf/G.NX)|0)-G.NZ/2+.5; } }
       const u=spawnWorker(b.owner, sx, sz, qk); u.home=b; popRecount();   /* wohnt in der Kriegerhütte */
-      if(b.owner===0){ updateHUD(); EE.vib(15); EE.sfx('trained',.8); EE.toast(qk==='shaman'?'🙏 '+UNIT.shaman.name+' ist bereit – er kann Feinde bekehren und deine Krieger segnen':qk==='healer'?'🌿 '+UNIT.healer.name+' ist bereit – er heilt Krieger in seiner Nähe':qk==='chief'?'👑 '+UNIT.chief.name+' ist bereit – Krieger in seiner Nähe kämpfen stärker':'⚔️ '+UNIT[qk].name+' ausgebildet ('+milNow(0)+'/'+milCap(0)+')'); }
+      if(b.owner===0){ updateHUD(); EE.vib(15); EE.sfx('trained',.8); EE.toast(qk==='shaman'?'🙏 '+UNIT.shaman.name+' ist bereit – er kann Feinde bekehren und deine Krieger segnen':qk==='healer'?'🌿 '+UNIT.healer.name+' ist bereit – er heilt Krieger in seiner Nähe':qk==='chief'?'👑 '+UNIT.chief.name+' ist bereit – Krieger in seiner Nähe kämpfen stärker':UNIT[qk].siege?'⚙️ '+UNIT[qk].name+' ist fertig gebaut':'⚔️ '+UNIT[qk].name+' ausgebildet ('+milNow(0)+'/'+milCap(0)+')'); }
       if(b.rally) cmdMove(u, b.rally.x, b.rally.z); }
     if(G.selB===b) drawPanelSoon(); return; }
   if(p.pop>=p.popCap && b.queue[0]!=='horse'){ if(b.owner===0 && !b.warned){ EE.toast('Zu wenig Platz – baue eine Hütte'); b.warned=true; } return; }
@@ -6984,10 +7013,15 @@ function updateAIWar(p, mine, tc){
   const want = Math.round((atWar||aiAtWar(p.id) ? 8 + G.t/60 : 5 + G.t/120) * D.army);   // V4.10: größere Grundarmee
   for(const b of barrs){ if(b.built<1 || b.queue.length>=2 || milRoom(p.id)<=0 || !freeFarmers(p.id).some(u=>u.sex!=='f')) continue;
     if(soldiers.length + b.queue.length < want){ const pool=['spear','spear'].concat(unitOK(p.id,'club')?['club','club']:[], unitOK(p.id,'bow')?['bow','bow']:[], unitOK(p.id,'hspear')&&horsesOf(p.id,true).length>mountedQueued(p.id)?['hspear','hbow']:[], unitOK(p.id,'chief')&&chiefFree(p.id)&&!G.builds.some(o=>o.owner===p.id&&o.queue&&o.queue.includes('chief'))?['chief']:[]), k=pool[(G.rand()*pool.length)|0], c=UNIT[k].cost; if(canPay(p,c)){ pay(p,c); b.queue.push(k); } } }
+  // V2.8: Belagerungswerkstatt – im Krieg Rammbock, Katapulte und Ballisten
+  if((G.era|0)>=1 && MODELS.a_ram && isUnlocked(p.id,'siegeworks')){ const sw=G.builds.filter(b=>b.owner===p.id && b.kind==='siegeworks' && !b.dead);
+    if(!sw.length){ if(barrs.some(b=>b.built>=1) && !building && soldiers.length>=5 && canPay(p,bcost(p.id,'siegeworks'))) aiPlace(p,'siegeworks',tc.x,tc.z,12,24,free,3); }
+    else { const b=sw.find(q=>q.built>=1), nS=mine.filter(isSiege), cnt=k=>nS.filter(u=>u.kind===k).length, mx=(atWar||aiAtWar(p.id)?3:1)+(p.diff|0);
+      if(b && !b.queue.length && nS.length<mx && milRoom(p.id)>0 && freeFarmers(p.id).some(u=>u.sex!=='f')){ const k=!cnt('ram')?'ram':cnt('catapult')<=cnt('ballista')?'catapult':'ballista'; if(canPay(p,UNIT[k].cost)){ pay(p,UNIT[k].cost); b.queue.push(k); } } } }
   // Wachtürme vor der Stadt, mit Kriegern besetzt
   const towers = G.builds.filter(b=>b.owner===p.id && b.kind==='tower');
   if(towers.length < (G.t>240?1:0) + (G.t>600?1:0) && barrs.some(b=>b.built>=1) && !building) aiPlace(p,'tower',tc.x,tc.z,9,15,free,2);
-  for(const tw of towers){ if(tw.built>=1 && typeof crew==='function' && crew(tw).length<2){ const s=soldiers.find(u=>u.state==='idle'); if(s && typeof cmdGarrison==='function') cmdGarrison(s,tw); } }
+  for(const tw of towers){ if(tw.built>=1 && typeof crew==='function' && crew(tw).length<2){ const s=soldiers.find(u=>u.state==='idle'&&!isSiege(u)); if(s && typeof cmdGarrison==='function') cmdGarrison(s,tw); } }
   // Land erweitern: Stadtzentrum im freien Nachbargebiet
   p.expT = (p.expT ?? (240 + G.rand()*180)/D.wave) - 1.5;
   if(p.expT<=0 && workers.length>=10 && canPay(p, bcost(p.id,'tc')) && !G.builds.some(b=>b.owner===p.id && b.kind==='tc' && b.built<1)){
@@ -7457,7 +7491,7 @@ function update(dt){
       if(far || lazy){ u.accT=(u.accT||0)+dt; if((fr+i)%(far?4:2)) continue; const t=u.accT; u.accT=0; updateWorker(u,Math.min(t,.3)); }
       else { if(u.accT){ updateWorker(u,Math.min(u.accT+dt,.25)); u.accT=0; } else updateWorker(u,dt); } } } PS('Einheiten');
   updatePopulation(dt);
-  G.dtW=dt; updateArrows(dt); updateBlood(dt); updateDebris(dt); updateDolphins(dt); updateSharks(dt); updatePets(dt); updateFish(dt); if(G.alarmT) G.alarmT=Math.max(0,G.alarmT-dt);
+  G.dtW=dt; updateArrows(dt); updateSiegeAll(dt); updateBlood(dt); updateDebris(dt); updateDolphins(dt); updateSharks(dt); updatePets(dt); updateFish(dt); if(G.alarmT) G.alarmT=Math.max(0,G.alarmT-dt);
   PS('Effekte/Tiere');
   // Tiere weit weg von der Kamera nur jedes 4. Bild (mit 4-facher Zeit) – spart viel Rechenzeit
   { const cx=G.camS.x, cz=G.camS.z, R=G.camS.dist*2.5+50, f=(G.fr2=(G.fr2||0)+1);
@@ -7667,7 +7701,7 @@ function camResetStep(dt){
     if(Math.abs(dy)<.003){ S.yaw=0; G.camReset=false; } }
   if(n){ const deg=Math.round(S.yaw*57.3); if(deg!==G.needleDeg){ G.needleDeg=deg; n.setAttribute('transform','rotate('+deg+' 12 12)'); } }
 }
-function render(){ camResetStep(G.dtW||.016); updateDayNight(); updateCam(); updateWeather(G.dtW||.016); updateTorchShaderLight(); updateRegionOverlay(); updateBirds(G.dtW||.016); G.fr=(G.fr||0)+1; if(G.renderer.shadowMap.enabled && (G.follow ? G.fr%4===0 : (G.fr%2===0 || G.camMoved))) G.renderer.shadowMap.needsUpdate=true; G.camMoved=false; G.renderer.render(G.scene, G.cam); }
+function render(){ camResetStep(G.dtW||.016); updateDayNight(); updateCam(); if(G.camShk>.002){ const k=G.camShk; G.cam.position.x+=(Math.random()-.5)*k; G.cam.position.y+=(Math.random()-.5)*k; G.camShk*=.88; } updateWeather(G.dtW||.016); updateTorchShaderLight(); updateRegionOverlay(); updateBirds(G.dtW||.016); G.fr=(G.fr||0)+1; if(G.renderer.shadowMap.enabled && (G.follow ? G.fr%4===0 : (G.fr%2===0 || G.camMoved))) G.renderer.shadowMap.needsUpdate=true; G.camMoved=false; G.renderer.render(G.scene, G.cam); }
 
 /* ============================================================
    MINIKARTE
@@ -8419,7 +8453,7 @@ function tapAt(sx,sy){
     if(hit && hit.r && hit.r.kind==='oil'){ EE.toast(RES_DE[hit.r.kind]+'-Vorkommen – kann noch nicht abgebaut werden'); return; }
     if(hit && hit.r && mine.length && mine.every(u=>u.ageSt==='greis')){ EE.toast('Zu alt zum Arbeiten'); return; }
     if(hit && hit.r){ mine.filter(u=>u.ageSt!=='greis').forEach(u=>(u.auto=u.seek=u.hold=false,u.post=null,u.pin&&setPin(u,false),0)||cmdGather(u,hit.r)); marker(hit.r.x,hit.r.z,0xffd24a); if(mine.some(u=>u.kind==='worker')) iconMarker(hit.r, resIcon(hit.r)); EE.vib(10); drawPanel(); return; }
-    if(hit && hit.b && hit.b.owner===0 && hit.b.kind==='tower' && hit.b.built>=1 && mine.some(isSoldier)){ const ss=mine.filter(isSoldier), free=Math.max(0,TOWER_MAX-crew(hit.b).length);
+    if(hit && hit.b && hit.b.owner===0 && hit.b.kind==='tower' && hit.b.built>=1 && mine.some(isSoldier)){ const ss=mine.filter(u=>isSoldier(u)&&!isSiege(u)), free=Math.max(0,TOWER_MAX-crew(hit.b).length);
       if(!free){ EE.toast('Der Wachturm ist voll'); return; }
       ss.slice(0,free).forEach(u=>cmdGarrison(u,hit.b)); marker(hit.b.x,hit.b.z,0xffffff); EE.vib(10);
       EE.toast(Math.min(free,ss.length)+' Krieger '+(Math.min(free,ss.length)>1?'gehen':'geht')+' in den Wachturm'+(ss.length>free?' (voll)':'')); return; }
@@ -8563,19 +8597,21 @@ const stoneW=()=>!!(G && (G.era|0)>=1 && MODELS.a_wall && MODELS.a_gate);
 function stoneBatch(ghost){ const M=MODELS.a_wall;
   if(!G.stLod){ G.stLod=new T.BoxGeometry(.24,.5,.155); G.stLod.translate(0,.25,0); G.stLodMat=new T.MeshLambertMaterial({color:0x86725a}); G.stLodMatB=new T.MeshLambertMaterial({color:0x86725a, transparent:true, opacity:.55}); G.stGhost=M.mat.clone(); G.stGhost.transparent=true; G.stGhost.opacity=.55; }
   return batch(ghost?'wall:steinB':'wall:stein', M.geo, ghost?G.stGhost:M.mat, {shadow:true, lod:SE_HD?null:G.stLod, lodMat:ghost?G.stLodMatB:G.stLodMat, full:true, cs:16, lr:[28,40,60,80]}); }
+function dmgBatch(g){ const stone=g.wallStone, s=g.wallD, k='wall:d'+(stone?'s':'p')+s; if(!g.lodG){ const bb=g.boundingBox, H=(bb.max.y-bb.min.y)*(s===1?.72:.44); g.lodG=new T.BoxGeometry((bb.max.x-bb.min.x),H,(bb.max.z-bb.min.z)*.9); g.lodG.translate((bb.max.x+bb.min.x)/2,bb.min.y+H/2,(bb.max.z+bb.min.z)/2); g.lodM=new T.MeshLambertMaterial({color:stone?0x86725a:0x6b4a2a}); g.bk=k+'_'+(dmgBatch.n=(dmgBatch.n||0)+1); }
+  return batch(g.bk, g, (stone?MODELS.a_wall:MODELS.palisade).mat, {shadow:true, lod:SE_HD?null:g.lodG, lodMat:g.lodM, full:true, cs:16, lr:[28,40,60,80]}); }   // V2.8: beschädigte Mauerstücke
 function wallBatch(ghost,stone){ if(stone) return stoneBatch(ghost); if(!MODELS.palisade) return null;
   if(!ghost) return batch('wall:pal', MODELS.palisade.geo, MODELS.palisade.mat, {shadow:true, lod:SE_HD?null:palLod(), lodMat:G.palLodMat, full:true, cs:16, lr:[20,28,40,55]});   // PC-Fassung: immer das echte Modell (gebündelt), keine vereinfachte Fern-Mauer
   const gm=G.palGhostMat||(G.palGhostMat=(()=>{ const m=MODELS.palisade.mat.clone(); m.transparent=true; m.opacity=.55; return m; })());   // Baustellen: halb durchsichtig wie bisher
   return batch('wall:palB', MODELS.palisade.geo, gm, {shadow:true, lod:SE_HD?null:palLod(), lodMat:G.palLodMatB, full:true, cs:16, lr:[20,28,40,55]}); }
 function wallInst(b){ if(b.dead || b.kind!=='wall' || !b.mesh) return; const ghost=b.built<1;
   if(b.wRef){ if(b.wGhost===ghost) return; wallUninst(b); }
-  const ch=b.mesh.children[0]; if(!ch || !ch.isMesh) return; const stone=!!MODELS.a_wall && ch.geometry===MODELS.a_wall.geo; if(!stone && !(MODELS.palisade && ch.geometry===MODELS.palisade.geo)) return;
-  const B=wallBatch(ghost,stone); if(!B) return; b.mesh.updateMatrixWorld(true); const ref=batchAdd(B, Math.floor((b.x+G.NX/2)/16)+','+Math.floor((b.z+G.NZ/2)/16), ch.matrixWorld, null); (ref.c.refs||(ref.c.refs=[]))[ref.i]=ref; b.wRef=ref; b.wGhost=ghost; b.mesh.visible=false; if(b.mesh.parent) G.scene.remove(b.mesh); }
+  const ch=b.mesh.children[0]; if(!ch || !ch.isMesh) return; const dg=ch.geometry.wallD?ch.geometry:null, stone=!!MODELS.a_wall && ch.geometry===MODELS.a_wall.geo; if(!dg && !stone && !(MODELS.palisade && ch.geometry===MODELS.palisade.geo)) return;
+  const B=dg?dmgBatch(dg):wallBatch(ghost,stone); if(!B) return; b.mesh.updateMatrixWorld(true); const ref=batchAdd(B, Math.floor((b.x+G.NX/2)/16)+','+Math.floor((b.z+G.NZ/2)/16), ch.matrixWorld, null); (ref.c.refs||(ref.c.refs=[]))[ref.i]=ref; b.wRef=ref; b.wGhost=ghost; b.mesh.visible=false; if(b.mesh.parent) G.scene.remove(b.mesh); }
 function wallProg(b){ const r=b.wRef; if(!r) return; if(b.built>=1 && b.wGhost){ wallInst(b); return; } const ch=b.mesh.children[0]; b.mesh.updateMatrixWorld(true); ch.matrixWorld.toArray(r.c.m, r.i*16); r.B.dirty=true; }   // Baustelle wächst: nur die Höhe im Bündel nachziehen
 function wallUninst(b){ const r=b.wRef; if(!r) return; b.wRef=null; b.wGhost=null; const c=r.c, last=c.n-1;
   if(r.i!==last){ c.m.copyWithin(r.i*16, last*16, last*16+16); c.c.copyWithin(r.i*3, last*3, last*3+3); const mv=c.refs[last]; if(mv){ mv.i=r.i; c.refs[r.i]=mv; } }
   c.refs[last]=undefined; c.n=Math.max(0,c.n-1); r.B.dirty=true; if(b.mesh){ b.mesh.visible=true; if(!b.mesh.parent) G.scene.add(b.mesh); } }
-function wallSweep(){ G.wSwT=(G.wSwT||0)-1; if(G.wSwT>0) return; G.wSwT=5; for(const b of G.builds) if(b.kind==='wall' && !b.dead && (!b.wRef || b.wGhost!==(b.built<1))) wallInst(b); }
+function wallSweep(){ G.wSwT=(G.wSwT||0)-1; if(G.wSwT>0) return; G.wSwT=5; for(const b of G.builds) if(b.kind==='wall' && !b.dead){ if(!b.wRef || b.wGhost!==(b.built<1)) wallInst(b); wallStage(b); } }
 /* V2.6: Stadttor der Antike (Modell von Erdal). Das Tor ist breiter als die Lücke – die Mauerstücke daneben laufen in die Türme hinein.
    Das Fallgitter fährt nach oben hinter den Torbogen: Stäbe werden von oben her kürzer, Querstäbe und Spitzen fahren mit. */
 const TOR_S=4, TOR_FREE=.95;   // Maßstab · halbe Durchfahrt in Metern
@@ -9595,6 +9631,130 @@ async function perfTest(){ if(!G || !G.running || G.perfRun) return; G.perfRun=t
   G.perfTxt=txt;
 }
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#bPerf')){ if(G&&G.running) perfTest(); else EE.toast('Der Leistungstest läuft nur im Spiel'); } });
+/* ============================================================
+   V2.8 BELAGERUNG: Katapult, Balliste, Rammbock, Belagerungsturm – mit Physik
+   Steine und Bolzen fliegen in einer Wurfbahn mit Schwerkraft, treffen, was im Weg steht, und zerspringen.
+   Mauern brechen Stück für Stück: Zinnen weg → halbe Mauer → Einsturz (die Brocken fliegen in Schussrichtung).
+   ============================================================ */
+const SIEGE_M={ catapult:['a_catapult',3.3], ballista:['a_ballista',2.6], ram:['a_ram',3.4], siegetower:['a_siegetower',3.0] };
+const SIEGE_IC={ catapult:'an_katapult', ballista:'an_ballista', ram:'an_rammbock', siegetower:'an_siegetower' };
+const isSiege=u=>!!(u && UNIT[u.kind] && UNIT[u.kind].siege), TURM_MAX=8;
+function siegeParts(k){ const M=MODELS[k]; if(!M||!M.teile) return null; if(M.sub) return M.sub; const ix=M.geo.index.array; M.sub={};
+  for(const [n,st,ct,px,py,pz] of M.teile){ const g=new T.BufferGeometry(); for(const a in M.geo.attributes) g.setAttribute(a,M.geo.attributes[a]); g.setIndex(new T.BufferAttribute(ix.slice(st,st+ct),1)); g.boundingSphere=M.geo.boundingSphere||(M.geo.computeBoundingSphere(),M.geo.boundingSphere).clone(); g.boundingBox=M.geo.boundingBox; M.sub[n]={g,p:[px,py,pz]}; }
+  return M.sub; }
+function makeSiege(kind,color){ const [k,w]=SIEGE_M[kind], S=siegeParts(k); if(!S) return null; const M=MODELS[k], bb=M.geo.boundingBox; if(!M.hell){ M.hell=1; const h=kind==='siegetower'?1.75:kind==='ballista'?1.7:kind==='ram'?1.25:1.05; M.mat.color=new T.Color(h,h*.97,h*.9); }   // sehr dunkle Vorlagen aufhellen
+  const s=w/Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z);
+  const g=new T.Group(), b=new T.Group(); b.scale.setScalar(s); g.add(b); const P={};
+  for(const n in S){ const o=new T.Mesh(S[n].g,M.mat); o.castShadow=o.receiveShadow=true; if(n==='rumpf'){ b.add(o); P[n]=o; continue; } const pv=new T.Group(); pv.position.set(...S[n].p); o.position.set(-S[n].p[0],-S[n].p[1],-S[n].p[2]); pv.add(o); b.add(pv); P[n]=pv; }
+  if(P.stein&&P.arm){ b.remove(P.stein); P.stein.position.set(0,0,0); P.arm.add(P.stein); }
+  const H=(bb.max.y-bb.min.y)*s, L=(bb.max.z-bb.min.z)*s, W=(bb.max.x-bb.min.x)*s, fy=kind==='siegetower'?H*.86:kind==='ram'?H*.93:kind==='catapult'?H*.16:H*.3, fz=kind==='siegetower'?-L*.2:kind==='ballista'?-L*.2:-L*.3, fx=kind==='siegetower'?W*.25:kind==='ram'?0:kind==='catapult'?W*.27:0;   // kleine Fahne in der Landesfarbe
+  const pole=new T.Mesh(GEO.box,mat(0x4a3018)); pole.scale.set(.05,.95,.05); pole.position.set(fx,fy+.4,fz); g.add(pole); const fl=new T.Mesh(GEO.box,mat(color)); fl.scale.set(.03,.3,.5); fl.position.set(fx,fy+.7,fz-.26); g.add(fl);
+  g.siege={body:b,P,s,L,W,H,kind,flag:fl}; g.load=new T.Object3D(); g.load.visible=false; g.userData.key=kind; return g; }
+/* ---- Fahren: schwer anrollen, langsam drehen, Räder rollen passend zum Weg, Neigung folgt dem Gelände ---- */
+function siegeStep(u,dx,dz,dt){ let df=Math.atan2(dx,dz)-u.face; df=Math.atan2(Math.sin(df),Math.cos(df)); const go=Math.max(0,Math.cos(df)), want=go*go*go;
+  if(G.t-(u.lastMv??-9)>.5) u.acc=0; u.lastMv=G.t; const a=u.acc||0; u.acc=a<want?Math.min(want,a+dt*.45):Math.max(want,a-dt*1.4); return Math.max(.06,u.acc); }
+function siegeTurn(u,ang,dt,rate){ let df=ang-u.face; df=Math.atan2(Math.sin(df),Math.cos(df)); const mx=(rate||.8)*dt; u.face+=Math.abs(df)<=mx?df:Math.sign(df)*mx; return Math.abs(df); }
+function siegeFoeB(u,R){ let best=null,bd=R; const ram=u.kind==='ram'; for(const b of G.builds){ if(b.dead||b.kind==='road'||b.kind==='torch'||b.kind==='field'||!hostile(u.owner,b.owner)) continue; let d=Math.hypot(b.x-u.x,b.z-u.z)-b.size*.5; if(ram&&b.kind==='gate') d-=6; if(d<bd){ bd=d; best=b; } } return best; }
+function siegeAttack(u,dt){ const U=UNIT[u.kind]; let t=u.target;
+  if(t && t.inside && t.inside.size) t=u.target=t.inside;
+  if(!alive(t) || (u.kind==='ram' && !t.size)){ t=u.pin?null:(u.kind==='ram'?siegeFoeB(u,26):(nearestFoe(u,U.range)||siegeFoeB(u,U.range+8))); u.target=t; u.repath=0; if(!t){ u.state='idle'; u.path=null; return; } }
+  const dc=Math.hypot(t.x-u.x,t.z-u.z), d=dc-(t.size?t.size*.5+.2:.35), over=u.kind==='siegetower'&&t.seg&&crewOf(u).length>0, R=over?1.5:U.range+hiR(u,t);
+  if(u.anT!=null && u.anT<1.1) return;   // Schuss läuft gerade – stehen bleiben
+  if(d<(over?0:(U.minR||0)) && dc>.1){ if(u.pin){ return; } if(!u.path||u.pi>=u.path.length){ const k=((U.minR||0)-d+3)/dc; moveTo(u,u.x+(u.x-t.x)*k,u.z+(u.z-t.z)*k); } followPath(u,dt); return; }   // zu nah für einen Wurf: zurückrollen
+  if(d<=R || (t.size&&u.pathEnd&&(!u.path||u.pi>=u.path.length)&&d<=R+1.6&&u.kind==='ram')){ u.path=null; u.cd-=dt; u.acc=0;
+    if(siegeTurn(u,Math.atan2(t.x-u.x,t.z-u.z),dt,.9)<.05 && u.cd<=0){ if(over){ towerOver(u,t); u.cd=2; return; } u.cd=U.cd*(.95+G.rand()*.1); u.anT=0; u.anHit=false; u.anTg=t; sfxAt('chop',u.x,u.z,.7); }
+    return; }
+  if(u.pin){ u.target=null; u.state='idle'; return; }
+  u.repath-=dt; const mv=!u.apT||Math.hypot(t.x-u.apT.x,t.z-u.apT.z)>3; if(!u.path||u.pi>=u.path.length||(u.repath<=0&&mv)){ u.repath=1; u.apT={x:t.x,z:t.z}; let gx=t.x, gz=t.z; if(t.seg&&(over||u.kind==='ram')){ const a=t.seg.ang||0; let nx=-Math.sin(a), nz=Math.cos(a); if((u.x-t.x)*nx+(u.z-t.z)*nz<0){ nx=-nx; nz=-nz; } gx+=nx*1.9; gz+=nz*1.9; }   // von der eigenen Seite an die Mauer heran
+    moveTo(u,gx,gz); }
+  if(!u.path||u.pi>=u.path.length){ u.path=[[t.x,t.z]]; u.pi=0; } followPath(u,dt); }
+const SREL={catapult:.3, ballista:.06, ram:.95, siegetower:.06};   // so lange nach dem Auslösen fliegt der Stein los bzw. trifft der Balken
+const _sv=new T.Vector3(), _sq=new T.Quaternion();
+function poseSiege(u,dt){ const m=u.mesh, g=m.siege, P=g.P, U=UNIT[u.kind];
+  // Räder: gerollte Strecke / Radius
+  const mvd=Math.hypot(u.x-(u.px??u.x),u.z-(u.pz??u.z)); u.px=u.x; u.pz=u.z; if(mvd<1){ u.rollS=(u.rollS||0)+mvd; for(const n of ['r1','r2']) if(P[n]) P[n].rotation.x=u.rollS/((P[n].position.y||.2)*g.s); }
+  // Gelände: Neigung aus vier Punkten unter den Rädern, träge nachgeführt
+  if(!G.farView && m.visible){ const f=m.rotation.y, s=Math.sin(f), c=Math.cos(f), a=g.L*.32, w=g.W*.4, hf=getH(u.x+s*a,u.z+c*a), hb=getH(u.x-s*a,u.z-c*a), hr=getH(u.x+c*w,u.z-s*w), hl=getH(u.x-c*w,u.z+s*w), k=Math.min(1,dt*5);
+    u.tx=(u.tx||0)+(Math.atan2(hb-hf,2*a)-(u.tx||0))*k; u.tz=(u.tz||0)+(Math.atan2(hr-hl,2*w)-(u.tz||0))*k; m.rotation.order='YXZ'; m.rotation.x=clamp(u.tx,-.5,.5); m.rotation.z=clamp(u.tz,-.4,.4); m.position.y=(hf+hb+hr+hl)/4;
+    // Fahrt: leichtes Ruckeln, Abbremsen/Anfahren nickt den Aufbau
+    const v=mvd/Math.max(dt,.001); u.sv=(u.sv||0)+(v-(u.sv||0))*Math.min(1,dt*3); const jerk=clamp((v-u.sv)*.035,-.05,.05); g.body.rotation.x=-jerk+(v>.1?Math.sin(u.rollS*5.1)*.006+Math.sin(u.rollS*11.3)*.004:0); g.body.rotation.z=v>.1?Math.sin(u.rollS*7.7)*.007:0; g.body.position.z=0; }
+  if(u.anT==null) return; u.anT+=dt; const t=u.anT, rel=SREL[u.kind], tg=u.anTg;
+  if(u.kind==='catapult'){ const e0=1.2; let a; if(t<.42) a=e0*Math.pow(t/.42,2.2); else { const q=t-.42; a=e0+Math.exp(-q*5)*Math.sin(q*22)*.13; if(t>1.3) a=e0*(1-Math.min(1,(t-1.3)/Math.max(1,U.cd-2.2))); }   // hochschnellen → am Anschlag nachfedern → langsam zurückkurbeln
+    P.arm.rotation.x=a; const q=t-.4; if(q>0&&q<1.4) g.body.rotation.x+=Math.exp(-q*4.5)*Math.sin(q*17)*.045;   // der Rahmen bockt beim Anschlag
+    if(P.stein){ P.stein.visible=t<rel||t>U.cd-1; } }
+  if(u.kind==='ballista'||u.kind==='siegetower'){ if(P.bolzen) P.bolzen.visible=t<rel||t>U.cd-.8; const q=t-rel; if(q>0&&q<.8) g.body.position.z=-Math.exp(-q*7)*Math.sin(Math.min(q*24,Math.PI))*.12; }
+  if(u.kind==='ram'){ const A=.42/g.s, B=.5/g.s; let z; if(t<.62) z=-A*Math.sin(t/.62*Math.PI/2); else if(t<rel){ const q=(t-.62)/(rel-.62); z=-A+(A+B)*q*q; } else { const q=t-rel; z=B*Math.exp(-q*2.6)*Math.cos(q*5.2); }   // zurückziehen, durchschwingen, aufprallen, auspendeln
+    P.arm.position.z=g.zA==null?(g.zA=P.arm.position.z):g.zA; P.arm.position.z+=z; P.arm.position.y=(g.yA==null?(g.yA=P.arm.position.y):g.yA)+z*z*.22; if(t>rel&&t<rel+.7){ const q=t-rel; g.body.position.z=-Math.exp(-q*6)*Math.sin(q*18)*.07; } }
+  if(!u.anHit && t>=rel){ u.anHit=true; if(alive(tg)) siegeFire(u,tg); }
+  if(t>=U.cd*.98||(u.kind==='ram'&&t>2.3)){ u.anT=null; if(P.arm&&u.kind==='catapult') P.arm.rotation.x=0; if(u.kind==='ram'){ P.arm.position.z=g.zA; P.arm.position.y=g.yA; } if(P.stein) P.stein.visible=true; if(P.bolzen) P.bolzen.visible=true; } }
+/* ---- Geschosse mit echter Wurfbahn ---- */
+const SHOTS=[], BOLTS=[], GRAV=9.81;
+function siegeDmg(u,t){ const U=UNIT[u.kind]; return (t.size?U.atk*U.bld:U.atk)*(.85+G.rand()*.3)*atkMul(u); }
+function stoneMat(){ return G.stMat||(G.stMat=[0x8f7d68,0x7c6c5a,0xa08d74].map(c=>new T.MeshLambertMaterial({color:c,flatShading:true}))); }
+const CHUNK=[]; function chunkGeo(){ if(!CHUNK.length) for(let k=0;k<5;k++){ const g=new T.IcosahedronGeometry(1,1), p=g.attributes.position, M=new Map(); for(let i=0;i<p.count;i++){ const key=p.getX(i).toFixed(2)+p.getY(i).toFixed(2)+p.getZ(i).toFixed(2); let f=M.get(key); if(f==null){ f=.72+Math.random()*.4; M.set(key,f); } p.setXYZ(i,clamp(p.getX(i)*f*1.15,-.85,.85),clamp(p.getY(i)*f*.85,-.62,.62),clamp(p.getZ(i)*f,-.75,.75)); } g.computeVertexNormals(); CHUNK.push(g); } return CHUNK[(G.rand()*5)|0]; }
+function chunks(x,y,z,n,size,dx,dz,pw,keep,mt){ if(G.farView) return; const M=stoneMat(); for(let i=0;i<n&&DEBRIS.list.length<650;i++){ const s=size*(.45+G.rand()*.8), m=new T.Mesh(chunkGeo().clone(), mt||M[(G.rand()*3)|0]); m.scale.setScalar(s); m.position.set(x+(G.rand()-.5)*size*3,y+(G.rand()-.5)*size*2.5,z+(G.rand()-.5)*size*3); m.rotation.set(G.rand()*6,G.rand()*6,G.rand()*6); m.castShadow=G.gfx>0; G.scene.add(m);
+    const a=G.rand()*6.28, r=G.rand()*pw*.55, L=s/.3; DEBRIS.list.push({m,s0:s,vx:dx*pw*(.3+G.rand()*.7)/Math.max(.7,L)+Math.cos(a)*r,vy:1+G.rand()*pw*.8,vz:dz*pw*(.3+G.rand()*.7)/Math.max(.7,L)+Math.sin(a)*r,wx:(G.rand()-.5)*14,wy:(G.rand()-.5)*8,wz:(G.rand()-.5)*14,r:s*.8,t:0,rest:false,delay:0,keep:keep||14}); } }
+function dustPuff(x,y,z,n,sz,col){ if(G.farView) return; if(!DEBRIS.dmat){ const c=document.createElement('canvas'); c.width=c.height=64; const q=c.getContext('2d'), gr=q.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.5,'rgba(255,255,255,.5)'); gr.addColorStop(1,'rgba(255,255,255,0)'); q.fillStyle=gr; q.fillRect(0,0,64,64); DEBRIS.dmat=new T.SpriteMaterial({map:new T.CanvasTexture(c), color:0xa89478, transparent:true, opacity:.55, depthWrite:false}); }
+  for(let i=0;i<n&&DEBRIS.dust.length<60;i++){ const sp=new T.Sprite(DEBRIS.dmat.clone()), a=G.rand()*6.28; if(col) sp.material.color.setHex(col); sp.position.set(x+Math.cos(a)*sz*.3,y+G.rand()*sz*.4,z+Math.sin(a)*sz*.3); sp.scale.setScalar(sz); G.scene.add(sp); DEBRIS.dust.push({s:sp,t:0,vx:Math.cos(a)*.7,vz:Math.sin(a)*.7,s0:sz}); } }
+function siegeFire(u,t){ const U=UNIT[u.kind], m=u.mesh, g=m.siege, dc=Math.hypot(t.x-u.x,t.z-u.z)||1, dx=(t.x-u.x)/dc, dz=(t.z-u.z)/dc;
+  if(u.kind==='ram'){ const hx=u.x+Math.sin(u.face)*(g.L*.5+.4), hz=u.z+Math.cos(u.face)*(g.L*.5+.4), hy=getH(hx,hz)+.9; sfxAt('stone',hx,hz,1); sfxAt('chop',hx,hz,1); siegeHit(t,siegeDmg(u,t),u,hx,hy,hz,dx,dz,2.4); return; }
+  // Startpunkt: dort, wo Stein bzw. Bolzen am Modell gerade ist
+  const o=u.kind==='catapult'?null:null; m.updateWorldMatrix(true,true); const top=u.kind==='siegetower'; let y0=getH(u.x,u.z)+(u.kind==='catapult'?g.H*.98:top?g.H*.93:g.H*.8), x0=u.x+dx*(u.kind==='catapult'?-.2:.6), z0=u.z+dz*(u.kind==='catapult'?-.2:.6);
+  const cat=u.kind==='catapult', sc=cat?.5:.25, tx=t.x+(G.rand()-.5)*2*sc, tz=t.z+(G.rand()-.5)*2*sc, th=t.seg?(t.kind==='gate'?1.4:(t.dmgS|0)>=2?.5:1.1+G.rand()*.7):t.size?1.4+G.rand()*.8:t.boat?.4:.8, ty=(t.boat?WATER_Y:getH(tx,tz))+th;
+  let lx=t.moving&&!t.size?Math.sin(t.face||0)*(t.speed||0):0, lz=t.moving&&!t.size?Math.cos(t.face||0)*(t.speed||0):0; const L=Math.hypot(tx-x0,tz-z0), Tf=cat?clamp(.75+L/15,1.1,2.8):Math.max(.12,L/27); if(!cat){ lx*=.8; lz*=.8; } else { lx*=.35; lz*=.35; }   // auf laufende Ziele wird vorgehalten – ein Stein ist zu langsam und verfehlt oft
+  const X=tx+lx*Tf, Z=tz+lz*Tf; let mesh; if(cat){ mesh=new T.Mesh(chunkGeo().clone(),stoneMat()[0]); mesh.scale.setScalar(.27); } else { mesh=new T.Group(); const s=new T.Mesh(GEO.box,mat(0x4a3622)); s.scale.set(.055,.055,1.25); mesh.add(s); if(!GEO.tip) GEO.tip=new T.ConeGeometry(.5,1,4); const c=new T.Mesh(GEO.tip,mat(0x3d3f44)); c.scale.set(.16,.34,.16); c.rotation.x=Math.PI/2; c.position.z=.78; mesh.add(c); }
+  mesh.traverse(q=>{ if(q.isMesh) q.castShadow=true; }); mesh.position.set(x0,y0,z0); G.scene.add(mesh); sfxAt('bow',u.x,u.z,1);
+  SHOTS.push({mesh,cat,x:x0,y:y0,z:z0,vx:(X-x0)/Tf,vy:(ty-y0)/Tf+.5*GRAV*Tf,vz:(Z-z0)/Tf,src:u,tg:t,owner:u.owner,t:0,wx:4+G.rand()*4,hits:0}); }
+function shotWall(s){ // trifft das Geschoss unterwegs ein feindliches Gebäude?
+  let best=null; gridNear(bGridGet(),s.x,s.z,G.bG16Max*.5+1,b=>{ if(best||b.dead||b.built<.3||b.kind==='road'||b.kind==='field'||b.kind==='torch'||!hostile(s.owner,b.owner)) return; const gy=getH(b.x,b.z);
+    if(b.seg){ const a=b.seg.ang||0, ex=s.x-b.x, ez=s.z-b.z, al=ex*Math.cos(a)+ez*Math.sin(a), ac=-ex*Math.sin(a)+ez*Math.cos(a), st=G.era>=1; if(Math.abs(al)<(b.seg.len||1)*.55&&Math.abs(ac)<.42&&s.y<gy+(b.kind==='gate'?(st?3.5:2):(st?[2.2,1.75,1.0]:[1.95,1.5,.9])[b.dmgS|0])) best=b; }
+    else if(Math.abs(s.x-b.x)<b.size*.4&&Math.abs(s.z-b.z)<b.size*.4&&s.y<gy+(b===s.tg?2.6:b.kind==='tower'?4.2:2.2)) best=b; }); return best; }
+function updateShots(dt){ for(let i=SHOTS.length-1;i>=0;i--){ const s=SHOTS[i]; let done=false; const N=Math.max(1,Math.ceil(dt*Math.hypot(s.vx,s.vy,s.vz)/.45)), h=dt/N;
+    for(let k=0;k<N&&!done;k++){ s.t+=h; s.x+=s.vx*h; s.z+=s.vz*h; s.y+=s.vy*h-.5*GRAV*h*h; s.vy-=GRAV*h; const gy=Math.max(getH(s.x,s.z),WATER_Y), sp=Math.hypot(s.vx,s.vz)||1, dx=s.vx/sp, dz=s.vz/sp;
+      const b=s.t>.08?shotWall(s):null;
+      if(b){ done=true; const d=siegeDmg(s.src,b); if(!s.cat){ stickBolt(s); } siegeHit(b,d,s.src,s.x,s.y,s.z,dx,dz,s.cat?3.2:1.2); if(s.cat){ chunks(s.x-dx*.3,s.y,s.z-dz*.3,5,.11,-dx,-dz,1.6,10); splash(s,b); } break; }
+      if(!s.cat||s.y<gy+1.5){ let hitU=null; const near=G.uG16?null:G.units, f=o=>{ if(hitU||!alive(o)||o.inside||o===s.last||!hostile(s.owner,o.owner)) return; const hh=UNIT[o.kind]&&UNIT[o.kind].siege?2.2:1.35, rr=UNIT[o.kind]&&UNIT[o.kind].siege?1.2:s.cat?.6:.45; if(Math.hypot(o.x-s.x,o.z-s.z)<rr&&s.y<getH(o.x,o.z)+hh) hitU=o; }; if(near) near.forEach(f); else gridNear(G.uG16,s.x,s.z,1.5,f);
+        if(!hitU&&s.tg&&s.tg.boat&&alive(s.tg)&&Math.hypot(s.tg.x-s.x,s.tg.z-s.z)<1.3&&s.y<WATER_Y+1.6) hitU=s.tg;
+        if(hitU){ knock(hitU,dx,dz,s.cat?2.2:1.1); damage(hitU,siegeDmg(s.src,hitU)*(s.hits?.6:1),s.src); s.last=hitU; s.hits++; if(s.cat){ splash(s,hitU); s.vx*=.35; s.vz*=.35; s.vy=1; shotRoll(s); done=true; break; } if(s.hits>=3){ done=true; break; } s.vx*=.75; s.vz*=.75; } }
+      if(s.y<=gy+.08){ done=true; if(gy<=WATER_Y+.01){ splashWater(s.x,s.z); } else if(s.cat){ dustPuff(s.x,gy+.1,s.z,4,1.1); chunks(s.x,gy+.15,s.z,4,.07,dx,dz,1.4,8); splash(s,null); shotRoll(s); s.kept=true; } else { stickBolt(s); } sfxAt('stone',s.x,s.z,.7); }
+      if(s.t>7) done=true; }
+    if(done){ if(!s.kept) G.scene.remove(s.mesh); SHOTS.splice(i,1); continue; }
+    s.mesh.position.set(s.x,s.y,s.z); if(s.cat) s.mesh.rotation.set(s.t*s.wx,s.t*2,0); else s.mesh.lookAt(s.x+s.vx,s.y+s.vy,s.z+s.vz); } }
+function shotRoll(s){ s.kept=true; s.mesh.position.set(s.x,s.y,s.z); DEBRIS.list.push({m:s.mesh,s0:.27,vx:s.vx*.45,vy:Math.max(1.2,Math.abs(s.vy)*.22),vz:s.vz*.45,wx:s.vz*1.2,wy:0,wz:-s.vx*1.2,r:.26,t:0,rest:false,delay:0,keep:16}); }   // der Stein prallt auf und rollt aus
+function stickBolt(s){ s.kept=true; s.mesh.lookAt(s.x+s.vx,s.y+s.vy,s.z+s.vz); s.mesh.position.set(s.x,s.y,s.z); BOLTS.push({m:s.mesh,t:G.t}); }   // Bolzen bleibt stecken
+function splashWater(x,z){ dustPuff(x,WATER_Y+.2,z,5,.9,0xdff2ff); }
+function splash(s,main){ const U=UNIT[s.src.kind], R=U.splash||0; if(!R) return; for(const o of G.units.slice()){ if(o===main||!alive(o)||o.inside||!hostile(s.owner,o.owner)) continue; const d=Math.hypot(o.x-s.x,o.z-s.z); if(d<R){ const k=1-d/R; knock(o,(o.x-s.x)/(d||1),(o.z-s.z)/(d||1),1.6*k); damage(o,U.atk*.55*k*atkMul(s.src),s.src); } } }
+function knock(o,dx,dz,p){ if(!o||o.boat||o.size||(UNIT[o.kind]&&UNIT[o.kind].siege)) return; for(let q=p;q>.1;q-=.25){ const x=o.x+dx*q, z=o.z+dz*q; if(freeCell(x,z)){ o.x=x; o.z=z; break; } } if(o.kind!=='ox'&&o.kind!=='horse') o.stunT=Math.max(o.stunT||0,G.t+.35*p); }
+// Treffer an einem Bauwerk: Schaden, Brocken aus der Trefferstelle, Erschütterung, bei Mauern leiden die Nachbarn mit
+function siegeHit(t,dmg,src,x,y,z,dx,dz,pw){ const wood=t.seg&&!stoneW(), wm=wood?mat(0x6b4a2a):null; t.hitDir={x:dx,z:dz,p:pw,t:G.t}; t.shkT=.6; t.shkP=Math.min(1,pw/3); dustPuff(x,y,z,3,.8); chunks(x+dx*.1,y,z+dz*.1,Math.round(3+pw*2),.1,-dx*.5,-dz*.5,pw*.7,14,wm);
+  const seg=t.seg&&t.kind==='wall'?{x:t.x,z:t.z,o:t.owner}:null; damage(t,dmg,src); G.camShk=Math.max(G.camShk||0,clamp(1-Math.hypot(x-G.camS.x,z-G.camS.z)/22,0,1)*.12*pw/3);
+  if(seg&&t.dead){ dustPuff(x,getH(x,z)+.5,z,6,1.8); for(const b of G.builds.slice()) if(b.kind==='wall'&&b.seg&&!b.dead&&b.owner===seg.o&&b.built>=1&&Math.hypot(b.x-seg.x,b.z-seg.z)<1.75){ b.hp=Math.max(b.hp-BUILD.wall.hp*(.16+G.rand()*.14),20); b.hitDir=t.hitDir; b.shkT=.6; b.shkP=.8; wallStage(b); } } }
+/* ---- Mauern zerfallen in Stufen: 0 heil · 1 Zinnen und Kante weg · 2 zur Hälfte weggebrochen ---- */
+const WGEO={};
+function wallGeo(stone,s,v){ const M=stone?MODELS.a_wall:MODELS.palisade; if(!s) return M.geo; const key=(stone?'s':'p')+s+v; if(WGEO[key]&&WGEO[key].src===M.geo) return WGEO[key];
+  const g=(M.geo.index?M.geo.toNonIndexed():M.geo.clone()); if(!g.boundingBox) g.computeBoundingBox(); const bb=M.geo.boundingBox, W=bb.max.x-bb.min.x, H=bb.max.y-bb.min.y, D=bb.max.z-bb.min.z, p=g.attributes.position; const n=(x,z)=>{ const a=(x-bb.min.x)/W*7+v*3.1, b=(z-bb.min.z)/D*3+v; return Math.sin(a*1.7+b*2.3)*.5+Math.sin(a*3.9-b*1.1+v)*.32+Math.sin(a*8.3+b*4.7)*.18; };
+  const hAt=(x,z)=>{ const u=(x-bb.min.x)/W, bow=s===1?0:(v%2?u-.5:.5-u)*.22; return bb.min.y+H*((s===1?.735:.44)+bow+n(x,z)*(s===1?.07:.11)); };   // zerklüftete Bruchkante
+  for(let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i), h=hAt(x,z); if(y>h){ p.setY(i,h); } }
+  g.computeVertexNormals(); g.boundingBox=bb.clone(); g.computeBoundingSphere(); g.src=M.geo; g.wallD=s; g.wallStone=stone; return WGEO[key]=g; }
+function wallStage(b){ if(!b||b.kind!=='wall'||!b.seg||b.dead||b.built<1||!b.mesh) return; const f=b.hp/BUILD.wall.hp, s=f>.66?0:f>.33?1:2, o=b.dmgS|0; if(s===o) return; const ch=b.mesh.children[0]; if(!ch||!ch.isMesh) return; const stone=!!ch.geometry.wallStone||(!!MODELS.a_wall&&ch.geometry===MODELS.a_wall.geo); if(!stone&&!ch.geometry.wallD&&!(MODELS.palisade&&ch.geometry===MODELS.palisade.geo)) return;
+  b.dmgS=s; if(b.dv==null) b.dv=Math.abs(Math.round(b.x*7+b.z*13))%3; wallUninst(b); ch.geometry=wallGeo(stone,s,b.dv); wallInst(b);
+  if(s>o){ const hd=b.hitDir||{x:0,z:1,p:1}, gy=getH(b.x,b.z), wm=stone?null:mat(0x6b4a2a), a=b.seg.ang||0; for(let k=0;k<(s===2?4:2);k++){ const q=(G.rand()-.5)*(b.seg.len||1)*.8; chunks(b.x+Math.cos(a)*q,gy+(s===2?1.4:1.95),b.z+Math.sin(a)*q,s===2?3:2,s===2?.2:.15,hd.x,hd.z,hd.p*.8,28,wm); } dustPuff(b.x,gy+1.2,b.z,4,1.3); sfxAt('stone',b.x,b.z,1); } }
+function wallShake(dt){ if(!G.shkN) G.shkN=0; for(const b of G.builds){ if(!(b.shkT>0)||b.dead||!b.mesh) continue; b.shkT-=dt; const k=Math.max(0,b.shkT)/.6, a=k*k*(b.shkP||.5)*.05, hd=b.hitDir||{x:0,z:1}, s=Math.sin(G.t*46)*a; if(b.sx0==null){ b.sx0=b.mesh.position.x; b.sz0=b.mesh.position.z; } b.mesh.position.x=b.sx0+hd.x*s; b.mesh.position.z=b.sz0+hd.z*s; if(b.shkT<=0){ b.mesh.position.x=b.sx0; b.mesh.position.z=b.sz0; b.sx0=null; } if(b.wRef) wallProg(b); } }
+// Kampfmaschine zerstört: bricht auseinander (Trümmer mit Physik), Räder rollen weg
+function siegeBreak(u){ u.dead=true; u.hp=0; const i=G.units.indexOf(u); if(i>=0) G.units.splice(i,1); if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); drawPanelSoon(); } u.ring.visible=false; G.scene.remove(u.ring); if(u.bar) G.scene.remove(u.bar);
+  for(const c of crewOf(u)){ c.inside=null; c.hp=Math.max(1,c.hp*.5); const a=G.rand()*6.28; const [x,z]=freeSpot(u.x+Math.cos(a)*2,u.z+Math.sin(a)*2); c.x=x; c.z=z; c.state='idle'; c.mesh.visible=!G.farView; }
+  if(!G.farView&&u.mesh.siege){ u.mesh.updateMatrixWorld(true); shatterBuilding({mesh:u.mesh,size:2.6,kind:'gate',hitDir:u.hitDir}); } else G.scene.remove(u.mesh); sfxAt('chop',u.x,u.z,1); if(u.owner===0){ EE.toast('💥 '+UNIT[u.kind].name+' zerstört'); updateHUD(); } }
+/* ---- Belagerungsturm: Krieger steigen ein, an der Mauer steigen sie darüber ---- */
+const crewOf=u=>G.units.filter(o=>o.inside===u&&!o.dead);
+function boardUnit(u,c){ const cap=c.boat?c.cap||12:TURM_MAX; if(crewOf(c).length>=cap){ u.state='idle'; u.site=null; return; } if(G.sel.includes(u)){ G.sel=G.sel.filter(x=>x!==u); drawPanelSoon(); } u.inside=c; u.state='idle'; u.path=null; u.site=null; u.target=null; u.ring.visible=false; if(u.bar) u.bar.visible=false; if(u.owner===0){ EE.sfx('place',.4); drawPanelSoon(); } }
+function boardCall(c,cap){ const n=cap-crewOf(c).length-G.units.filter(u=>u.state==='garrison'&&u.site===c&&!u.dead).length; if(n<=0){ EE.toast('Schon voll besetzt'); return 0; } const L=G.units.filter(u=>u.owner===c.owner&&isSoldier(u)&&!isSiege(u)&&!u.mounted&&!u.dead&&!u.inside&&u.state!=='garrison'&&Math.hypot(u.x-c.x,u.z-c.z)<32).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z)).slice(0,n); L.forEach(u=>cmdGarrison(u,c)); return L.length; }
+function unboard(c,x,z,atk){ const L=crewOf(c), used=new Set(); L.forEach((u,i)=>{ const a=i/Math.max(1,L.length)*6.28, r=.8+(i%3)*.5; const [fx,fz]=freeSpot(x+Math.cos(a)*r,z+Math.sin(a)*r,used); u.inside=null; u.x=fx; u.z=fz; u.lx=fx; u.lz=fz; u.path=null; u.state='idle'; u.mesh.visible=!G.farView; if(u.owner===0){ u.hold=true; u.post={x:fx,z:fz}; } if(atk){ const f=nearestFoe(u,24); if(f) cmdAttack(u,f); } }); drawPanelSoon(); return L.length; }
+function towerOver(u,t){ const a=t.seg.ang||0; let nx=-Math.sin(a), nz=Math.cos(a); if((t.x-u.x)*nx+(t.z-u.z)*nz<0){ nx=-nx; nz=-nz; } const n=unboard(u,t.x+nx*2.6,t.z+nz*2.6,true); if(n&&u.owner===0) EE.toast('🪜 '+n+' Krieger sind über die Mauer'); u.target=null; u.state='idle'; }
+// Kampfmaschinen nahe der eigenen Belagerungswerkstatt werden langsam repariert; große Geräte halten Abstand voneinander
+function updateSiegeAll(dt){ while(BOLTS.length && (G.t-BOLTS[0].t>14 || G.t<BOLTS[0].t || BOLTS.length>14)){ const q=BOLTS.shift().m; if(q.parent) q.parent.remove(q); } updateShots(dt); wallShake(dt); G.sgT=(G.sgT||0)-dt; if(G.sgT>0) return; const st=.25; G.sgT=st; const L=G.units.filter(isSiege); if(!L.length) return; const W=G.builds.filter(b=>b.kind==='siegeworks'&&b.built>=1&&!b.dead);
+  for(let i=0;i<L.length;i++){ const u=L[i]; if(u.hp<u.maxHp&&W.some(b=>b.owner===u.owner&&Math.hypot(b.x-u.x,b.z-u.z)<13)) u.hp=Math.min(u.maxHp,u.hp+u.maxHp*.012*st*2);
+    for(let j=i+1;j<L.length;j++){ const o=L[j], ex=o.x-u.x, ez=o.z-u.z, d=Math.hypot(ex,ez); if(d<2.5&&d>.01){ const p=(2.5-d)*.18, ax=ex/d*p, az=ez/d*p; if(freeCell(o.x+ax,o.z+az)){ o.x+=ax; o.z+=az; } if(freeCell(u.x-ax,u.z-az)){ u.x-=ax; u.z-=az; } } } } }
+
 window.EEGame = { perfTest:()=>perfTest(), tutSet:on=>{ if(!G || !G.players) return; if(!on){ if((G.tut|0)<TUT.length){ tutOff(); EE.toast('Tutorial aus'); } } else if((G.tut|0)>=TUT.length) EE.toast('Tutorial ist ab dem nächsten neuen Spiel wieder an'); }, spawnU:(o,x,z,k)=>spawnWorker(o,x,z,k), fmove:(us,x,z)=>formationMove(us,x,z), blocked:(x,z)=>!freeCell(x,z), gather:(u,r)=>cmdGather(u,r), models:()=>MODELS, gift, spawnA:(k,x,z)=>spawnDeer(x,z,k), panel:()=>drawPanel(), offer:(i,s)=>showOffer(i,s), addB:(k,o,x,z)=>{ const b=addBuilding(k,o,x,z,false); finishBuilding(b); return b; }, icon:(o,k)=>iconMarker(o,k), quit:()=>toMenu(), online:()=>!!(G&&G.online), start:()=>start(), startOnline, load:loadGame, hasSave:()=>!!readSave(), save:saveGame, stop, resume, running:()=>!!G, dbg:()=>G, rg:{civPos:()=>CIV_POS, rigPic:(kind,mode,ph,yaw)=>{ const g=makeSoldier(kind,COLORS[0]); poseRig(g,mode||'idle',ph||0); g.rotation.y=yaw||0; const r=G.renderer, S=300, sc=new T.Scene(); sc.add(new T.HemisphereLight(0xfff6e8,0x5a4a38,1.7)); const d=new T.DirectionalLight(0xffffff,2.3); d.position.set(3,6,5); sc.add(d); sc.add(g); g.updateMatrixWorld(true); const cam=new T.PerspectiveCamera(30,1,.02,500); const H=1.6*HUMAN; cam.position.set(0,H*.6,H*3.4); cam.lookAt(0,H*.5,0); const rt=new T.WebGLRenderTarget(S,S); r.setRenderTarget(rt); r.setClearColor(0x2a3040,1); r.clear(); r.render(sc,cam); const px=new Uint8Array(S*S*4); r.readRenderTargetPixels(rt,0,0,S,S,px); r.setRenderTarget(null); const cv=document.createElement('canvas'); cv.width=cv.height=S; const x=cv.getContext('2d'), im=x.createImageData(S,S); for(let j=0;j<S;j++) im.data.set(px.subarray((S-1-j)*S*4,(S-j)*S*4), j*S*4); x.putImageData(im,0,0); return cv.toDataURL(); }, extort:i=>extort(i), news:()=>{ G.newsT=0; allyNews(1); },ask:(i,pay)=>showAsk(i, pay?pickL(G.players[i],'hp',KING_HELP_PAY).replace('{L}','120 Holz'):pickL(G.players[i],'h',KING_HELP),'Krieger schicken',()=>{},()=>{}, pay?{h:`Lohn: <img src="${mkI(MKI_R.wood)}" alt="">120 Holz`}:{h:'⚔ '+CN(G.players[i])+' wird angegriffen',warn:1},'Nicht helfen'),  offerAlly:i=>showOffer(i||1,'ally'), hh:(x,z)=>getH(x,z), openEra:e=>{ ERA_OPEN[e]=true; }, wallT:(pts)=>{ const id=(G.wallIdN=(G.wallIdN||0)+1)+9000, out=[]; for(let i=0;i+1<pts.length;i++){ const [x0,z0]=pts[i], [x1,z1]=pts[i+1], L=Math.hypot(x1-x0,z1-z0), n=Math.round(L), ang=Math.atan2(z1-z0,x1-x0); for(let k=0;k<n;k++){ const t=(k+.5)/n, x=x0+(x1-x0)*t, z=z0+(z1-z0)*t; const b=addWall(0,{ks:[cellIdx(x,z)],x,z,len:L/n,gate:false},ang,id,false); b.built=1; b.hp=BUILD.wall.hp; out.push(b); } } return out.length; }, act:a=>action(a), spawnW:(x,z)=>spawnWorker(0,x,z), spawnU:(k,x,z)=>spawnWorker(0,x,z,k), gatherAll:()=>{ const P=G.players[0]; const r=G.res.filter(r=>r.alive&&r.kind==='wood').sort((a,b)=>Math.hypot(a.x-P.tc.x,a.z-P.tc.z)-Math.hypot(b.x-P.tc.x,b.z-P.tc.z)).find(r=>Math.hypot(r.x-P.tc.x,r.z-P.tc.z)>22); for(const u of G.units) if(u.owner===0&&u.kind==='worker'){ u.job='holz'; cmdGather(u,r); } return r&&Math.round(Math.hypot(r.x-P.tc.x,r.z-P.tc.z)); }, addB:(k,x,z)=>addBuilding(k,0,x,z,true), put:(t,a)=>{ const r=putRes(0,t,a); updateHUD(); return r; }, panel:()=>drawPanel(), cap:()=>storeCap(0), setEra:e=>setEra(e), roadLine:(x0,z0,n)=>{ for(let i=0;i<n;i++){ const x=x0+i*1.2, ks=[]; for(const dz of [-.6,0,.6]) for(const dx of [-.6,0,.6]) ks.push(cellIdx(x+dx,z0+dz)); const b=addWall(0,{ks:[...new Set(ks)],x,z:z0,len:1.2,gate:false},0,800,true); finishBuilding(b); } return true; }, path:(x0,z0,x1,z1)=>findPath(x0,z0,x1,z1), pathR:(x0,z0,x1,z1)=>findPath(x0,z0,x1,z1,true), onRoad:(x,z)=>{ const c=cellIdx(x,z); return c>=0&&!!G.road[c]; }, roads:(n,done)=>{ const p=G.players[0].tc||G.builds[0]; let k=0; for(let i=0;i<n;i++){ const a=i*0.37, r=8+i*.04, x=p.x+Math.cos(a)*r, z=p.z+Math.sin(a)*r; const b=addWall(0,{ks:[],x,z,len:1.2,gate:false},a+1.57,900+i,true); if(done!==false) finishBuilding(b); k++; } return k; }, place:k=>startPlace(k), bm:()=>{ const ws=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,3); select(ws,null); G.buildMenu=true; G.bTab='wirt'; drawPanel(); }, selW:()=>{ const ws=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,3); select(ws,null); }, mstyle:v=>{ G.mapStyle=v; G.bVar=null; G.bmBaseC=null; }, bvar:v=>{ G.bVar=v; if(G.border3D){ G.scene.remove(G.border3D); G.border3D=null; } }, look:(lon,lat,d)=>{ G.camS.x=fromLon(lon); G.camS.z=fromLat(lat); G.camS.dist=d; }, bmLook:(lon,lat,z)=>{ G.bmView={z, cx:fromLon(lon), cz:fromLat(lat)}; openBigMap(); }, army:n=>{ const t=G.players[0].tc; const us=[]; for(let i=0;i<n;i++){ const u=spawnWorker(0,t.x+8+(i%10),t.z+8+(i/10|0),['club','spear','bow'][i%3]); us.push(u); } select(us,null); }, atk:()=>{ const e=G.players[1].tc; for(const u of G.units) if(u.owner===0 && !u.dead) cmdAttack(u,e); G.selB=e; G.sel=[]; G.camS.x=e.x; G.camS.z=e.z; drawPanel(); }, hit:()=>{ const t=G.players[0].tc, e=G.players[1]; damage(t,1,{owner:1,x:t.x+3,z:t.z}); const et=e.tc; if(et) damage(et,1,{owner:0,x:et.x,z:et.z}); }, big:()=>openBigMap(), job:(k,pop)=>{ const t=G.players[0].tc; const b=addBuilding(k,0,t.x-9,t.z+7,true); b.built=1; G.selB=b; G.sel=[]; if(pop){ const j=JOB_OF_B[k]; G.jpop=j; G.jpopB=b; G.jh=G.jh||{}; } drawPanel(); }, dip:t=>{ openDip(t); }, selBar:()=>{ const t=G.players[0].tc; const b=addBuilding('barracks',0,t.x+9,t.z+6,true); b.built=1; b.queue.push('bow'); b.qT=4; G.selB=b; G.sel=[]; drawPanel(); }, offer:()=>{ showOffer(1,'peace'); document.querySelector('#oMore').click(); }, selTc:()=>{ const t=G.players[0].tc; t.queue.push('worker','worker'); t.qT=7; G.selB=t; G.sel=[]; drawPanel(); }, mk:()=>{ const t=G.players[0].tc; const b=addBuilding('market',0,t.x+9,t.z+6,true); b.built=1; G.selB=b; G.sel=[]; drawPanel(); return !!b; }, row:(pts,free)=>{ const pl=G.place; rowClear(pl); pl.row={pts,free}; rowUpdate(pl); return pl.rowPos.length; }, ok:()=>confirmPlace(), regionAt:(x,z)=>regionAt(x,z), regLoops:id=>regLoops(id), regPoly:id=>regPoly(id), ID:()=>CTRY_ID}, dev:{spawnBoat:(h,t)=>spawnBoat(h,t||'fish'), fishTest:()=>{ const p=G.players[0], t=p.tc; p.tech=Object.assign(p.tech||{},{trap:1}); p.res.wood=3000; const W=coastNear(t.x,t.z,150); if(!W) return 'keine Küste'; const ok=aiPlace(p,'fisher',W.x,W.z,0,6,[],0); const h=G.builds.find(b=>b.owner===0&&b.kind==='fisher'&&!b.dead); if(!h) return 'Hütte nicht gesetzt'; finishBuilding(h); const D=boatDock(h); const bt=D?spawnBoat(h,'fish'):null; const near=FISH.filter(r=>r.alive&&D&&Math.hypot(r.x-D.x,r.z-D.z)<BOAT.range).length; window._bt=bt; return {coast:[Math.round(W.x-t.x),Math.round(W.z-t.z)], dock:!!D, boat:!!bt, fischImUmkreis:near, fischGesamt:FISH.filter(r=>r.alive).length}; }, mktDiag:(r,a,price)=>{ const f={id:-7, from:0, r, a, price}; return G.players.slice(1).map(p=>{ const i=p.id, M=bidMax(i,f); return p.civ[0].slice(0,8)+' trade'+(canTrade(i)?1:0)+' sea:'+(seaBlock(0,i)||'-').slice(0,18)+' need'+needOf(i,r).toFixed(2)+' G'+Math.round(p.res.gold)+' F'+Math.round(p.res.food)+' max'+Math.round(M.v||0)+'('+(M.r||'')+')'; }); }, rm:r=>removeRes(r), needs:()=>({t:Math.round(happyTarget(0)), a:adultsOf(0), s:soldiersOf(0), n:needsNow().map(N=>N.k+':'+N.v(0)).join(' ')}), tip:r=>resTipText(r), move:(u,x,z,used)=>cmdMove(u,x,z,used), showOffer:(i,s)=>showOffer(i,s), extort:i=>extort(i), allyReq:(p,s,t,th)=>allyRequests(p,s,t,th), boat:(h,ty)=>spawnBoat(h,ty,{nm:'Test',sx:'m'}), selBoats:(l)=>setBoatSel(l), sel:(us)=>select(us,null), wp:(a,b,c,d)=>waterPath(a,b,c,d), fl:(lon,lat)=>({x:fromLon(lon),z:fromLat(lat)}), dockB:(b)=>boatDock(b), seaErr:(a,b)=>seaErr(a,b), isW:(x,z)=>isWater(x,z,.35), raftFor:(o,A,B)=>raftFor(o,A,B), mkt:(o)=>marketOf(o), glb:(b)=>parseGLB(b), rig:(k,h,c)=>makeRigged(k,h,c), rigInfo:k=>{ const r=RIGS[k]; return r&&{J:Object.fromEntries(Object.entries(r.J).map(([a,v])=>[a,[v.x/r.H,v.y/r.H,v.z/r.H].map(t=>+t.toFixed(3))])), restZ:r.restZ}; }, pose:(g,m,ph)=>poseRig(g,m,ph), T:()=>T, road:(ax,az,bx,bz)=>{ G.sel=G.units.filter(u=>u.owner===0&&u.kind==='worker').slice(0,2); startWall('road'); const pl=G.place; Object.assign(pl,{ax,az,bx,bz}); updateWallGhost(); G.players[0].res.wood+=999; confirmWall(); const rs=G.builds.filter(o=>o.kind==='road'&&o.built<1); rs.forEach(o=>finishBuilding(o)); return rs.length; }, fin:(b)=>finishBuilding(b), rem:(r)=>removeRes(r), poly:(id)=>regPoly(id), fjw:()=>{ fillJobWants(); return G.jwWhy; }, regAt:(x,z)=>regionAt(x,z), landAt:(x,z)=>rawLand(x,z), mesh:(k,m,w)=>{ MODELS[k]=m; return modelMesh(k,w); }, h:(x,z)=>getH(x,z), fell:(r)=>removeRes(r), killU:(u)=>killUnit(u), regrowNow:()=>{ for(const e of G.regrow||[]) e.t=0; G.rgT=0; }, finish:(b)=>finishBuilding(b), tapB:(b)=>tapBuilding(b), act:(a)=>action(a), wall:{start:(k)=>startWall(k), upd:()=>updateWallGhost(), ok:()=>confirmWall()}, send:(o)=>sendGoods(o), removeRes:(r)=>removeRes(r), modelMesh:(k,sz)=>modelMesh(k,sz), dip:{open:(t)=>openDip(t), propose:(i,s)=>propose(i,s), offer:(i,s,g)=>showOffer(i,s,g)}, chunks:(n)=>{ for(let i=0;i<(n||40);i++){ G.chunkT=0; updateChunks(); } }, build:(k,o,x,z,d)=>addBuilding(k,o,x,z,d), unit:(o,x,z,k)=>spawnWorker(o,x,z,k), attack:(u,t)=>cmdAttack(u,t), tiles:()=>{ updateCam(); updateTiles(true); updateChunks(); }, tap:(x,y)=>tapAt(x,y), addRes:(t,x,z)=>addRes(t,x,z), spawnDeer:(x,z,k)=>spawnDeer(x,z,k), reg:{regionAt, regNeighbors, regOwner, terrCheck, regPoly}, kill:(b)=>destroyBuilding(b), bowT:BOW_T, sea:()=>({DOLPH,FISH,SCHOOL}), hb:(v)=>{HEADBAND_Y=v;},  place:(k,x,z)=>{ startPlace(k); G.place.x=x; G.place.z=z; updateGhost(); }}, tick:(n)=>{for(let i=0;i<n;i++){ G.pfDeadline=performance.now()+4; update(.05); }}, scr:(x,y,z)=>toScreen(x,y,z), h:(x,z)=>getH(x,z) };
 })();
 // V3.67: Ländergrenzen (Natural Earth, vereinfacht, 1/20 Grad) – nur für die Gebiete, nie als Namen auf der Karte
