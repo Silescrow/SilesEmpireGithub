@@ -114,7 +114,7 @@ function epFix(root){ const m=epMap(); if(!m || !root || !root.querySelectorAll)
   if(root.tagName==='IMG') fx(root,'src'); for(const el of root.querySelectorAll('img[src^="ui/"]')) fx(el,'src'); for(const el of root.querySelectorAll('image[href^="ui/"]')) fx(el,'href'); }
 new MutationObserver(ms=>{ if(!G || !((G.era|0)>0)) return; for(const mu of ms) for(const n of mu.addedNodes) if(n.nodeType===1) epFix(n); }).observe(document.documentElement,{childList:true,subtree:true});
 // Welche Epochen sind schon spielbar? (0 = Steinzeit) – die Antike wird erst freigeschaltet, wenn alle Modelle da sind
-const ERA_OPEN = [true, false, false, false, false, false, false, false, false, false];   /* V1.4: Antike wieder GESPERRT, bis sie 100 % fertig ist (Erdal, 17.12.2026 20:33: Reiter mit Bogen und Speer, Könige usw. fehlen noch) */
+const ERA_OPEN = [true, true, false, false, false, false, false, false, false, false];   /* V3.1: Antike FREIGESCHALTET (Erdals „Go“, 22.12.2026) */
 const ERA_NAMES = ['Steinzeit','Antike','Mittelalter','Neuzeit','Industriezeit','Erster Weltkrieg','Zweiter Weltkrieg','Kalter Krieg','Moderne','Zukunft'];
 const AGE_COST = e => ({food:800*e, wood:600*e, stone:400*e, gold:200*e});
 const AGE_TIME = 60;
@@ -235,7 +235,7 @@ async function start(sv){
   }
   const others = sv ? sv.civs.slice(1).map(byName) : chosen.slice(1);
   const gfx = S.gfx|0;
-  G = { mapI, tt5: !sv, jrest: sv && sv.jrest ? sv.jrest : undefined, jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, hexR: sv ? (sv.hexR|0) : 1, cR: sv ? (sv.cR|0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false||S.tut===0?99:0), eraEnd:sv?(sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
+  G = { mapI, tt5: !sv, jrest: sv && sv.jrest ? sv.jrest : undefined, jw: sv && sv.jw ? sv.jw : undefined, cen: sv ? (sv.online||sv.cen ? 1 : 0) : 1, hexR: sv ? (sv.hexR|0) : 1, cR: sv ? (sv.cR|0) : 1, NX, NZ, HS, foes, civ, gfx, era:sv?(sv.era|0):(S.epoch|0), tut:sv?(sv.tv===2?(sv.tut??99):99):(S.tut===false||S.tut===0?99:0), eraEnd:sv?(!sv.e2&&(sv.eraEnd|0)<1?1:sv.eraEnd??9):(S.epochEnd??9), seed:sv?sv.seed:(Math.random()*1e9)|0, map:mapI, harv:sv?(sv.harv|0):(S.harv|0), t:0, resMod:sv?sv.res:null, units:[], builds:[], res:[], deer:[],
         players:[], sel:[], selB:null, place:null, running:true, raf:0, msgT:0 };
   eraNames(G.era|0);   /* V1.3: Gebäudenamen der Epoche */
   G.rand = rng(G.seed);
@@ -307,7 +307,7 @@ function saveGame(split){
     const res = Object.assign({}, G.resMod||{});
     for(const r of G.res) if(!r.deer && !r.mine && (r.amt<r.max || !r.alive)) res[resKey(r.x,r.z)] = r.alive ? Math.round(r.amt) : 0;
     const liveB = G.builds.filter(b=>!b.dead);
-    const sv = { v:1, date:Date.now(), map:G.mapI, nx:G.NX, hexR:G.hexR|0, cR:G.cR|0, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd, tut:G.tut, tv:2, cen:G.cen?1:undefined, jw:G.jw||undefined, volkSeen:G.volkSeen?1:undefined, jrest:G.jrest||undefined, rg:G.reg&&G.reg.owner.size?[...G.reg.owner]:undefined, tt5:G.tt5?1:undefined,
+    const sv = { v:1, date:Date.now(), map:G.mapI, nx:G.NX, hexR:G.hexR|0, cR:G.cR|0, harv:G.harv, pd:G.players.map(p=>p.diff|0), seed:G.seed, t:Math.round(G.t), civs:G.players.map(p=>p.civ[0]), era:G.era, eraEnd:G.eraEnd, e2:1, tut:G.tut, tv:2, cen:G.cen?1:undefined, jw:G.jw||undefined, volkSeen:G.volkSeen?1:undefined, jrest:G.jrest||undefined, rg:G.reg&&G.reg.owner.size?[...G.reg.owner]:undefined, tt5:G.tt5?1:undefined,
       res, players:G.players.map(p=>({res:p.res, ...(p.expT!=null?{expT:p.expT}:{}), ...(p.tech?{tech:p.tech}:{}), tax:p.tax, ...(p.warBoost?{warBoost:1}:{}), happy:p.happy!=null?Math.round(p.happy):undefined})),
       adip:G.adip||undefined, aw:G.allWar?1:undefined, of:G.offers&&G.offers.length?G.offers.map(f=>({...f,t0:Math.round(f.t0-G.t)})):undefined, bd:G.bids&&G.bids.length?G.bids.map(b=>({...b,t:Math.round(b.t-G.t)})):undefined, dip:Object.fromEntries(Object.entries(G.dip).map(([k,d])=>[k,{state:d.state, mood:Math.round(d.mood), ask:Math.round(d.ask||0), gr:d.grudge>G.t?Math.round(d.grudge-G.t):undefined, bt:d.betray||undefined}])),
       builds:liveB.map(b=>({k:b.kind, o:b.owner, x:r1(b.x), z:r1(b.z), b:r1(b.built), hp:Math.round(b.hp), s:b.slow?1:0, r:b.recv||undefined,
@@ -1706,7 +1706,8 @@ function action(a){
     const ne=(G.era|0)+1, b=G.selB; if(!ERA_OPEN[ne]){ EE.toast('Die '+ERA_NAMES[ne]+' kommt bald – dein Volk ist bereit'); return; }   // V4.31
     if(b && b.ageT>0){ EE.toast('Der Aufstieg läuft schon – noch '+Math.ceil(b.ageT)+' s'); return; }
     const c=AGE_COST(ne); if(!canPay(p,c)){ EE.toast('Für die '+ERA_NAMES[ne]+' fehlen Rohstoffe'); EE.sfx('error'); return; }
-    pay(p,c); if(b){ b.ageT=AGE_TIME; b.ageTo=ne; } EE.toast('🏛️ Aufstieg in die '+ERA_NAMES[ne]+' beginnt – '+AGE_TIME+' Sekunden'); EE.sfx('fanfare',.4); updateHUD(); drawPanel();
+    pay(p,c); if(b){ b.ageT=AGE_TIME; b.ageTo=ne; } if(ne===1) loadAntike();   /* V3.1: Modelle schon während des Aufstiegs laden */
+    EE.toast('🏛️ Aufstieg in die '+ERA_NAMES[ne]+' beginnt – '+AGE_TIME+' Sekunden'); EE.sfx('fanfare',.4); updateHUD(); drawPanel();
   } else if(a.startsWith('j-')){ const j=a.slice(2), b=G.selB, J=JOBS[j]; if(!b || !J) return;
     if(b.queue.length>=999){ EE.toast('Warteschlange voll'); return; }
     if(!canPay(p,J.cost)){ EE.toast('Nicht genug Rohstoffe'); EE.sfx('error'); return; }
