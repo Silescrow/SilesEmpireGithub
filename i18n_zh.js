@@ -1751,6 +1751,8 @@
 "Die Triere greift an": "三列桨战船发起攻击",
 "Trieren greifen an": "艘三列桨战船发起攻击",
 "Schiffe": "船只",
+"greift übers Meer an!": "正从海上来袭！",
+"greifen übers Meer an!": "正从海上来袭！",
 "nicht möglich: zu wenig Rohstoffe": "无法进行：资源不足",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 马倒下了——骑兵继续徒步作战",
 "Pferdestall": "马厩",

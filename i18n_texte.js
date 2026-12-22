@@ -7292,6 +7292,8 @@ window.EE_TEXTE = {
 "Die Triere greift an": ["The trireme attacks","Trireme saldırıyor"],
 "Trieren greifen an": ["triremes attack","trireme saldırıyor"],
 "Schiffe": ["Ships","Gemiler"],
+"greift übers Meer an!": ["is attacking across the sea!","denizden saldırıyor!"],
+"greifen übers Meer an!": ["are attacking across the sea!","denizden saldırıyor!"],
 "nicht möglich: zu wenig Rohstoffe": [
 "not possible: not enough resources",
 "mümkün değil: kaynak yetersiz"

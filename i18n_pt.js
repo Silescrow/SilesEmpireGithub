@@ -1751,6 +1751,8 @@
 "Die Triere greift an": "A trirreme ataca",
 "Trieren greifen an": "trirremes atacam",
 "Schiffe": "Navios",
+"greift übers Meer an!": "ataca por mar!",
+"greifen übers Meer an!": "atacam por mar!",
 "nicht möglich: zu wenig Rohstoffe": "não é possível: recursos insuficientes",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Cavalo caído – o cavaleiro continua a lutar a pé",
 "Pferdestall": "Estábulo",

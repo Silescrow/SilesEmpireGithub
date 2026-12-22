@@ -1751,6 +1751,8 @@
 "Die Triere greift an": "三段櫂船が攻撃します",
 "Trieren greifen an": "隻の三段櫂船が攻撃します",
 "Schiffe": "船",
+"greift übers Meer an!": "が海を越えて攻めてきます！",
+"greifen übers Meer an!": "が海を越えて攻めてきます！",
 "nicht möglich: zu wenig Rohstoffe": "不可：資源不足",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 馬が倒れた – 騎兵は徒歩で戦い続ける",
 "Pferdestall": "厩舎",

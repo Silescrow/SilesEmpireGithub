@@ -1751,6 +1751,8 @@
 "Die Triere greift an": "La trière attaque",
 "Trieren greifen an": "trières attaquent",
 "Schiffe": "Navires",
+"greift übers Meer an!": "attaque par la mer !",
+"greifen übers Meer an!": "attaquent par la mer !",
 "nicht möglich: zu wenig Rohstoffe": "impossible : pas assez de ressources",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Cheval tombé – le cavalier continue à pied",
 "Pferdestall": "Écurie",

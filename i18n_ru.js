@@ -1751,6 +1751,8 @@
 "Die Triere greift an": "Трирема атакует",
 "Trieren greifen an": "трирем атакуют",
 "Schiffe": "Корабли",
+"greift übers Meer an!": "нападает с моря!",
+"greifen übers Meer an!": "нападают с моря!",
 "nicht möglich: zu wenig Rohstoffe": "невозможно: мало ресурсов",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Лошадь пала – всадник сражается пешком",
 "Pferdestall": "Конюшня",

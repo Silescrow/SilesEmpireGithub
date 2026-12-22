@@ -6212,7 +6212,7 @@ function updateWorker(u,dt){
       if(followPath(u,dt)) moveTo(u,h.x,h.z); break; }
     case 'garrison': {
       const b=u.site; if(!b || b.dead){ u.state='idle'; u.site=null; break; }
-      if(!b.size){ if(b.boat){ const L=u.ldg&&Math.hypot(u.ldg.x-b.x,u.ldg.z-b.z)<11?u.ldg:(u.ldg=landNear(b.x,b.z,9)); if(!L){ u.state='idle'; u.site=null; break; } if(near(u,L.x,L.z,3.2)){ if(loadOf(b)+seatOf(u)<=(b.cap||12)) boardUnit(u,b); else { u.state='idle'; u.site=null; } break; } u.repath-=dt; if(u.repath<=0||!u.path||u.pi>=u.path.length){ u.repath=1.5; moveTo(u,L.x,L.z); } followPath(u,dt); break; }
+      if(!b.size){ if(b.boat){ const L=u.ldg&&Math.hypot(u.ldg.x-b.x,u.ldg.z-b.z)<15.5?u.ldg:(u.ldg=landNear(b.x,b.z,14)); if(!L){ u.state='idle'; u.site=null; break; } if(near(u,L.x,L.z,isSiege(u)?6.5:4)){ if(loadOf(b)+seatOf(u)<=(b.cap||12)) boardUnit(u,b); else { u.state='idle'; u.site=null; } break; } u.repath-=dt; if(u.repath<=0||!u.path||u.pi>=u.path.length){ u.repath=1.5; moveTo(u,L.x,L.z); } followPath(u,dt); break; }
         if(near(u,b.x,b.z,2.3)){ boardUnit(u,b); break; } u.repath-=dt; if(u.repath<=0||!u.path||u.pi>=u.path.length){ u.repath=1.2; moveTo(u,b.x,b.z); } followPath(u,dt); break; }   // V2.8: Belagerungsturm / Schiff
       if(reach(u,b.x,b.z,b.size*.5+1.4)){ enterTower(u,b); break; }
       u.repath-=dt; if(!u.path || u.pi>=u.path.length){ if(u.repath<=0){ u.repath=1; moveTo(u,b.x,b.z); } }
@@ -6938,6 +6938,13 @@ function aiPlace(p, kind, cx, cz, r0, r1, workers, n){
 function aiIsland(p){ if(p.isl!=null) return p.isl; const tc=p.tc; if(!tc) return false; let n=0; for(let i=0;i<32;i++){ const a=i/32*6.283, rr=i%2?28:16; if(rawLand(tc.x+Math.cos(a)*rr, tc.z+Math.sin(a)*rr)<.5) n++; } return (p.isl = n>=10); }   // V1.1: viel Wasser rund ums Dorf = Inselland
 function aiFarDep(p,res,tc){ let best=null, bd=1e9; for(const r of G.res){ if(!r.alive || r.type!==res || r.mine) continue; const rid=regionAt(r.x,r.z); if(G.reg.owner.get(rid)!==p.id) continue;
     const d=Math.hypot(r.x-tc.x,r.z-tc.z); if(d<bd && d<450){ bd=d; best=r; } } return best; }
+/* V3.0: Baustellen, an denen niemand mehr arbeitet, blockierten die KI für immer (keine Kriegerhütte, keine Armee).
+   Jetzt schickt sie neue Bauleute; kommt eine Baustelle 75 s nicht voran (z. B. unerreichbar), gibt sie den Platz auf und bekommt die Kosten zurück. */
+function aiSites(p, workers){ for(const b of G.builds.slice()){ if(b.owner!==p.id || b.dead || b.built>=1 || b.seg || b.kind==='road') continue;
+    if(b.aiB==null || b.built>b.aiB+1e-4){ b.aiB=b.built; b.aiT0=G.t; }
+    const n=workers.filter(u=>u.state==='build' && u.site===b).length;
+    if(!n){ const L=workers.filter(u=>u.state!=='build' && u.state!=='trade' && !u.train && !u.dead).sort((a,c)=>(a.state==='idle'?0:40)+Math.hypot(a.x-b.x,a.z-b.z)-(c.state==='idle'?0:40)-Math.hypot(c.x-b.x,c.z-b.z)).slice(0,3); for(const u of L) cmdBuild(u,b); }
+    if(G.t-b.aiT0>75){ const c=BUILD[b.kind].cost||{}; for(const k in c) p.res[k]=(p.res[k]||0)+c[k]; b.quietRemove=true; destroyBuilding(b); } } }
 function updateAI(p,dt){
   aiResearch(p,dt);
   if(p.aiT==null) p.aiT = 1.5*p.id/Math.max(1,G.players.length);   // V4.13: KI-Völker versetzt rechnen lassen – nicht alle im selben Bild
@@ -6945,6 +6952,7 @@ function updateAI(p,dt){
   const tc = p.tc; if(!tc) return;
   const D=aiD(p), mine = G.units.filter(u=>u.owner===p.id && !u.dead);
   const workers = mine.filter(u=>u.kind==='worker' && !u.inside);
+  aiSites(p, workers);   // V3.0: liegen gebliebene Baustellen
   updateAIWar(p, mine, tc);
   // --- Wirtschaft: Bürger nach Bedarf verteilen (Nahrung/Holz zuerst, Stein und Gold für Kaserne, Turm, Stadtzentrum)
   const count={food:0,wood:0,stone:0,gold:0,metal:0}; for(const w of workers){ const k=w.state==='gather'||w.state==='hunt'||w.state==='drop' ? (w.lastType||'') : ''; if(k in count) count[k]++; }
@@ -7009,12 +7017,12 @@ function updateAIWar(p, mine, tc){
   const building = G.builds.some(b=>b.owner===p.id && b.built<1 && b.kind!=='house');
   // Kasernen: erste ab 6 Bürger, zweite im mittleren Spiel, dritte auf Schwer
   const wantB = 1 + (G.t>480?1:0) + ((p.diff|0)>=1 && G.t>900?1:0) + ((p.diff|0)===2 && G.t>1500?1:0);   // V4.10: KI rüstet früher auf
-  if(barrs.length<wantB && (workers.length>=4 || G.t>180) && !building) aiPlace(p,'barracks',tc.x,tc.z,10,16,free,3);
+  if(barrs.length<wantB && (workers.length>=4 || G.t>180) && (!building || (!barrs.length && G.t>200 && !G.builds.some(b=>b.owner===p.id && b.kind==='barracks' && !b.dead)))) aiPlace(p,'barracks',tc.x,tc.z,10,16,free,3);
   // Armee: gemischt (Axt 40 %, Speer 30 %, Bogen 30 %), Größe wächst mit der Zeit
   const soldiersAll = mine.filter(u=>isSoldier(u) && !u.inside && u.state!=='garrison');
   updateAllyHelp(p, soldiersAll, tc);
   const soldiers = soldiersAll.filter(u=>!u.help);
-  const want = Math.round((atWar||aiAtWar(p.id) ? 8 + G.t/60 : 5 + G.t/120) * D.army);   // V4.10: größere Grundarmee
+  const want = Math.min(Math.round((atWar||aiAtWar(p.id) ? 8 + G.t/60 : 5 + G.t/120) * D.army), 34+(p.diff|0)*13);   /* V3.0: Obergrenze – sonst wartete die KI spät im Spiel ewig auf eine riesige Armee und griff nie an */   // V4.10: größere Grundarmee
   for(const b of barrs){ if(b.built<1 || b.queue.length>=2 || milRoom(p.id)<=0 || !freeFarmers(p.id).some(u=>u.sex!=='f')) continue;
     if(soldiers.length + b.queue.length < want){ const pool=['spear','spear'].concat(unitOK(p.id,'club')?['club','club']:[], unitOK(p.id,'bow')?['bow','bow']:[], unitOK(p.id,'hspear')&&horsesOf(p.id,true).length>mountedQueued(p.id)?['hspear','hbow']:[], unitOK(p.id,'chief')&&chiefFree(p.id)&&!G.builds.some(o=>o.owner===p.id&&o.queue&&o.queue.includes('chief'))?['chief']:[]), k=pool[(G.rand()*pool.length)|0], c=UNIT[k].cost; if(canPay(p,c)){ pay(p,c); b.queue.push(k); } } }
   // V2.8: Belagerungswerkstatt – im Krieg Rammbock, Katapulte und Ballisten
@@ -7056,16 +7064,18 @@ function updateAIWar(p, mine, tc){
       if(ready>=wave.length*.8 || G.t-p.wave.t0>40){ p.wave.phase='go'; if(vs===0){ EE.toast(CN(p)+' '+cv(p,'greift','greifen')+' an!'); EE.sfx('error',.8); EE.vib(60); G.alarmT=6; } else EE.toast(CN(p)+' '+cv(p,'zieht','ziehen')+' gegen '+cn(G.players[vs],2)+' los'); }
     }
     if(p.wave.phase==='go') for(const s of wave){ if(s.state==='attack' && alive(s.target)) continue;
-      const f=nearestFoe(s, 16); if(f){ cmdAttack(s,f); continue; }
+      const f=nearestFoe(s, 16); if(f && (f.size || s.kind!=='ram')){ cmdAttack(s,f); continue; }
       const tg=G.builds.filter(b=>b.owner===vs && b.kind!=='road' && !b.dead).sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z))[0];
       if(tg) cmdAttack(s,tg); else { s.wave=false; } }
     if(p.joint && !wave.length){ p.joint=null; p.wave=null; }
     return;
   }
-  if(p.waveT<=0 && soldiers.length>=Math.max(p.joint?3:4, p.joint?0:want*.8)){
+  if(seaWave(p, soldiers, tc)) return;   // V3.0: Landung übers Meer läuft
+  if(p.waveT<=0 && soldiers.length>=(p.joint?3:p.waveT<-200?Math.min(12,want*.8):Math.max(4,want*.8))){
     const tgt = G.builds.filter(b=>b.owner===vs && b.kind!=='road').sort((a,b)=>Math.hypot(a.x-tc.x,a.z-tc.z)-Math.hypot(b.x-tc.x,b.z-tc.z))[0];
     if(!tgt){ p.waveT=60; return; }
-    const keep = Math.ceil(soldiers.length*.25), go = soldiers.slice(keep);   // ein Viertel bleibt zur Verteidigung
+    if(seaStart(p, soldiers, tc, tgt, vs)) return;   // V3.0: Ziel liegt auf einer anderen Insel
+    const keep = Math.ceil(soldiers.length*.25), go = [...soldiers.filter(u=>!isSiege(u)), ...soldiers.filter(isSiege)].slice(keep);   /* V3.0: Kampfmaschinen ziehen immer mit */   // ein Viertel bleibt zur Verteidigung
     const dx=tgt.x-tc.x, dz=tgt.z-tc.z, L=Math.hypot(dx,dz)||1, rx=tc.x+dx/L*14, rz=tc.z+dz/L*14;
     for(const s of go){ s.wave=true; cmdMove(s, rx+(G.rand()-.5)*5, rz+(G.rand()-.5)*5); }
     p.wave={n:go.length, phase:'gather', rx, rz, t0:G.t}; p.waveT = (240 + G.rand()*120)*D.wave;
@@ -7081,6 +7091,7 @@ const BOAT = { cost:{wood:40}, time:10, cap:40, speed:2.0, range:70, name:'Floß
 const isWater = (x,z,dep=.22) => getH(x,z) < WATER_Y-dep;
 function boatDock(b){ if(b.dock!==undefined) return b.dock; let best=null, bd=1e9;
   for(let r=4;r<=26;r+=1.5) for(let a=0;a<6.28;a+=.26){ const x=b.x+Math.cos(a)*r, z=b.z+Math.sin(a)*r; if(isWater(x,z,.35) && r<bd){ bd=r; best={x,z}; } } return b.dock=best; }
+function deepLine(x0,z0,x1,z1){ const dx=x1-x0, dz=z1-z0, d=Math.hypot(dx,dz)||1, n=Math.max(2,Math.ceil(d)), ox=-dz/d*1.6, oz=dx/d*1.6; for(let i=1;i<n;i++){ const t=i/n, x=x0+dx*t, z=z0+dz*t; if(!isWater(x,z,.15)) return false; if(t*d>4&&(1-t)*d>4&&(!isWater(x+ox,z+oz,.12)||!isWater(x-ox,z-oz,.12))) return false; } return true; }
 function waterLine(x0,z0,x1,z1){ const d=Math.hypot(x1-x0,z1-z0), n=Math.max(2,Math.ceil(d/1.5)); for(let i=1;i<n;i++){ const t=i/n; if(!isWater(x0+(x1-x0)*t, z0+(z1-z0)*t, .12)) return false; } return true; }
 // V1.1: Fischgrund im offenen Wasser – überall kann gefischt werden (etwas langsamer als am Schwarm)
 const fishGround = (x,z) => ({type:'fish', kind:'food', fish:true, virt:true, amt:1e9, max:1e9, alive:true, x, z, gx:x, gz:z});
@@ -7164,11 +7175,14 @@ const RAFT_CAP = 40, BOAT_HP = 60;
 const STRAITS=[[[-6.6,35.95],[-5.6,35.97],[-4.6,36.1]], [[26.1,40.0],[26.4,40.2],[26.7,40.4],[27.1,40.6]], [[28.9,40.95],[29.05,41.1],[29.15,41.3]], [[36.45,45.15],[36.6,45.35],[36.7,45.5]],
   [[12.65,55.5],[12.6,55.9],[12.4,56.2]], [[10.9,55.2],[11.0,55.5],[11.0,55.8]], [[43.2,12.8],[43.4,12.6],[43.6,12.4]], [[15.55,38.05],[15.63,38.2],[15.68,38.35]], [[103.4,1.15],[103.9,1.25],[104.4,1.3]], [[56.1,26.7],[56.4,26.4],[56.7,26.1]]];
 function waterPath(x0,z0,x1,z1){ return waterPath0(x0,z0,x1,z1,4,90) || (Math.hypot(x1-x0,z1-z0)>150 ? waterPath0(x0,z0,x1,z1,6,380) : null); }   // V1.05: weite Strecken dürfen um Kontinente herum
-function waterPath0(x0,z0,x1,z1,cs,M){ const minx=Math.min(x0,x1)-M, minz=Math.min(z0,z1)-M, w=Math.ceil((Math.abs(x1-x0)+2*M)/cs), h=Math.ceil((Math.abs(z1-z0)+2*M)/cs);
+/* V3.0: Weg für große Schiffe – zuerst nur durch wirklich tiefes Wasser, nur wenn es nicht anders geht durch die engen Meerengen */
+function shipPath(x0,z0,x1,z1){ const far=Math.hypot(x1-x0,z1-z0)>150; return waterPath0(x0,z0,x1,z1,4,90,true) || (far?waterPath0(x0,z0,x1,z1,6,380,true):null) || waterPath(x0,z0,x1,z1); }
+function waterPath0(x0,z0,x1,z1,cs,M,deep){ const minx=Math.min(x0,x1)-M, minz=Math.min(z0,z1)-M, w=Math.ceil((Math.abs(x1-x0)+2*M)/cs), h=Math.ceil((Math.abs(z1-z0)+2*M)/cs);
   if(w*h>400000) return null;
   const wet=new Uint8Array(w*h), WY=WATER_Y-.05; for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const cx=minx+(i+.5)*cs, cz=minz+(j+.5)*cs;   // V1.05: schmale Meerengen – eine Zelle zählt als Wasser, wenn einer von 4 Punkten Wasser ist
+    if(deep){ const D=WATER_Y-.2, o=cs*.45; wet[j*w+i]=(getH(cx,cz)<D&&getH(cx-o,cz-o)<D&&getH(cx+o,cz-o)<D&&getH(cx-o,cz+o)<D&&getH(cx+o,cz+o)<D)?1:0; continue; }
     wet[j*w+i]=(getH(cx-1,cz-1)<WY||getH(cx+1,cz-1)<WY||getH(cx-1,cz+1)<WY||getH(cx+1,cz+1)<WY)?1:0; }
-  for(const S of STRAITS){ for(let k=0;k+1<S.length;k++){ const ax=fromLon(S[k][0]), az=fromLat(S[k][1]), bx=fromLon(S[k+1][0]), bz=fromLat(S[k+1][1]), n=Math.max(2,Math.ceil(Math.hypot(bx-ax,bz-az)/(cs/2)));
+  if(!deep) for(const S of STRAITS){ for(let k=0;k+1<S.length;k++){ const ax=fromLon(S[k][0]), az=fromLat(S[k][1]), bx=fromLon(S[k+1][0]), bz=fromLat(S[k+1][1]), n=Math.max(2,Math.ceil(Math.hypot(bx-ax,bz-az)/(cs/2)));
     for(let t=0;t<=n;t++){ const x=ax+(bx-ax)*t/n, z=az+(bz-az)*t/n, i0=((x-minx)/cs)|0, j0=((z-minz)/cs)|0; for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++){ const a=i0+di, b=j0+dj; if(a>=0&&b>=0&&a<w&&b<h) wet[b*w+a]=1; } } } }
   const near=(x,z)=>{ const out=[], i0=((x-minx)/cs)|0, j0=((z-minz)/cs)|0, R=8; for(let dj=-R;dj<=R;dj++) for(let di=-R;di<=R;di++){ const a=i0+di,b=j0+dj; if(a<0||b<0||a>=w||b>=h||!wet[b*w+a]||di*di+dj*dj>R*R) continue; out.push(b*w+a); } return out; };
   const nearest=(x,z)=>{ const L=near(x,z); if(!L.length) return L; const d=k=>Math.hypot(minx+(k%w+.5)*cs-x, minz+(((k/w)|0)+.5)*cs-z); L.sort((a,b)=>d(a)-d(b)); const d0=d(L[0]); return L.filter(k=>d(k)<=d0+cs*.75); };   // V1.05: nur das nächste Wasserfeld – kein Umweg
@@ -7181,7 +7195,7 @@ function waterPath0(x0,z0,x1,z1,cs,M){ const minx=Math.min(x0,x1)-M, minz=Math.m
   pts.reverse(); pts.unshift({x:x0,z:z0}); pts.push({x:x1,z:z1});
   // V1.05: Weg glätten – vom aktuellen Punkt so weit wie möglich geradeaus (kürzester Weg statt Zickzack)
   const out=[]; let i=0;
-  const L=pts.length-1, ok=(a,b)=>waterLine(pts[a].x,pts[a].z,pts[b].x,pts[b].z);
+  const L=pts.length-1, ok=(a,b)=>deep?deepLine(pts[a].x,pts[a].z,pts[b].x,pts[b].z):waterLine(pts[a].x,pts[a].z,pts[b].x,pts[b].z);
   while(i<L){ let lo=i+1, st=1; while(lo+st<=L && st<=128 && ok(i,lo+st)){ lo+=st; st*=2; }   // schnell weit voraus schauen, dann genau eingrenzen
     let hi=Math.min(L, lo+st); while(hi-lo>1){ const m=(lo+hi)>>1; if(ok(i,m)) lo=m; else hi=m; }
     out.push(pts[lo]); i=lo; }
@@ -7262,7 +7276,7 @@ function boatHit(bt, dmg, src){ if(bt.dead) return; bt.hp-=dmg; if(bt.owner===0)
 // V2.3: Boote fahren nie über Land – ist die gerade Linie nicht frei, suchen sie einen Wasserweg (um Halbinseln und Inseln herum)
 function boatTo(bt,tx,tz,dt){
   const key=Math.round(tx)+','+Math.round(tz);
-  if(bt.toKey!==key){ bt.toKey=key; bt.toP=waterLine(bt.x,bt.z,tx,tz) ? null : waterPath(bt.x,bt.z,tx,tz); bt.toI=0; }
+  if(bt.toKey!==key){ bt.toKey=key; bt.toP=waterLine(bt.x,bt.z,tx,tz) ? null : (isMilB(bt)?shipPath:waterPath)(bt.x,bt.z,tx,tz); bt.toI=0; }
   if(!bt.toP) return boatMove(bt,tx,tz,dt);
   const P=bt.toP; if(bt.toI<P.length){ const t=P[bt.toI]; if(boatMove(bt,t.x,t.z,dt)) bt.toI++; return false; }
   bt.toKey=null; return boatMove(bt,tx,tz,dt); }
@@ -7387,7 +7401,7 @@ function boatsGo(L,x,z){ if(L.length===1){ boatGo(L[0],x,z); return; }
 function boatGo(bt,x,z,quiet){
   if(!isWater(x,z,.2)){ if(!quiet) EE.toast('Dort ist kein Wasser'); return true; }
   const fr=isMilB(bt)?null:FISH.filter(r=>r.alive && r.amt>0 && Math.hypot(r.x-x,r.z-z)<7).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
-  const p=waterPath(bt.x,bt.z,x,z); if(!p){ if(!quiet) EE.toast('Dorthin kommt das Floß nicht'); return true; }
+  const p=(isMilB(bt)?shipPath:waterPath)(bt.x,bt.z,x,z); if(!p){ if(!quiet) EE.toast('Dorthin kommt das Floß nicht'); return true; }
   if(bt.load>0 && !fr){ /* Fang behalten */ }
   if(fr){ const sp=boatSlot(fr,bt); if(sp){ bt.t=fr; bt.sp=sp; bt.hold=false; bt.st='mvf'; bt.path=waterPath(bt.x,bt.z,sp.x,sp.z)||p; bt.pi=0; if(!quiet){ marker(fr.x,fr.z,0xffd24a); EE.vib(10); drawPanel(); } return true; } }
   if(isMilB(bt)){ bt.tg=null; bt.ram=false; bt.bk=0; }
@@ -7442,7 +7456,7 @@ function updateBoats(dt){
     if(isMilB(bt)){ shipTick(bt,dt); if(bt.dead) continue; }   // V2.9
     if(bt.st==='tr'){ raftTrip(bt,dt); if(bt.dead) continue; }
     else if(bt.st==='ret'){ if(boatPath(bt,dt)){ bt.st='idle'; bt.wait=.5; } }
-    else if(bt.st==='mv'){ bt.row=true; if(boatPath(bt,dt)){ bt.st='idle'; bt.wait=.5; } }
+    else if(bt.st==='mv'){ bt.row=true; let ok=boatPath(bt,dt); if(!ok&&isMilB(bt)&&bt.path){ const e=bt.path[bt.path.length-1]; if(Math.hypot(e.x-bt.x,e.z-bt.z)<9){ bt.arT=(bt.arT||0)+dt; if(bt.arT>9) ok=true; } else bt.arT=0; } if(ok){ bt.st='idle'; bt.wait=.5; bt.arT=0; bt.path=null; } }   /* V3.0: Platz schon von einem anderen Schiff belegt → daneben ankern */
     else if(bt.st==='mvf'){ bt.row=true; const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st='idle'; bt.hold=false; } else if(boatPath(bt,dt)){ bt.st=bt.sp&&Math.hypot(bt.sp.x-bt.x,bt.sp.z-bt.z)>.8?'go':'fish'; } }
     else if(bt.st==='idle'){ bt.wait-=dt; if(bt.wait<=0 && !bt.hold && bt.type!=='trade' && !isMilB(bt)){ bt.wait=3; const r=boatTarget(bt); if(r){ bt.t=r; bt.st='go'; } } }
     else if(bt.st==='go'){ const r=bt.t; if(!r || !r.alive || r.amt<=0){ bt.st=bt.load>0?'back':'idle'; }
@@ -9785,8 +9799,17 @@ function makeShipMesh(type,owner){ const S=SHIP[type], P0=siegeParts(S.k); if(!P
   const wk=new T.Mesh(new T.PlaneGeometry(S.len*.62,S.len*1.35), new T.MeshBasicMaterial({map:wakeTex(),transparent:true,opacity:0,depthWrite:false})); wk.rotation.set(-Math.PI/2,0,Math.PI); wk.position.set(0,.05,-S.len*.28); wk.renderOrder=2; g.add(wk);
   const nil=()=>new T.Group(); g.userData={pad:nil(),net:nil(),man:nil(),rig:null,raft:null,catch:nil(),ship:true,mil:{hull,P,s,wk,H,dy}}; return g; }
 // Fahren mit Schwung: das Schiff fährt in Bugrichtung, nicht seitwärts
-function shipMove(bt,tx,tz,dt){ const S=SHIP[bt.type], m=bt.mesh, dx=tx-bt.x, dz=tz-bt.z, d=Math.hypot(dx,dz); if(d<1.6){ return true; }
-  let df=Math.atan2(dx,dz)-m.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); const v=bt.v||0, last=bt.pi==null||!bt.path||bt.pi>=bt.path.length-1, want=S.v*(bt.ram?1.55:1)*Math.max(.12,Math.cos(df))*(last&&!bt.ram?clamp(d/7,.25,1):1);
+/* V3.0: auf weiter Fahrt mit vollem Segel deutlich schneller – vor dem Ziel wird wieder gerudert */
+function shipCruise(bt){ const P=bt.path, e=P&&P[P.length-1]; return e&&(bt.st==='mv'||bt.st==='atk')?1+clamp((Math.hypot(e.x-bt.x,e.z-bt.z)-25)/50,0,1):1; }
+/* V3.0: am Ufer festgefahren? → ins tiefe Wasser abstoßen und den Weg neu berechnen */
+function shipStuck(bt,dt){ if(bt.off){ const o=bt.off; o.t-=dt; const dx=o.x-bt.x, dz=o.z-bt.z, d=Math.hypot(dx,dz); if(d<.4||o.t<=0){ bt.off=null; bt.v=0; const P=bt.path, e=P&&P[P.length-1]; if(e&&bt.st==='mv'){ const w=bt.skN<3&&!o.nx?shipPath(bt.x,bt.z,e.x,e.z):null; if(w){ bt.path=w; bt.pi=0; } } if(o.nx){ bt.pi++; const t=bt.path&&bt.path[bt.pi]; if(t&&!isWater(bt.x,bt.z,.05)) bt.off={x:t.x,z:t.z,t:40,nx:1}; else bt.skN=1; } return true; } const k=Math.min(d,1.3*dt); bt.x+=dx/d*k; bt.z+=dz/d*k; let q=Math.atan2(dx,dz)-bt.mesh.rotation.y; q=Math.atan2(Math.sin(q),Math.cos(q)); bt.mesh.rotation.y+=clamp(q,-.5*dt,.5*dt); bt.v=.3; bt.mvT=G.t; bt.row=true; return true; }
+  bt.skT=(bt.skT||0)+dt; if(bt.skT<3) return false; const m=Math.hypot(bt.x-(bt.skX==null?1e9:bt.skX),bt.z-(bt.skZ||0)); bt.skT=0; bt.skX=bt.x; bt.skZ=bt.z; if(m>.7||bt.bk>G.t){ if(m>5) bt.skN=0; return false; }
+  bt.skN=(bt.skN||0)+1; if(bt.skN>=3&&bt.st==='mv'&&bt.path&&bt.pi<bt.path.length){ const t=bt.path[bt.pi]; bt.off={x:t.x,z:t.z,t:40,nx:1}; return true; }   /* enge Meerenge: am Seil hindurchziehen, wie die Flöße */
+  const a0=bt.mesh.rotation.y+Math.PI; for(const dep of [.45,.25]) for(let r=2.5;r<=6+bt.skN*2;r+=1) for(let i=0;i<14;i++){ const a=a0+(i%2?1:-1)*(i+1>>1)*.45, x=bt.x+Math.sin(a)*r, z=bt.z+Math.cos(a)*r; if(isWater(x,z,dep)&&isWater(x+1.6,z,.1)&&isWater(x-1.6,z,.1)&&isWater(x,z+1.6,.1)&&isWater(x,z-1.6,.1)&&waterLine(bt.x,bt.z,x,z)){ bt.off={x,z,t:9}; return true; } } return false; }
+function shipMove(bt,tx,tz,dt){ const S=SHIP[bt.type], m=bt.mesh, dx=tx-bt.x, dz=tz-bt.z, d=Math.hypot(dx,dz); if(d<1.6||(bt.path&&bt.pi<bt.path.length-1&&bt.st==='mv'&&d<4&&deepLine(bt.x,bt.z,bt.path[bt.pi+1].x,bt.path[bt.pi+1].z))){ return true; }
+  if(shipStuck(bt,dt)) return false;
+  let df=Math.atan2(dx,dz)-m.rotation.y; df=Math.atan2(Math.sin(df),Math.cos(df)); const v=bt.v||0, last=bt.pi==null||!bt.path||bt.pi>=bt.path.length-1; let want=S.v*(bt.ram?1.55:shipCruise(bt))*Math.max(.12,Math.cos(df))*(last&&!bt.ram?clamp(d/7,.25,1):1);
+  { const f0=m.rotation.y, la=2.5+v*2.2; if(v>.6&&!bt.ram&&!isWater(bt.x+Math.sin(f0)*la,bt.z+Math.cos(f0)*la,.1)) want=Math.min(want,.6); }   /* V3.0: Land voraus → langsam */
   bt.v=v<want?Math.min(want,v+dt*(bt.ram?1.6:.75)):Math.max(want,v-dt*1.1); const tr=S.turn*(.45+.55*Math.min(1,bt.v/1.5)); bt.w=clamp(df*1.6,-tr,tr); m.rotation.y+=bt.w*dt; const f=m.rotation.y; let nx=bt.x+Math.sin(f)*bt.v*dt, nz=bt.z+Math.cos(f)*bt.v*dt;
   if(isWater(nx,nz,.12)){ bt.x=nx; bt.z=nz; } else { bt.v*=.5; const st=.6*dt; nx=bt.x+dx/d*st; nz=bt.z+dz/d*st; if(isWater(nx,nz,.05)||!isWater(bt.x,bt.z,.05)){ bt.x=nx; bt.z=nz; } }
   bt.mvT=G.t; bt.row=true; return false; }
@@ -9806,7 +9829,7 @@ function shipTick(bt,dt){ const S=SHIP[bt.type]; if(bt.type==='war'){
     bt.fT=(bt.fT||0)-dt; if(bt.fT<=0){ bt.fT=.5; const t=(bt.tg&&Math.hypot(bt.tg.x-bt.x,bt.tg.z-bt.z)-(bt.tg.size?bt.tg.size*.5:0)<S.R)?bt.tg:shipFoe(bt,S.R); if(t&&(bt.vT||0)<=G.t){ bt.vT=G.t+2.6; const a=bt.mesh.rotation.y; for(let i=0;i<4;i++){ const q=(i-1.5)*1.5, x=bt.x+Math.sin(a)*q, z=bt.z+Math.cos(a)*q; setTimeout(()=>{ if(G&&!bt.dead&&(alive(t)||(t.boat&&!t.dead))) shootArrow({x,z,owner:bt.owner,kind:'bow'},t,(t.boat?9:t.size?4:7)*(.85+Math.random()*.3),WATER_Y+1.5); },i*90); } sfxAt('bow',bt.x,bt.z,.9); } }
     if(bt.st==='atk'&&bt.tg){ const t=bt.tg, d=Math.hypot(t.x-bt.x,t.z-bt.z);
       if(t.boat){ if(bt.bk>G.t){ boatTo(bt,bt.bx,bt.bz,dt); bt.ram=false; } else { bt.ram=d<16; const rch=S.len*.5+(isMilB(t)?1.4:1); if(d<rch+.6&&(bt.v||0)>1.1){ shipRam(bt,t); } else boatTo(bt,t.x,t.z,dt); if(d<rch&&(bt.v||0)<=1.1){ backOff(bt,t); } } }
-      else if(d-(t.size?t.size*.5:0)>S.R-3){ if(!bt.path||bt.pi>=bt.path.length){ const w=waterNear(t.x,t.z,S.R-4,bt); bt.path=w?waterPath(bt.x,bt.z,w.x,w.z):null; bt.pi=0; if(!bt.path){ bt.st='idle'; bt.tg=null; if(bt.owner===0) EE.toast('Dorthin kommt das Schiff nicht'); } } else boatPath(bt,dt); } } }
+      else if(d-(t.size?t.size*.5:0)>S.R-3){ if(!bt.path||bt.pi>=bt.path.length){ const w=waterNear(t.x,t.z,S.R-4,bt); bt.path=w?shipPath(bt.x,bt.z,w.x,w.z):null; bt.pi=0; if(!bt.path){ bt.st='idle'; bt.tg=null; if(bt.owner===0) EE.toast('Dorthin kommt das Schiff nicht'); } } else boatPath(bt,dt); } } }
   if(bt.st==='idle'&&bt.owner!==0&&bt.type==='war'){ bt.aiT=(bt.aiT||0)-dt; if(bt.aiT<=0){ bt.aiT=4; let best=null,bd=110; for(const o of G.boats){ if(o.dead||!hostile(bt.owner,o.owner)) continue; const d=Math.hypot(o.x-bt.x,o.z-bt.z); if(d<bd){ bd=d; best=o; } } if(!best) for(const b of G.builds){ if(b.dead||b.kind!=='fisher'||!hostile(bt.owner,b.owner)) continue; const d=Math.hypot(b.x-bt.x,b.z-bt.z); if(d<bd+60){ bd=d; best=b; } } if(best) shipAttack(bt,best); } } }
 function backOff(bt,t){ const a=bt.mesh.rotation.y, L=[[.9,14],[-.9,14],[1.8,12],[-1.8,12],[3.1,12]]; bt.bk=G.t+6; bt.bx=bt.x; bt.bz=bt.z; bt.ram=false; for(const [o,r] of L){ const x=bt.x+Math.sin(a+o)*r, z=bt.z+Math.cos(a+o)*r; if(isWater(x,z,.3)&&waterLine(bt.x,bt.z,x,z)){ bt.bx=x; bt.bz=z; break; } } }
 function shipRam(bt,t){ const v=bt.v, f=bt.mesh.rotation.y, dx=Math.sin(f), dz=Math.cos(f), side=Math.abs(Math.sin(f-t.mesh.rotation.y)), dmg=(35+v*26)*(.55+side*.75)*atkMulB(bt);   // Aufprall: schneller und von der Seite = mehr Schaden
@@ -9818,13 +9841,33 @@ function shipAttack(bt,t){ if(bt.type!=='war') return false; bt.tg=t; bt.st='atk
 function fleetAttack(L,t){ let n=0; for(const bt of L) if(shipAttack(bt,t)) n++; if(n){ marker(t.x,t.z,0xff4444); EE.vib(12); EE.toast(n===1?'⚔️ Die Triere greift an':'⚔️ '+n+' Trieren greifen an'); drawPanel(); } return n; }
 // Untergehen: Schlagseite, das Heck sinkt zuerst, Luftblasen
 function sinkShip(bt){ const m=bt.mesh, L=m.userData.mil; if(!L){ G.scene.remove(m); return; } L.wk.visible=false; const sd=Math.random()<.5?-1:1; let t=0, y0=m.position.y, l=performance.now(), bub=0; const go=()=>{ if(!G){ return; } const n=performance.now(), d=Math.min(.3,(n-l)/1000); l=n; if(!G.paused) t+=d; const e=Math.min(1,t/7); L.hull.rotation.z+=(sd*e*.75-L.hull.rotation.z)*Math.min(1,d*2); L.hull.rotation.x+=(-e*.42-L.hull.rotation.x)*Math.min(1,d*2); m.position.y=y0-Math.pow(Math.max(0,t-1.5)/9,1.6)*(L.H+2.5); bub-=d; if(bub<=0&&t<9){ bub=.35; dustPuff(m.position.x+(Math.random()-.5)*4,WATER_Y+.1,m.position.z+(Math.random()-.5)*4,1,.7,0xe6f4ff); } if(t<10.5) requestAnimationFrame(go); else G.scene.remove(m); }; go(); }
+/* ---- V3.0: Computergegner landet übers Meer: Transportschiffe bauen → beladen → mit Trieren hinfahren → am feindlichen Ufer aussteigen und angreifen ---- */
+function landWay(ax,az,bx,bz){ const w=findPath(ax,az,bx,bz,true); if(!w||!w.length) return false; const e=w[w.length-1]; return Math.hypot(e[0]-bx,e[1]-bz)<11; }
+function seaStart(p,soldiers,tc,tgt,vs){ const k=Math.round(tgt.x)+','+Math.round(tgt.z); if(!p.lwK||p.lwK!==k){ p.lwK=k; const [sx,sz]=freeSpot(tc.x+tc.size*.6+1,tc.z+tc.size*.6+1); p.lwOk=landWay(sx,sz,tgt.x,tgt.z); } if(p.lwOk) return false;
+  if(p.joint) return false; if(!shipsOK(p.id)){ p.waveT=60; return true; } const fh=dockOf(p.id,tc); if(!fh){ p.waveT=60; return true; }
+  const goal=coastNear(tgt.x,tgt.z,110), D=boatDock(fh); const wp=goal&&shipPath(D.x,D.z,goal.x,goal.z); let wl=0; if(wp) for(let i=1;i<wp.length;i++) wl+=Math.hypot(wp[i].x-wp[i-1].x,wp[i].z-wp[i-1].z); if(!wp||wl>1500){ p.waveT=180; return true; }   /* um den halben Erdball fährt niemand */
+  const go=[...soldiers.filter(u=>!isSiege(u)),...soldiers.filter(isSiege)].slice(Math.ceil(soldiers.length*.25)), nB=clamp(Math.ceil(go.reduce((a,u)=>a+seatOf(u),0)/SHIP.troop.cap),1,3), T=(G.boats||[]).filter(b=>b.owner===p.id&&b.type==='troop'&&!b.dead);
+  if(T.length<nB){ const q=fh.queue.filter(x=>x==='troopship').length; if(T.length+q<nB&&canPay(p,SHIP.troop.cost)){ pay(p,SHIP.troop.cost); fh.queue.push('troopship'); } p.waveT=8; return true; }
+  const B=T.slice(0,nB); let i=0; for(const u of go) u.wave=true; p.sea={ph:'load',B,go,goal,tgt,vs,t0:G.t,fh}; for(const b of B){ const d=boatDock(fh); if(Math.hypot(b.x-d.x,b.z-d.z)>9) boatGo(b,d.x,d.z,true); } return true; }
+function seaEnd(p){ const S=p.sea, on=S&&S.ph==='fight'; for(const u of G.units) if(u.owner===p.id&&u.wave){ u.wave=false; if(!on&&u.state==='garrison'){ u.state='idle'; u.site=null; } }
+  if(S) for(const b of S.B){ if(b.dead) continue; b.far=1; b.hmT=G.t+(on?75:0); if(on) shipBoard(b,S.go.filter(u=>!u.dead&&!u.inside&&u.state!=='garrison'&&Math.hypot(u.x-b.x,u.z-b.z)<130)); } p.sea=null; p.waveT=(260+G.rand()*140)*aiD(p).wave; }   // Überlebende steigen wieder ein und fahren heim
+function seaHome(p,tc){ for(const b of G.boats||[]) if(b.owner===p.id&&b.type==='troop'&&!b.dead&&b.st==='idle'&&(b.far||loadOf(b))){ const fh=dockOf(p.id,tc), d=fh&&boatDock(fh); if(d&&Math.hypot(b.x-d.x,b.z-d.z)>14){ if((b.hmT||0)<G.t){ b.hmT=G.t+60; boatGo(b,d.x,d.z,true); } } else { b.far=0; if(!loadOf(b)) continue; for(const u of crewOf(b)) u.wave=false; shipUnload(b); } } }   // abgebrochene Fahrt / geladener Spielstand: Krieger nach Hause bringen
+function seaWave(p,soldiers,tc){ const S=p.sea; if(!S){ seaHome(p,tc); return false; } S.B=S.B.filter(b=>!b.dead); S.go=S.go.filter(u=>!u.dead); if(!S.B.length||!S.go.length){ seaEnd(p); return true; }
+  if(S.ph==='load'){ const wait=S.go.filter(u=>!u.inside&&u.state!=='garrison'); for(const b of S.B){ if(b.st==='mv') continue; let free=b.cap-loadOf(b)-S.go.filter(u=>u.state==='garrison'&&u.site===b).reduce((a,u)=>a+seatOf(u),0); const L=[]; for(let i=0;i<wait.length;i++){ const w=seatOf(wait[i]); if(w<=free){ free-=w; L.push(wait[i]); wait.splice(i--,1); } } if(L.length) shipBoard(b,L); }
+    const on=S.go.filter(u=>u.inside&&u.inside.boat).length; if(on&&((on>=S.go.length*.9&&!S.go.some(u=>isSiege(u)&&!u.inside))||G.t-S.t0>170)){ S.ph='sail'; S.t0=G.t; for(const u of S.go) if(!u.inside){ u.wave=false; if(u.state==='garrison'){ u.state='idle'; u.site=null; } } S.go=S.go.filter(u=>u.inside); S.B.forEach((b,i)=>{ if(!loadOf(b)) return; const a=i*2.1, x=S.goal.x+Math.cos(a)*(i?5:0), z=S.goal.z+Math.sin(a)*(i?5:0), ok=isWater(x,z,.25); boatGo(b,ok?x:S.goal.x,ok?z:S.goal.z,true); }); for(const w of G.boats) if(w.owner===p.id&&w.type==='war'&&w.st==='idle') boatGo(w,S.goal.x,S.goal.z,true); if(S.vs===0){ EE.toast(CN(G.players[p.id])+' '+cv(G.players[p.id],'greift','greifen')+' übers Meer an!'); EE.sfx('error',.8); G.alarmT=6; } }
+    else if(!on&&G.t-S.t0>200) seaEnd(p); return true; }
+  if(S.ph==='sail'){ let left=0; for(const b of S.B){ if(!loadOf(b)) continue; left++; if(b.st==='mv') continue; const L=landNear(b.x,b.z,14); if(L){ const C=crewOf(b); shipUnload(b); for(const u of C){ const f=nearestFoe(u,26); if(f&&(f.size||u.kind!=='ram')) cmdAttack(u,f); else if(!S.tgt.dead) cmdAttack(u,S.tgt); } } else { const w=coastNear(S.tgt.dead?S.goal.x:S.tgt.x,S.tgt.dead?S.goal.z:S.tgt.z,120); if(w&&!b.retry){ b.retry=1; boatGo(b,w.x,w.z,true); } else { b.retry=0; if(G.t-S.t0>300) seaEnd(p); else { const f=coastNear(S.goal.x,S.goal.z,30); if(f) boatGo(b,f.x,f.z,true); } } } }
+    if(!left){ S.ph='fight'; S.t0=G.t; for(const b of S.B) b.retry=0; } else if(G.t-S.t0>900) seaEnd(p); return true; }
+  // an Land: weiterkämpfen, bis nichts mehr da ist
+  const F=S.go.filter(u=>!u.inside); for(const u of F){ if(u.state==='attack'&&alive(u.target)) continue; const f=nearestFoe(u,20), tg=f&&(f.size||u.kind!=='ram')?f:G.builds.filter(b=>b.owner===S.vs&&b.kind!=='road'&&!b.dead).sort((a,b)=>Math.hypot(a.x-u.x,a.z-u.z)-Math.hypot(b.x-u.x,b.z-u.z))[0]; if(tg) cmdAttack(u,tg); }
+  if(!F.length||G.t-S.t0>420||!G.builds.some(b=>b.owner===S.vs&&!b.dead)) seaEnd(p); return true; }
 /* ---- Truppentransport ---- */
 const seatOf=u=>isSiege(u)?3:u.mounted?2:1, loadOf=c=>crewOf(c).reduce((a,u)=>a+seatOf(u),0);
 function landNear(x,z,R){ for(let r=1;r<=R;r+=.75) for(let a=0;a<6.28;a+=Math.max(.15,1/r)){ const px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r, k=cellIdx(px,pz); if(k>=0&&!G.grid[k]&&getH(px,pz)>WATER_Y+.12) return {x:px,z:pz,r}; } return null; }
-function shipBoard(bt,us){ const L=landNear(bt.x,bt.z,9); if(!L){ if(bt.owner===0) EE.toast('Fahr das Schiff näher ans Ufer'); return 0; } let free=SHIP.troop.cap-loadOf(bt)-G.units.filter(u=>u.state==='garrison'&&u.site===bt&&!u.dead).reduce((a,u)=>a+seatOf(u),0), n=0;
+function shipBoard(bt,us){ const L=landNear(bt.x,bt.z,14); if(!L){ if(bt.owner===0) EE.toast('Fahr das Schiff näher ans Ufer'); return 0; } let free=SHIP.troop.cap-loadOf(bt)-G.units.filter(u=>u.state==='garrison'&&u.site===bt&&!u.dead).reduce((a,u)=>a+seatOf(u),0), n=0;
   const S=us||G.units.filter(u=>u.owner===bt.owner&&isSoldier(u)&&!u.dead&&!u.inside&&u.state!=='garrison'&&Math.hypot(u.x-bt.x,u.z-bt.z)<40).sort((a,b)=>Math.hypot(a.x-bt.x,a.z-bt.z)-Math.hypot(b.x-bt.x,b.z-bt.z)); if(free<=0){ if(bt.owner===0) EE.toast('Schon voll besetzt'); return 0; }
   for(const u of S){ const w=seatOf(u); if(w>free) continue; free-=w; n++; u.state='garrison'; u.site=bt; u.target=null; u.repath=0; u.path=null; u.ldg=L; } if(bt.owner===0) EE.toast(n?n+' Krieger gehen an Bord':'Keine Krieger in der Nähe'); return n; }
-function shipUnload(bt){ const L=landNear(bt.x,bt.z,9); if(!L){ if(bt.owner===0) EE.toast('Fahr das Schiff näher ans Ufer'); return 0; } const n=unboard(bt,L.x,L.z,bt.owner!==0); if(n&&bt.owner===0) EE.toast('⚓ '+n+' Krieger sind an Land'); return n; }
+function shipUnload(bt){ const L=landNear(bt.x,bt.z,14); if(!L){ if(bt.owner===0) EE.toast('Fahr das Schiff näher ans Ufer'); return 0; } const n=unboard(bt,L.x,L.z,bt.owner!==0); if(n&&bt.owner===0) EE.toast('⚓ '+n+' Krieger sind an Land'); return n; }
 function shipPanelHTML(bt){ const S=SHIP[bt.type], hp=clamp(bt.hp/S.hp,0,1), ld=bt.type==='troop'?loadOf(bt):0;
   let h=`<div class="selx kompakt"><div class="grp"><button class="gpic" aria-label="${S.n}"><img class="th" src="ui/${S.ic}.png" alt=""><i style="width:${Math.round(hp*100)}%;background:${hp>.5?'#62e06a':hp>.25?'#f2c230':'#e23b3b'}"></i></button><button class="pclose sx" aria-label="Auswahl aufheben">✕</button></div></div>`;
   if(bt.type==='troop'){ h+=`<button class="ab tool${ld>=S.cap?' off':''}" data-a="sh-in"><span class="ai"><img class="ic" src="ui/ic_krieger.png" alt=""></span>Einsteigen<span class="ac">${ld}/${S.cap}</span></button>`; h+=`<button class="ab tool${ld?'':' off'}" data-a="sh-out"><span class="ai"><img class="ic" src="ui/ic_krieger.png" alt=""></span>An Land</button>`; }

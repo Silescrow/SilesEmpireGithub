@@ -1751,6 +1751,8 @@
 "Die Triere greift an": "Triera atakuje",
 "Trieren greifen an": "triery atakują",
 "Schiffe": "Statki",
+"greift übers Meer an!": "atakuje zza morza!",
+"greifen übers Meer an!": "atakują zza morza!",
 "nicht möglich: zu wenig Rohstoffe": "niemożliwe: za mało surowców",
 "🐴 Pferd gefallen – der Reiter kämpft zu Fuß weiter": "🐴 Koń padł – jeździec walczy dalej pieszo",
 "Pferdestall": "Stajnia",
